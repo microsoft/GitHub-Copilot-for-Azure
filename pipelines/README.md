@@ -1,12 +1,9 @@
 # Azure DevOps pipelines
 
-## Azure Diagnostics Harbor smoke test
+## AzureBench eval
 
-[`azurebench-eval.yml`](azurebench-eval.yml) is a manual,
-dry-run-first MSBench submission starter for the genuine Vally-exported task in
-[`benchmarks/msbench/azure-diagnostics`](../benchmarks/msbench/azure-diagnostics/README.md).
-That README covers ADO variables, GitHub CES App access, local checks and live-run
-boundaries. It does not change the existing scheduled benchmark pipeline.
+[`azurebench-eval.yml`](azurebench-eval.yml) manually runs an MSBench Harbor
+benchmark with the Copilot CLI agent. See [its README](azurebench-eval/README.md).
 
 ## Telemetry reporter nightly build
 
