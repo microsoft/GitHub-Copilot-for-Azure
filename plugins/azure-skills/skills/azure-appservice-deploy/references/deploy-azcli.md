@@ -6,6 +6,7 @@ Use this path when there is **no** `azure.yaml`. A different service host is a h
 
 ## Prerequisites
 
+- For complex PowerShell queries, follow [Windows Azure CLI quoting](create-app.md#windows-azure-cli-quoting).
 - Verify the latest stable Azure CLI is installed ([installation/update guide](https://learn.microsoft.com/cli/azure/install-azure-cli-windows?pivots=winget)).
 - `az login` complete
 - Subscription, resource group, region, and app name decided (see [create-app.md](create-app.md))
@@ -13,7 +14,17 @@ Use this path when there is **no** `azure.yaml`. A different service host is a h
 
 ## 1. Enable server-side build
 
-For source ZIPs only. For Java artifacts, don't enable remote build.
+For source ZIPs only. Read setting names only. Stop if `WEBSITE_RUN_FROM_PACKAGE` is present until the conflict is resolved. Keep `SCM_DO_BUILD_DURING_DEPLOYMENT=true`. Setting changes restart the app. For Java artifacts, don't enable remote build; report incompatible existing settings.
+
+```bash
+CONFLICT=$(az webapp config appsettings list -n <app> -g <rg> --query "[?name=='WEBSITE_RUN_FROM_PACKAGE'].name" -o tsv) || exit 1
+[ -z "$CONFLICT" ] || { echo "Resolve WEBSITE_RUN_FROM_PACKAGE before source deployment" >&2; exit 1; }
+```
+```powershell
+$names = @(az webapp config appsettings list -n <app> -g <rg> --query "[].name" -o tsv)
+if ($LASTEXITCODE -ne 0) { throw "Could not read app setting names" }
+if ($names -contains 'WEBSITE_RUN_FROM_PACKAGE') { throw "Resolve WEBSITE_RUN_FROM_PACKAGE before source deployment" }
+```
 
 ```bash
 az webapp config appsettings set \

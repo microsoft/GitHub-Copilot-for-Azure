@@ -1,8 +1,12 @@
 # Create RG + App Service Plan + Web App (Linux, P0v3)
 
-Creates resources only when missing.
+Creates resources only when missing. In §§2–4 run each `show` separately, then run `create` only if Azure explicitly reports the requested resource missing. Stop on authentication, permission, or transport errors; confirm the active subscription and the existing plan's OS, region, and SKU before reuse.
 
 > 💡 **Shell note**: Bash blocks below use `\` line continuation, `||`, `2>/dev/null`, `$(…)`. PowerShell equivalents are shown alongside where the bash form doesn't round-trip — substitute `` ` `` for `\`, `2>$null` for `2>/dev/null`, and `$LASTEXITCODE` checks for `||`.
+
+### Windows Azure CLI quoting
+
+Windows `az.cmd` can reparse complex `--query` expressions. In PowerShell, prefer `-o json` and `ConvertFrom-Json` with local filtering when quoting is uncertain. Check `$LASTEXITCODE` before parsing; stop on command or JSON errors. Use `--settings "@<settings-file>.json"` for JSON-valued app settings rather than inline JSON.
 
 ## 1. Resolve Azure context — minimize prompts
 
@@ -42,6 +46,9 @@ Example: folder `my-flask-app/` → `my-flask-app-a3f9c1d2`.
    ```
 3. Else default to `eastus2`.
 4. Before creating a plan, invoke `azure-quotas` to check quota and regional availability. Ask before changing a user-specified region; stop if quota is unavailable or unverifiable rather than switching SKU.
+   - Use the effective user/template subscription, region and SKU (`P0v3` only if unspecified). Confirm the active subscription with `az account show --query id -o tsv`; stop on mismatch without switching. Reuse results unless these values change; recheck after changes and provision only checked values.
+   - Use `az quota` first, never quota MCP. Require an unambiguous quota mapping, non-negative limits/usage and sufficient capacity in matching units. `Microsoft.Web` is not a documented [Quota API provider](https://learn.microsoft.com/rest/api/quota/): for unsupported/unmapped quotas, confirm through Portal/Support or stop. [Regional usage counters](https://learn.microsoft.com/rest/api/appservice/get-usages-in-location/list) alone do not prove capacity.
+   - Verify Linux SKU availability with `az appservice list-locations --sku "<selected-sku>" --linux-workers-enabled --subscription "<subscription-id>"`. Match region names using `az account list-locations` (active subscription only; no `--subscription`). Stop on errors or missing data.
 
 ### 1e. Show the defaults summary BEFORE creating
 Print one concise block so the user can interrupt to override.
@@ -64,6 +71,8 @@ Do **not** call `ask_user` for confirmation here — just print and proceed.
 
 ### 1f. Transient error handling
 On connection-level or 429/5xx errors from any `az ... create` in §§2–4, see [transient-retry.md](transient-retry.md). Configuration errors (`AuthorizationFailed`, `SkuNotAvailable`, `QuotaExceeded`, etc.) must **not** be retried — surface them.
+
+Preflight does not guarantee provisioning. After `QuotaExceeded`, another defaulted region must meet user/project constraints and pass §1d; otherwise stop and suggest a quota increase.
 
 ## 2. Resource Group
 

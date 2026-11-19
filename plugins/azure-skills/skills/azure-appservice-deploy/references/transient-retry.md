@@ -21,5 +21,24 @@ These are ARM frontend / network blips, not configuration problems — they almo
 - Apply to every `az ... create` in [create-app.md](create-app.md) §§2–4.
 - Retry **silently** — do not narrate "let me retry".
 - Up to **2 retries** (3 attempts total); wait **5s** before retry #1 and **15s** before retry #2.
-- **Repeat the lookup and conditional create** in [create-app.md](create-app.md) — never retry a bare `create`. If `show` succeeds, reuse the existing resource.
+- **Recheck with `show` before every create.** Reuse the resource if a previous attempt succeeded; retry creation only if Azure confirms it is still missing.
 - After 3 failed attempts, surface the original error with one line of context (e.g., `"ARM frontend is returning transient errors — please retry in a few minutes"`).
+
+## Use the wrapper scripts
+
+Both shells have a ready-to-call wrapper that implements the loop, the transient-error filter, and the backoff. Prefer these over inlining the loop:
+
+- Bash / zsh (Linux, macOS): [`scripts/retry-az-create.sh`](../scripts/retry-az-create.sh)
+  ```bash
+  ./scripts/retry-az-create.sh \
+      --show group show -n my-rg --only-show-errors \
+      --create group create -n my-rg -l eastus2
+  ```
+- PowerShell (Windows): [`scripts/retry-az-create.ps1`](../scripts/retry-az-create.ps1)
+  ```powershell
+  .\scripts\retry-az-create.ps1 `
+      -ShowArguments @('group','show','-n','my-rg','--only-show-errors') `
+      -CreateArguments @('group','create','-n','my-rg','-l','eastus2')
+  ```
+
+Both scripts run `show` first, create only on a recognized Azure not-found error, and retry up to 2 times on transient create errors only.
