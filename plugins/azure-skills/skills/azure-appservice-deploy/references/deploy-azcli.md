@@ -14,7 +14,7 @@ Use this path when there is **no** `azure.yaml`. A different service host is a h
 
 ## 1. Enable server-side build
 
-For source ZIPs only. Read setting names only. Stop if `WEBSITE_RUN_FROM_PACKAGE` is present until the conflict is resolved. Keep `SCM_DO_BUILD_DURING_DEPLOYMENT=true`. Setting changes restart the app. For Java artifacts, don't enable remote build; report incompatible existing settings.
+For source ZIPs only. Read setting names only. If `WEBSITE_RUN_FROM_PACKAGE` is present, explain the conflict and restart impact. With approval, remove only that setting (`az webapp config appsettings delete -n "<app>" -g "<rg>" --setting-names WEBSITE_RUN_FROM_PACKAGE -o none`) and recheck. Stop on any read/delete error or unresolved conflict. Keep `SCM_DO_BUILD_DURING_DEPLOYMENT=true`. For Java artifacts, follow the selected guide's prebuilt settings check instead.
 
 ```bash
 CONFLICT=$(az webapp config appsettings list -n <app> -g <rg> --query "[?name=='WEBSITE_RUN_FROM_PACKAGE'].name" -o tsv) || exit 1
