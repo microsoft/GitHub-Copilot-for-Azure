@@ -31,7 +31,7 @@ async function withTempDir<T>(run: (dir: string) => Promise<T>): Promise<T> {
 }
 
 describe("batch-transcription-request", () => {
-  it("flags a root-level destinationContainerUrl without echoing SAS values", () => {
+  it("flags a root-level destinationContainerUrl without echoing SAS values, and distinguishes when properties also sets it", () => {
     const r = mod.inspectBatchRequest({
       locale: "en-US",
       contentUrls: [sas("audio/a.wav", "r", "2026-12-05T00:00:00Z")],
@@ -39,10 +39,23 @@ describe("batch-transcription-request", () => {
       properties: { timeToLiveHours: 48 },
     }, NOW);
     expect(codes(r)).toContain("DESTINATION_AT_ROOT_IGNORED");
+    expect(r.findings.find((f) => f.code === "DESTINATION_AT_ROOT_IGNORED")?.detail).toContain("Microsoft-managed storage");
     expect((r.batchTranscriptionRequest as { destination: string }).destination).toBe("root");
     const text = JSON.stringify(r);
     expect(text).not.toContain(SIG);
     expect(text).not.toContain("synthstorage");
+
+    const both = mod.inspectBatchRequest({
+      locale: "en-US",
+      displayName: "nightly",
+      contentUrls: [sas("audio/a.wav", "r", "2026-12-05T00:00:00Z")],
+      destinationContainerUrl: sas("old", "racwl", "2026-12-05T00:00:00Z"),
+      properties: { timeToLiveHours: 48, destinationContainerUrl: sas("results", "racwl", "2026-12-05T00:00:00Z") },
+    }, NOW);
+    expect((both.batchTranscriptionRequest as { destination: string }).destination).toBe("both");
+    const dupFinding = both.findings.find((f) => f.code === "DESTINATION_AT_ROOT_IGNORED");
+    expect(dupFinding?.detail).toContain("properties.destinationContainerUrl");
+    expect(dupFinding?.detail).not.toContain("Microsoft-managed storage");
   });
 
   it("enforces timeToLiveHours bounds and required fields", () => {
@@ -80,6 +93,25 @@ describe("batch-transcription-request", () => {
     const container = mod.inspectBatchRequest({ locale: "en-US", contentContainerUrl: sas("audio", "r", "2026-12-05T00:00:00Z"), properties: { timeToLiveHours: 48 } }, NOW);
     expect(codes(container)).toContain("CONTAINER_SAS_NO_LIST");
     expect(JSON.stringify(r)).not.toContain(SIG);
+
+    const policySource = mod.inspectBatchRequest({
+      locale: "en-US",
+      displayName: "nightly",
+      contentContainerUrl: `https://synthstorage.blob.core.windows.net/audio?sv=2025-01-01&si=read-policy&sig=${SIG}`,
+      properties: { timeToLiveHours: 48 },
+    }, NOW);
+    expect(codes(policySource)).toContain("SOURCE_SAS_STORED_POLICY_UNVERIFIED");
+    expect(codes(policySource)).not.toContain("SOURCE_SAS_NO_READ");
+    expect(codes(policySource)).not.toContain("CONTAINER_SAS_NO_LIST");
+
+    const policyWithExplicitSp = mod.inspectBatchRequest({
+      locale: "en-US",
+      displayName: "nightly",
+      contentContainerUrl: `https://synthstorage.blob.core.windows.net/audio?sv=2025-01-01&si=read-policy&sp=r&sig=${SIG}`,
+      properties: { timeToLiveHours: 48 },
+    }, NOW);
+    expect(codes(policyWithExplicitSp)).toContain("CONTAINER_SAS_NO_LIST");
+    expect(codes(policyWithExplicitSp)).not.toContain("SOURCE_SAS_STORED_POLICY_UNVERIFIED");
   });
 
   it("flags property-level fields placed at the root", () => {
@@ -109,11 +141,17 @@ describe("batch-transcription-lookup", () => {
     expect(steps(deleted)["time-to-live-elapsed"]).toBe("unknown");
     const neverDone = mod.inspectBatchLookup({ status: 404, path: "/x", body, facts: { reachedTerminalState: false, timeToLiveElapsed: true } });
     expect(steps(neverDone)["time-to-live-elapsed"]).toBe("contradicted");
+    expect(steps(neverDone)["never-reached-terminal-state"]).toBeUndefined();
+    expect(neverDone.findings.find((f) => f.code === "ENTITY_NOT_FOUND")?.detail).not.toContain("Most likely cause");
   });
 
-  it("classifies key/endpoint and api-version mismatches", () => {
+  it("classifies auth/endpoint errors and api-version mismatches", () => {
     const key = mod.inspectBatchLookup({ status: 401, path: "/x", body: { error: { code: "401", message: "Access denied due to invalid subscription key or wrong API endpoint." } } });
-    expect(codes(key)).toContain("KEY_OR_ENDPOINT_MISMATCH");
+    expect(codes(key)).toContain("AUTH_OR_ENDPOINT_ERROR");
+    expect((key.batchTranscriptionLookup as { classification: string }).classification).toBe("auth-or-endpoint-error");
+    const authDetail = key.findings.find((f) => f.code === "AUTH_OR_ENDPOINT_ERROR")?.detail ?? "";
+    expect(authDetail).toContain("disableLocalAuth");
+    expect(authDetail).toContain("Entra");
     const ver = mod.inspectBatchLookup({ status: 400, path: "/speechtotext/v3.2/transcriptions/a", body: { error: { code: "InvalidRequest", message: "The transcription result is 2025-10-15 format. Please use API version 2025-10-15 to retrieve files." } } });
     expect(codes(ver)).toContain("API_VERSION_MISMATCH");
   });

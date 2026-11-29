@@ -118,13 +118,21 @@ describe("evaluateImage", () => {
     expect(codes(evaluateImage({ byteLength: 4096, header: Buffer.from("hello"), target: "face-detect" }))).toContain("FORMAT_NOT_SUPPORTED");
   });
 
-  it("treats unreadable dimensions as unknown with a warning on targets with pixel limits", () => {
-    const header = png(0, 0);
-    const r = evaluateImage({ byteLength: 4096, header, target: "image-analysis-4.0" });
+  it("rejects zero dimensions and reserves DIMENSIONS_UNKNOWN for unreadable headers", () => {
+    const zeroPng = png(0, 0);
+    for (const target of ["image-analysis-4.0", "face-detect"] as const) {
+      const zero = evaluateImage({ byteLength: 4096, header: zeroPng, target });
+      expect(zero.status).toBe("failed_preflight");
+      expect(codes(zero)).toContain("INVALID_DIMENSIONS");
+      expect(codes(zero)).not.toContain("DIMENSIONS_UNKNOWN");
+    }
+    const truncatedPng = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const r = evaluateImage({ byteLength: 4096, header: truncatedPng, target: "image-analysis-4.0" });
     expect(r.status).toBe("passed_with_warnings");
     expect(codes(r)).toContain("DIMENSIONS_UNKNOWN");
+    expect(codes(r)).not.toContain("INVALID_DIMENSIONS");
     expect(codes(r)).not.toContain("DIMENSIONS_TOO_SMALL");
-    const face = evaluateImage({ byteLength: 4096, header, target: "face-detect" });
+    const face = evaluateImage({ byteLength: 4096, header: truncatedPng, target: "face-detect" });
     expect(face.status).toBe("passed_local_checks");
     expect(codes(face)).toContain("DIMENSIONS_UNKNOWN");
   });

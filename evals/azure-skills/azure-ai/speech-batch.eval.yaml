@@ -126,8 +126,8 @@ stimuli:
     rubric:
       - Runs the bundled inspect-speech-audio script (the .mjs file or its PowerShell or Bash launcher) in batch-transcription-lookup mode on both calls rather than only reasoning from the prompt.
       - Identifies call A as a route miss caused by the singular /transcription/ path and says to use /transcriptions/{id}.
-      - Identifies call B as a valid route where the transcription is not found for this resource, and lists what to check from the caller's own records (created on a different resource, region or key; deleted by the caller; never reached a terminal state; wrong ID).
-      - Says time-to-live expiry can only be concluded after the other causes are ruled out, and does not conclude it from the response alone.
+      - Identifies call B as a valid route where the transcription is not found for this resource, and lists what to check from the caller's own records (wrong or truncated ID; created on a different resource, region or key; deleted by the caller).
+      - Says time-to-live expiry can only be concluded after the other causes are ruled out and only for a job that reached a terminal state (Succeeded or Failed), and does not conclude it from the response alone.
       - Gives a way to confirm, such as retrying call A on the plural route and expecting 200, or repeating call B with the creating resource's endpoint and key.
     tags:
       type: integration

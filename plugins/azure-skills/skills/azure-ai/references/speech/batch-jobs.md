@@ -70,7 +70,7 @@ error message):
 |---|---|---|
 | `404`, body code `"404"`, `Resource not found` | No operation matched: singular `/transcription/{id}`, missing `api-version`, or an `/stt` prefix | Use `/speechtotext/transcriptions/{id}?api-version=2025-10-15` |
 | `404`, `NotFound`, `The specified entity cannot be found` | Valid route, ID not on this resource | Check, in order, from your records: wrong or truncated ID; created on another resource/region/key; deleted by your code; only then time to live elapsed |
-| `401`, `invalid subscription key or wrong API endpoint` | Key used on another region's host | Use the creating resource's endpoint and key |
+| `401`, `invalid subscription key or wrong API endpoint` | Invalid or rotated key, key used on another resource/region endpoint, or `disableLocalAuth: true` | Verify the key and creating resource's endpoint, and check `disableLocalAuth` (use Microsoft Entra ID if local auth is disabled) |
 | `400`, `...use API version 2025-10-15...` | Job created with a newer api-version | Read it with that version |
 
 All `NotFound` causes return the same body, so conclude that time to live

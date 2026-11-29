@@ -195,6 +195,7 @@ function sasSummary(value, now) {
   let u;
   try { u = new URL(value); } catch { return { parsed: false }; }
   const p = u.searchParams;
+  const hasExplicitPermissions = p.has("sp");
   const sp = p.get("sp") ?? "";
   const expiry = p.has("se") ? Date.parse(p.get("se")) : Number.NaN;
   return {
@@ -202,6 +203,7 @@ function sasSummary(value, now) {
     https: u.protocol === "https:",
     hasSas: p.has("sig"),
     storedPolicy: p.has("si"),
+    hasExplicitPermissions,
     permissions: /^[a-z]{1,20}$/.test(sp) ? sp : "",
     hoursLeft: Number.isFinite(expiry) ? Math.round(((expiry - now) / HOUR_MS) * 10) / 10 : undefined,
   };
@@ -219,11 +221,15 @@ export function inspectBatchRequest(raw, now = Date.now()) {
   const findings = [];
   const add = (code, severity, basis, detail) => findings.push({ code, severity, basis, detail });
   const props = raw.properties && typeof raw.properties === "object" && !Array.isArray(raw.properties) ? raw.properties : undefined;
+  const dest = props?.destinationContainerUrl;
+  const hasPropertiesDest = typeof dest === "string" && dest.trim().length > 0;
 
   if (typeof raw.locale !== "string" || !raw.locale) add("LOCALE_MISSING", "error", "learn", "locale is required at the root of the submit body.");
   if (typeof raw.displayName !== "string" || !raw.displayName.trim()) add("DISPLAY_NAME_MISSING", "error", "learn", "displayName is required at the root of the submit body.");
   if (raw.destinationContainerUrl !== undefined) {
-    add("DESTINATION_AT_ROOT_IGNORED", "warning", "learn", "destinationContainerUrl is at the root of the body. Learn: it belongs inside properties; at the root it is ignored and results go to Microsoft-managed storage. Move it into properties.");
+    add("DESTINATION_AT_ROOT_IGNORED", "warning", "learn", hasPropertiesDest
+      ? "destinationContainerUrl is also set at the root of the body. The root-level field is ignored while properties.destinationContainerUrl controls the output destination; remove the unused root field."
+      : "destinationContainerUrl is at the root of the body. Learn: it belongs inside properties; at the root it is ignored and results go to Microsoft-managed storage. Move it into properties.");
   }
   const misplaced = PROPERTY_LEVEL_FIELDS.filter((k) => k !== "destinationContainerUrl" && raw[k] !== undefined);
   if (misplaced.length) add("PROPERTY_AT_ROOT", "warning", "learn", `These fields belong inside properties and are ignored or rejected at the root: ${misplaced.join(", ")}.`);
@@ -240,13 +246,17 @@ export function inspectBatchRequest(raw, now = Date.now()) {
   if (urls && urls.length > 1000) add("TOO_MANY_CONTENT_URLS", "error", "learn", `contentUrls has ${urls.length} entries; up to 1000 are allowed.`);
 
   const sources = [...(urls ?? []).map((u) => ({ u, container: false })), ...(container ? [{ u: container, container: true }] : [])];
-  const sourceSummary = { total: sources.length, withSas: 0, withoutSas: 0, unparsed: 0, expired: 0, expiresWithin24h: 0, missingRead: 0, containerMissingList: 0 };
+  const sourceSummary = { total: sources.length, withSas: 0, withoutSas: 0, unparsed: 0, expired: 0, expiresWithin24h: 0, missingRead: 0, containerMissingList: 0, storedPolicyPermissionsUnverified: 0 };
   for (const { u, container: isContainer } of sources) {
     const s = sasSummary(u, now);
     if (!s.parsed) { sourceSummary.unparsed += 1; continue; }
     if (s.hasSas) sourceSummary.withSas += 1; else sourceSummary.withoutSas += 1;
-    if (s.hasSas && !s.permissions.includes("r")) sourceSummary.missingRead += 1;
-    if (s.hasSas && isContainer && !s.permissions.includes("l")) sourceSummary.containerMissingList += 1;
+    if (s.hasSas && s.storedPolicy && !s.hasExplicitPermissions) {
+      sourceSummary.storedPolicyPermissionsUnverified += 1;
+    } else {
+      if (s.hasSas && !s.permissions.includes("r")) sourceSummary.missingRead += 1;
+      if (s.hasSas && isContainer && !s.permissions.includes("l")) sourceSummary.containerMissingList += 1;
+    }
     if (s.hoursLeft !== undefined && s.hoursLeft <= 0) sourceSummary.expired += 1;
     else if (s.hoursLeft !== undefined && s.hoursLeft < 24) sourceSummary.expiresWithin24h += 1;
   }
@@ -255,10 +265,12 @@ export function inspectBatchRequest(raw, now = Date.now()) {
   if (sourceSummary.expiresWithin24h) add("SOURCE_SAS_SHORT_LIFETIME", "warning", "learn", `${sourceSummary.expiresWithin24h} source SAS URL(s) expire within 24 hours. Learn: at peak hours a job can take up to 30 minutes to start and up to 24 hours to complete, so a short SAS can expire before the file is read.`);
   if (sourceSummary.missingRead) add("SOURCE_SAS_NO_READ", "warning", "learn", `${sourceSummary.missingRead} source SAS URL(s) lack read (r) permission.`);
   if (sourceSummary.containerMissingList) add("CONTAINER_SAS_NO_LIST", "warning", "learn", "contentContainerUrl SAS needs read (r) and list (l) permissions.");
+  if (sourceSummary.storedPolicyPermissionsUnverified) add("SOURCE_SAS_STORED_POLICY_UNVERIFIED", "warning", "learn", `${sourceSummary.storedPolicyPermissionsUnverified} source SAS URL(s) use a stored access policy (si=) without explicit sp permissions; inspect the stored access policy in Azure Storage to confirm it grants read (r) (and list (l) for contentContainerUrl) with sufficient expiry.`);
   if (sourceSummary.withoutSas) add("SOURCE_WITHOUT_SAS", "info", "learn", `${sourceSummary.withoutSas} source URL(s) carry no SAS. A directly accessible public audio URL can work without a SAS. For private Blob sources, check the trusted Azure services setup with the Speech resource's system-assigned identity, Storage Blob Data Reader and the resource-instance rule.`);
 
-  const dest = props?.destinationContainerUrl;
-  const destination = raw.destinationContainerUrl !== undefined ? "root" : dest !== undefined ? "properties" : "none";
+  const destination = hasPropertiesDest
+    ? (raw.destinationContainerUrl !== undefined ? "both" : "properties")
+    : raw.destinationContainerUrl !== undefined ? "root" : dest !== undefined ? "properties" : "none";
   if (typeof dest === "string") {
     const d = sasSummary(dest, now);
     if (!d.parsed) add("DESTINATION_UNPARSED", "warning", "tool", "properties.destinationContainerUrl could not be parsed.");
@@ -338,17 +350,16 @@ export function inspectBatchLookup(raw) {
     steps = [
       { step: "different-resource-region-or-key", state: state(resource, false), question: "Was the transcription created on this same resource, region and key?" },
       { step: "deleted-by-caller", state: state(deleted, true), question: "Did your code or a cleanup job call DELETE on this ID before the lookup?" },
-      { step: "never-reached-terminal-state", state: terminal === false ? "established" : terminal === true ? "contradicted" : "unknown", question: "Did the job reach Succeeded or Failed before the lookup? If not, time to live cannot be the cause." },
     ];
     const othersRuledOut = resource === true && deleted === false && terminal === true;
-    steps.push({ step: "time-to-live-elapsed", state: ttl === false || terminal === false ? "contradicted" : ttl === true && othersRuledOut ? "established" : "unknown", question: "Had timeToLiveHours passed since the job completed? Only conclude this after the steps above are ruled out." });
+    steps.push({ step: "time-to-live-elapsed", state: ttl === false || terminal === false ? "contradicted" : ttl === true && othersRuledOut ? "established" : "unknown", question: "Had the job reached Succeeded or Failed and had timeToLiveHours passed since completion? Only conclude this after the causes above are ruled out (jobs still queued or Running remain retrievable)." });
     const first = steps.find((s) => s.state === "established");
     add("ENTITY_NOT_FOUND", "warning", "diagnostic", first
       ? `The route is valid but this resource has no transcription with that ID. Most likely cause from your facts: ${first.step}.`
-      : "The route is valid but this resource has no transcription with that ID. Check, in order: created on another resource, region or key (or a wrong ID); deleted by your code; never reached Succeeded or Failed. Conclude that time to live elapsed only after those are ruled out, because all of these causes return the same NotFound body.");
+      : "The route is valid but this resource has no transcription with that ID. Check, in order: created on another resource, region or key (or a wrong/truncated ID); deleted by your code. Conclude that time to live elapsed only after those are ruled out and only for a job that reached Succeeded or Failed (queued or Running jobs remain retrievable).");
   } else if (status === 401 && /wrong api endpoint|invalid subscription key/i.test(message)) {
-    classification = "key-or-endpoint-mismatch";
-    add("KEY_OR_ENDPOINT_MISMATCH", "warning", "diagnostic", "The key does not belong to the host that was called (for example the key of one region or resource used on another).");
+    classification = "auth-or-endpoint-error";
+    add("AUTH_OR_ENDPOINT_ERROR", "warning", "diagnostic", "This generic 401 does not distinguish between an invalid or rotated subscription key, a key sent to the wrong resource or region endpoint, and a resource with disableLocalAuth: true. Check the credential, verify the endpoint belongs to the creating resource, and inspect properties.disableLocalAuth (use Microsoft Entra ID authentication when local auth is disabled).");
   } else if (status === 400 && /use api version/i.test(message)) {
     classification = "api-version-mismatch";
     add("API_VERSION_MISMATCH", "warning", "diagnostic", "The transcription was created with a newer api-version; read it with the api-version named in the message.");
@@ -364,7 +375,9 @@ export function inspectBatchLookup(raw) {
       ? "Repeat the GET as /speechtotext/transcriptions/{id}?api-version=2025-10-15 and expect 200, or 404 NotFound if the ID itself is missing."
       : classification === "entity-not-found"
         ? "Repeat the GET with the endpoint and key of the resource that created the job and expect 200; if it is still NotFound, check your job records for a DELETE or the completion time plus timeToLiveHours."
-        : "Repeat the GET after the change and expect 200.",
+        : classification === "auth-or-endpoint-error"
+          ? "Verify the key, the creating resource's endpoint and disableLocalAuth (switch to Microsoft Entra ID if local auth is disabled), then repeat the GET and expect 200."
+          : "Repeat the GET after the change and expect 200.",
   };
 }
 

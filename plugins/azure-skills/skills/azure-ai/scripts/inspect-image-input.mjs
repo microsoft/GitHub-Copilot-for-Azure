@@ -118,23 +118,27 @@ export function evaluateImage({ byteLength, header, target }) {
   const t = TARGETS[target];
   if (!t) throw new Error("UNKNOWN_TARGET");
   const info = sniff(header);
-  if (!(info.width > 0) || !(info.height > 0)) { delete info.width; delete info.height; }
+  const hasParsedDims = Number.isInteger(info.width) && Number.isInteger(info.height);
+  if (!hasParsedDims) { delete info.width; delete info.height; }
+  const nonPositiveDims = hasParsedDims && (info.width <= 0 || info.height <= 0);
+  const hasPositiveDims = hasParsedDims && !nonPositiveDims;
   const findings = [];
   const add = (code, severity, basis, detail) => findings.push({ code, severity, basis, detail });
   const supported = t.formats.includes(info.format);
   if (!supported) add("FORMAT_NOT_SUPPORTED", "error", "learn", `${info.format === "unrecognized" ? "The file is not a recognized image" : `Format ${info.format} is not accepted`} for ${target}; accepted: ${t.formats.join(", ")} (typically rejected with 400 InvalidImageFormat).`);
   if (byteLength < t.minBytes) add("FILE_TOO_SMALL", "error", "learn", `The file is ${byteLength} bytes; ${target} needs at least ${t.minBytes} bytes.`);
   if (target === "face-detect" ? byteLength > t.maxBytes : byteLength >= t.maxBytes) add("FILE_TOO_LARGE", "error", "learn", `The file is ${byteLength} bytes; ${target} requires ${target === "face-detect" ? "no larger than" : "less than"} ${t.maxBytes / MB} MB.`);
-  if (t.minSide && Number.isInteger(info.width) && Number.isInteger(info.height)) {
+  if (nonPositiveDims) add("INVALID_DIMENSIONS", "error", "learn", `${info.width} x ${info.height} px; image width and height must be positive.`);
+  if (t.minSide && hasPositiveDims) {
     if (info.width <= t.minSide || info.height <= t.minSide) add("DIMENSIONS_TOO_SMALL", "error", "learn", `${info.width} x ${info.height} px; ${target} requires images larger than ${t.minSide} x ${t.minSide} px (rejected with 400 InvalidImageSize).`);
     if (info.width >= t.maxSide || info.height >= t.maxSide) add("DIMENSIONS_TOO_LARGE", "error", "learn", `${info.width} x ${info.height} px; ${target} requires images smaller than ${t.maxSide} x ${t.maxSide} px.`);
   }
-  if (target === "face-detect" && Number.isInteger(info.width) && Number.isInteger(info.height)) {
+  if (target === "face-detect" && hasPositiveDims) {
     const scale = Math.max(1, Math.max(info.width / 1920, info.height / 1080));
     const minFace = Math.ceil(36 * scale);
     add("FACE_MIN_SIZE", "info", "learn", `Faces smaller than about ${minFace} x ${minFace} px in this image are not detected (36 x 36 px at 1920 x 1080, proportionally larger for bigger images). For identify and verify, Learn suggests frontal faces of at least 200 x 200 px.`);
   }
-  if (supported && (!Number.isInteger(info.width) || !Number.isInteger(info.height))) add("DIMENSIONS_UNKNOWN", t.minSide ? "warning" : "info", "tool", "Dimensions could not be read from the header; only format and size were checked.");
+  if (supported && !hasParsedDims) add("DIMENSIONS_UNKNOWN", t.minSide ? "warning" : "info", "tool", "Dimensions could not be read from the header; only format and size were checked.");
   return {
     tool: "inspect-image-input",
     schemaVersion: 1,
@@ -142,7 +146,7 @@ export function evaluateImage({ byteLength, header, target }) {
     status: findings.some((f) => f.severity === "error")
       ? "failed_preflight"
       : findings.some((f) => f.severity === "warning") ? "passed_with_warnings" : "passed_local_checks",
-    image: { format: info.format, byteLength, ...(Number.isInteger(info.width) ? { width: info.width, height: info.height } : {}) },
+    image: { format: info.format, byteLength, ...(hasParsedDims ? { width: info.width, height: info.height } : {}) },
     findings,
     checked: {
       formats: t.formats,
