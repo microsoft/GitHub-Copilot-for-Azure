@@ -39,6 +39,11 @@ using synthetic inputs only (no Azure sign-in, network, customer data or
 credentials):
 
 - `speech-audio.test.ts` — `inspect-speech-audio.mjs` (`SPEECH_AUDIO_INSPECTOR_PATH`)
+- `speech-batch.test.ts` — `inspect-speech-audio.mjs` batch request, lookup and result-file modes (`SPEECH_AUDIO_INSPECTOR_PATH`)
+- `request-shape.test.ts` — `check-request-shape.mjs` for Speech and Translator text requests (`REQUEST_SHAPE_CHECKER_PATH`)
+- `api-versions.test.ts` — `scan-ai-api-versions.mjs` (`API_VERSION_SCANNER_PATH`)
+- `language-request.test.ts` — `validate-language-request.mjs` (`LANGUAGE_VALIDATOR_PATH`)
+- `image-input.test.ts` — `inspect-image-input.mjs` (`IMAGE_INSPECTOR_PATH`)
 - `document-intelligence.test.ts` — `inspect-document-input.mjs` (`DI_INSPECTOR_PATH`)
 - `translator.test.ts` — `validate-document-translation.mjs` (`TRANSLATOR_VALIDATOR_PATH`)
 - `search-schema.test.ts` — `validate-search-schema.mjs` (`SEARCH_VALIDATOR_PATH`)

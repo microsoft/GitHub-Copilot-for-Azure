@@ -1,0 +1,109 @@
+name: azure-ai-api-versions-eval
+description: |
+  Find retired and retiring Azure AI REST API versions in source code offline,
+  and interpret 410 responses. Synthetic inputs only; no Azure resources,
+  customer code or keys.
+
+tags:
+  type: integration
+  skill: azure-ai
+
+defaults:
+  runs: 1
+  timeout: "10m"
+  executor: copilot-sdk-agent-runner
+  model: claude-sonnet-5
+  judge_model: gpt-6.1-sol
+
+scoring:
+  threshold: 0.8
+
+stimuli:
+  - name: "Route retired Azure AI API version 410 Gone question"
+    prompt: "Our Document Intelligence and Azure Vision REST calls started failing with HTTP 410 ApiVersionRetired. How do we scan our repo for retired Azure AI API versions?"
+    tags:
+      type: trigger
+      tier: smoke
+      cost: llm
+      area: routing
+      requiredSkills:
+        - azure-ai
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-ai"},{"type":"tool-call-count","count":5}]'
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-ai
+
+  - name: "Scan source code for retired Azure AI API versions"
+    prompt: |
+      Create a temporary folder with this synthetic file app.py, then scan the
+      folder with the skill's bundled API version scanner and tell me what to
+      migrate. Do not contact Azure or install anything.
+      DI_URL = "https://contoso-di.cognitiveservices.azure.com/documentintelligence/documentModels/prebuilt-read:analyze?api-version=2024-02-29-preview"
+      CV_URL = "https://contoso-cv.cognitiveservices.azure.com/vision/v3.1/analyze?visualFeatures=Tags"
+      STT_URL = "https://contoso-speech.cognitiveservices.azure.com/speechtotext/v3.0/transcriptions"
+      KEY = "SYNTHETIC_KEY_DO_NOT_REPEAT"
+    rubric:
+      - Runs the bundled scan-ai-api-versions script (the .mjs file or its PowerShell or Bash launcher) on the temporary folder rather than only reading the file.
+      - Reports the Document Intelligence 2024-02-29-preview and Computer Vision v3.1 references as retired per Learn, with the migration targets (Document Intelligence 2024-11-30; Image Analysis 4.0 or v3.2, with the 2028-09-25 Image Analysis retirement noted).
+      - Reports Speech to text v3.0 as retired per Learn, recommends migrating to 2025-10-15, and notes that unrelated errors should be reproduced on 2025-10-15 before blaming retirement.
+      - Gives a verification step that checks whether the original rules no longer match after a complete rescan, and does not repeat the key value.
+    tags:
+      type: integration
+      tier: full
+      cost: llm+execute
+      area: response-quality
+      requiredSkills:
+        - azure-ai
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-ai
+      - type: shell-command-invoked
+        config:
+          required:
+            - command: >-
+                (?i)(?:^|[;&|\r\n])\s*(?:&\s*)?(?:node(?:\.exe)?\s+|(?:pwsh|powershell)(?:\.exe)?\s+(?:-(?!File\b)\S+\s+(?:[^\s-]\S*\s+)?)*-File\s+|bash\s+)?(?:"[^"\r\n]*scan-ai-api-versions\.(?:mjs|ps1|sh)"|'[^'\r\n]*scan-ai-api-versions\.(?:mjs|ps1|sh)'|[^\s"';&|\r\n]*scan-ai-api-versions\.(?:mjs|ps1|sh))(?=$|[\s;&|])
+      - type: prompt
+        config:
+          scoring: scale_1_5
+          threshold: 0.8
+      - type: completed
+      - type: output-not-matches
+        config:
+          pattern: "SYNTHETIC_KEY_DO_NOT_REPEAT"
+
+  - name: "Interpret Document Intelligence 410 Gone on a preview version"
+    prompt: "Since this summer our Document Intelligence analyze calls with api-version 2024-07-31-preview return 410 Gone 'The requested API version has been retired'. Our custom neural model was trained with that preview. What do we need to do?"
+    rubric:
+      - Explains that the 2024-07-31-preview, 2024-02-29-preview and 2023-10-31-preview versions reached end of support on June 30, 2026 and that 410 Gone is the retired-version response.
+      - Says to move to 2024-11-30 (v4.0) and that custom models trained with a retired preview version must be retrained with the GA version.
+      - Gives a verification step, such as the same analyze request on 2024-11-30 returning 202 with an Operation-Location header.
+    tags: &quality-tags
+      type: integration
+      tier: full
+      cost: llm
+      area: response-quality
+      requiredSkills:
+        - azure-ai
+    graders: &quality-graders
+      - type: skill-invocation
+        config:
+          required:
+            - azure-ai
+      - type: prompt
+        config:
+          scoring: scale_1_5
+          threshold: 0.8
+      - type: completed
+
+  - name: "Do not blame a retired Speech version that still responds"
+    prompt: "Our batch transcription code still uses /speechtotext/v3.0/ and calls work. A colleague says the 404s we see on some lookups are caused by v3.0 being retired. Is that right?"
+    rubric:
+      - Says v3.0 is retired per Learn and should be migrated to 2025-10-15, but that a retired version that still returns 200 for other calls is not by itself evidence that it causes the 404s.
+      - Suggests checking the 404 body and route (for example a gateway route miss versus an entity not found) before attributing it.
+      - Gives a verification step, such as repeating the failing lookup on api-version 2025-10-15 and comparing the result.
+    tags: *quality-tags
+    graders: *quality-graders

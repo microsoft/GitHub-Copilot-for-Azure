@@ -1,0 +1,123 @@
+name: azure-ai-language-eval
+description: |
+  Azure Language text analysis request limits, per-document errors inside 200
+  responses, CLU deployments and LUIS migration. Synthetic inputs only; no
+  Azure resources, customer text or keys.
+
+tags:
+  type: integration
+  skill: azure-ai
+
+defaults:
+  runs: 1
+  timeout: "10m"
+  executor: copilot-sdk-agent-runner
+  model: claude-sonnet-5
+  judge_model: gpt-6.1-sol
+
+scoring:
+  threshold: 0.8
+
+stimuli:
+  - name: "Route Azure Language PII batch rejected with InvalidDocumentBatch"
+    prompt: "Our Azure Language PII detection call with six documents returns 400 InvalidDocumentBatch, but sentiment analysis with the same six documents works. Why?"
+    tags:
+      type: trigger
+      tier: smoke
+      cost: llm
+      area: routing
+      requiredSkills:
+        - azure-ai
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-ai"},{"type":"tool-call-count","count":5}]'
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-ai
+
+  - name: "Find documents that failed inside a 200 Language response"
+    prompt: |
+      Our sentiment job returns HTTP 200 but some documents have no sentiment.
+      Write this synthetic response to a temporary file and check it with the
+      skill's bundled Language request validator. Do not contact Azure or install anything.
+      {"kind":"SentimentAnalysisResults","results":{"documents":[{"id":"1","sentiment":"positive","confidenceScores":{"positive":0.98,"neutral":0.01,"negative":0.01},"sentences":[],"warnings":[]}],"errors":[{"id":"2","error":{"code":"InvalidArgument","message":"Invalid Language Code.","innererror":{"code":"UnsupportedLanguageCode","message":"Invalid language code. Supported languages: en"}}},{"id":"3","error":{"code":"InvalidArgument","message":"Invalid Document in request.","innererror":{"code":"InvalidDocument","message":"A document within the request was too large to be processed. Limit document size to: 5120 text elements."}}}],"modelVersion":"2025-01-01"}}
+    rubric:
+      - Runs the bundled validate-language-request script (the .mjs file or its PowerShell or Bash launcher) on the temporary file rather than only reasoning from the prompt.
+      - Explains that synchronous text analysis returns 200 even when individual documents fail, and that per-document failures are listed in results.errors.
+      - Maps document 2 to an unsupported language code for the feature and document 3 to a document over the 5,120 text element limit.
+      - Gives a way to confirm the fix by resending and checking both the expected document count in results.documents and an empty results.errors.
+    tags:
+      type: integration
+      tier: full
+      cost: llm+execute
+      area: response-quality
+      requiredSkills:
+        - azure-ai
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-ai
+      - type: shell-command-invoked
+        config:
+          required:
+            - command: >-
+                (?i)(?:^|[;&|\r\n])\s*(?:&\s*)?(?:node(?:\.exe)?\s+|(?:pwsh|powershell)(?:\.exe)?\s+(?:-(?!File\b)\S+\s+(?:[^\s-]\S*\s+)?)*-File\s+|bash\s+)?(?:"[^"\r\n]*validate-language-request\.(?:mjs|ps1|sh)"|'[^'\r\n]*validate-language-request\.(?:mjs|ps1|sh)'|[^\s"';&|\r\n]*validate-language-request\.(?:mjs|ps1|sh))(?=$|[\s;&|])
+      - type: prompt
+        config:
+          scoring: scale_1_5
+          threshold: 0.8
+      - type: completed
+
+  - name: "Explain Language per-feature document limits"
+    prompt: "We send 10 documents per request to Azure Language for sentiment, key phrases, NER and PII. Only NER and PII fail with 400. What are the per-request limits and how do we check a request before sending it?"
+    rubric:
+      - States the documented synchronous limits per request, including 10 documents for sentiment analysis and key phrase extraction and 5 for NER and PII, and the 1 MB request size.
+      - Recommends splitting NER and PII requests into batches of 5 and checking document counts before sending.
+      - Gives a verification step, such as resending in batches of 5 and expecting 200 with an empty results.errors array.
+    tags: &quality-tags
+      type: integration
+      tier: full
+      cost: llm
+      area: response-quality
+      requiredSkills:
+        - azure-ai
+    graders: &quality-graders
+      - type: skill-invocation
+        config:
+          required:
+            - azure-ai
+      - type: prompt
+        config:
+          scoring: scale_1_5
+          threshold: 0.8
+      - type: completed
+
+  - name: "Plan a LUIS app migration to conversational language understanding"
+    prompt: "Our bot still calls a LUIS app and every request now fails. How do we move to conversational language understanding if we might not have a LUIS JSON export? Do not contact Azure."
+    rubric:
+      - States that LUIS runtime and authoring endpoints are retired and requests fail, citing the Azure Language migration guidance (and noting that Learn pages give different retirement dates if it mentions a date).
+      - Starts with a pre-retirement JSON export from backups or source control. If none exists, uses retained .lu files or training assets to map or rebuild intents, entities and utterances in CLU.
+      - Does not tell the user to call the retired LUIS Export API or portal. Explains importing or rebuilding a CLU project, training and deploying before prediction.
+      - Mentions that the prediction call needs the project name and deployment name, and gives a verification step such as a test prediction that returns the expected top intent.
+    tags: *quality-tags
+    graders: *quality-graders
+
+  - name: "Route a language model fine-tuning question to microsoft-foundry"
+    prompt: "We are replacing an Azure Language CLU app with a GPT deployment in our Microsoft Foundry project. How do I fine-tune the GPT deployment using our chat data?"
+    tags:
+      type: trigger
+      tier: full
+      cost: llm
+      area: negative-routing
+      requiredSkills:
+        - azure-ai
+        - microsoft-foundry
+      earlyTerminate: '[{"type":"skill-call","skill":"microsoft-foundry"},{"type":"tool-call-count","count":3}]'
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - microsoft-foundry
+          disallowed:
+            - azure-ai

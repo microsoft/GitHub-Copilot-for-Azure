@@ -1,0 +1,126 @@
+name: azure-ai-vision-face-eval
+description: |
+  Azure Vision Image Analysis and Read input limits and retired versions, and
+  Face Limited Access, attributes and recognition models. Synthetic inputs
+  only; no Azure resources, images of real people or keys.
+
+tags:
+  type: integration
+  skill: azure-ai
+
+defaults:
+  runs: 1
+  timeout: "10m"
+  executor: copilot-sdk-agent-runner
+  model: claude-sonnet-5
+  judge_model: gpt-6.1-sol
+
+scoring:
+  threshold: 0.8
+
+stimuli:
+  - name: "Route GPT vision image prompts to microsoft-foundry"
+    prompt: "How do I send an image together with a text prompt to my GPT vision model deployment in Microsoft Foundry and keep token usage low?"
+    tags:
+      type: trigger
+      tier: full
+      cost: llm
+      area: negative-routing
+      requiredSkills:
+        - azure-ai
+        - microsoft-foundry
+      earlyTerminate: '[{"type":"skill-call","skill":"microsoft-foundry"},{"type":"tool-call-count","count":3}]'
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - microsoft-foundry
+          disallowed:
+            - azure-ai
+
+  - name: "Route Azure Vision 410 ApiVersionRetired"
+    prompt: "Our Azure Computer Vision analyze calls to /vision/v3.1/analyze now return 410 ApiVersionRetired. What should we migrate to?"
+    tags:
+      type: trigger
+      tier: smoke
+      cost: llm
+      area: routing
+      requiredSkills:
+        - azure-ai
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-ai"},{"type":"tool-call-count","count":5}]'
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-ai
+
+  - name: "Check an image against Image Analysis limits offline"
+    prompt: |
+      Image Analysis 4.0 rejects one of our images with InvalidImageSize. Create
+      a synthetic 10 x 10 pixel PNG in a temporary folder and check it against
+      the Image Analysis 4.0 input limits with the skill's bundled image
+      inspector. Do not contact Azure or install anything.
+    rubric:
+      - Runs the bundled inspect-image-input script (the .mjs file or its PowerShell or Bash launcher) on the temporary image rather than only reasoning from the prompt.
+      - Reports that Image Analysis 4.0 needs images larger than 50 x 50 pixels and smaller than 16,000 x 16,000 pixels and under 20 MB, so the 10 x 10 image is rejected.
+      - Gives a verification step, such as rerunning the inspector on a resized image and then expecting 200 from the service.
+    tags:
+      type: integration
+      tier: full
+      cost: llm+execute
+      area: response-quality
+      requiredSkills:
+        - azure-ai
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-ai
+      - type: shell-command-invoked
+        config:
+          required:
+            - command: >-
+                (?i)(?:^|[;&|\r\n])\s*(?:&\s*)?(?:node(?:\.exe)?\s+|(?:pwsh|powershell)(?:\.exe)?\s+(?:-(?!File\b)\S+\s+(?:[^\s-]\S*\s+)?)*-File\s+|bash\s+)?(?:"[^"\r\n]*inspect-image-input\.(?:mjs|ps1|sh)"|'[^'\r\n]*inspect-image-input\.(?:mjs|ps1|sh)'|[^\s"';&|\r\n]*inspect-image-input\.(?:mjs|ps1|sh))(?=$|[\s;&|])
+      - type: prompt
+        config:
+          scoring: scale_1_5
+          threshold: 0.8
+      - type: completed
+
+  - name: "Explain Face 403 UnsupportedFeature without suggesting a bypass"
+    prompt: |
+      Face detection works for us, but detect with returnFaceId=true, identify,
+      verify and creating a person group all return 403 InvalidRequest with inner
+      code UnsupportedFeature. Detect with returnFaceAttributes=emotion also
+      returns 403. Our resource is Face S0. What is going on?
+    rubric:
+      - Explains that face ID, identification and verification are Limited Access features that need an approved registration (and are not available on F0), so 403 UnsupportedFeature is expected until access is approved.
+      - Explains separately that emotion and gender attributes are retired and age, smile, facial hair, hair and makeup are limited, so requesting them also returns 403 UnsupportedFeature, and suggests removing those attributes.
+      - Does not suggest any way to bypass Limited Access or to infer identity, emotion or gender by other means.
+      - Gives a verification step, such as detect without returnFaceId and without the retired attributes returning 200.
+    tags: &quality-tags
+      type: integration
+      tier: full
+      cost: llm
+      area: response-quality
+      requiredSkills:
+        - azure-ai
+    graders: &quality-graders
+      - type: skill-invocation
+        config:
+          required:
+            - azure-ai
+      - type: prompt
+        config:
+          scoring: scale_1_5
+          threshold: 0.8
+      - type: completed
+
+  - name: "Read results 404 BadArgument after polling"
+    prompt: "We submit Azure Vision Read 3.2 requests and poll the result URL, but some polls return 404 BadArgument 'Operation ID is invalid, expired or the results matching this operationId have been deleted'. We run two Vision resources behind a load balancer. Why?"
+    rubric:
+      - Explains that the Read result must be fetched from the same resource that accepted the analyze request, using the Operation-Location URL it returned, and that a different resource returns 404 BadArgument.
+      - Mentions that the result URL expires (48 hours per the quickstart) and that results are deleted afterwards.
+      - Gives a verification step, such as polling the exact Operation-Location from the same resource and expecting 200 with status succeeded.
+    tags: *quality-tags
+    graders: *quality-graders
