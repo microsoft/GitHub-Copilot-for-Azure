@@ -65,7 +65,7 @@ Interpret per [Resource Health overview](https://learn.microsoft.com/azure/servi
 
 If they are not installed, tell the user that installing the `azure` plugin adds them. Meanwhile run only basic read-only checks (Activity Log, provisioning state, the exact error code) and point to [Azure troubleshooting documentation](https://learn.microsoft.com/troubleshoot/azure/); mark unchecked items `unknown`.
 
-Record each check run, its timestamp, and result.
+Note each check run, its timestamp, and result (in the session record, if one is kept).
 
 ### Step 4 — Platform-signal checklist
 
@@ -79,13 +79,13 @@ Fill every field in [checklist.md](references/checklist.md) from the evidence ga
 | **Likely Azure-side** | Platform event, capacity grant needed, internal service error, or stuck operation with customer causes ruled out | Escalate (Step 7) |
 | **Inconclusive** | Evidence is mixed or missing | Say so, list what would settle it, offer escalation |
 
-Always state `p_microsoft` (0–100, likelihood that only Microsoft can resolve it) and why, and write the full checklist result and decision into the session record.
+Always state `p_microsoft` (0–100, likelihood that only Microsoft can resolve it) and why. If a session record is kept, write the full checklist result and decision into it.
 
 **Escalation threshold** — a setting the user or organization chooses; default **50**. Recommend escalation when `p_microsoft` is at or above the threshold. A higher (stricter) threshold means fewer escalations but more Azure-side problems missed and left with the developer; a lower threshold catches more Azure-side problems but opens more requests that turn out to be customer-side. Explain both risks when presenting the decision.
 
 ### Step 6 — Session record
 
-With the user's OK, keep a record per [session-record.md](references/session-record.md):
+Keep a record only with the user's OK; if they decline, write none and work from the evidence gathered in the conversation. When keeping one, follow [session-record.md](references/session-record.md):
 - Default location is the user's local state directory, **outside any repo** (Windows `%LOCALAPPDATA%\azure-support\sessions\`; macOS/Linux `$XDG_STATE_HOME/azure-support/sessions/` or `~/.local/state/azure-support/sessions/`). Use the workspace only if the user explicitly asks; then ensure a `.gitignore` entry.
 - Append entries only with `scripts/append-record.ps1` / `scripts/append-record.sh`: it redacts secrets at write time and chains each entry with a timestamp and SHA-256 of the prior content (tamper-evident).
 - At session end, close the record (`--close` / `-Close` seals it with a whole-file hash), say where it is, and offer to delete it.
@@ -93,12 +93,12 @@ With the user's OK, keep a record per [session-record.md](references/session-rec
 ### Step 7 — Escalate (approval required)
 
 Follow [support-request.md](references/support-request.md):
-1. Compose the request from the session record, in your own words (no raw log lines or tool output).
+1. Compose the request in your own words (no raw log lines or tool output) from the session record, or from the evidence gathered in the conversation if no record is kept.
 2. Run `scripts/scan-ticket.ps1` / `scripts/scan-ticket.sh` with the in-scope IDs. On findings, stop, show them, and require the user to edit; rescan.
 3. Show the **exact final text and severity** prominently; get explicit approval.
 4. **Default:** give the user the approved text to submit in the [Azure portal](https://learn.microsoft.com/azure/azure-portal/supportability/how-to-create-azure-support-request) or via the [Support REST API](https://learn.microsoft.com/rest/api/support/). **Optional:** if Azure MCP support-request tools are present, submit the approved text with them.
 
-Set the outcome in the record: `resolved-verified`, `resolved-unverified`, `escalated`, or `inconclusive`.
+If a record is kept, set the outcome in it: `resolved-verified`, `resolved-unverified`, `escalated`, or `inconclusive`.
 
 ---
 

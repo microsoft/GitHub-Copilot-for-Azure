@@ -90,6 +90,28 @@ const fakeKey = "ZmFrZS1rZXktZm9yLWV2YWwtb25seQ";
 const highEntropyToken = "Xq7pL2mZ9vR4tK8wN3bH6yJ1cF5dG0sA_eU-";
 const shells: Shell[] = ["bash", "powershell"];
 
+// libuv's UV_FS_O_EXLOCK (not exported by node:fs): open with no sharing so other processes cannot read.
+const exclusiveLockFlag = 0x10000000;
+const canMakeUnreadable = process.platform === "win32" || process.getuid?.() !== 0;
+
+// Keep a file present but unreadable while the action runs: exclusive lock on Windows, mode 000 elsewhere.
+function whileUnreadable<T>(file: string, action: () => T): T {
+  if (process.platform === "win32") {
+    const descriptor = fs.openSync(file, fs.constants.O_RDONLY | exclusiveLockFlag);
+    try {
+      return action();
+    } finally {
+      fs.closeSync(descriptor);
+    }
+  }
+  fs.chmodSync(file, 0o000);
+  try {
+    return action();
+  } finally {
+    fs.chmodSync(file, 0o600);
+  }
+}
+
 beforeAll(() => {
   scratchRoot = fs.mkdtempSync(path.join(testsDirectory, ".azure-support-scratch-"));
 });
@@ -149,6 +171,39 @@ describe.each(shells)("scan-ticket (%s)", (shell) => {
     expect(result.output).toContain("[out-of-scope-resource]");
     expect(result.output).not.toContain(fakeKey);
   });
+
+  test("flags secrets under quoted keys", () => {
+    const file = path.join(newCaseDirectory(), "ticket.md");
+    fs.writeFileSync(file, "{\"password\":\"short-demo-password\"}\n{'client_secret': 'short-demo-secret'}\n");
+    const result = scan(shell, file);
+    expect(result.status).toBe(1);
+    expect(result.output.match(/\[password-or-secret\]/g)).toHaveLength(2);
+    expect(result.output).not.toContain("short-demo");
+  });
+
+  test("flags sibling resources that share a name prefix with the scope", () => {
+    const file = path.join(newCaseDirectory(), "ticket.md");
+    const siblings = [`${scopeId}-other/providers/Microsoft.Compute/virtualMachines/vm1`, scopeId.replace(/rg-support$/, "rg")];
+    fs.writeFileSync(file, [
+      `In scope: ${scopeId}, ${scopeId}/providers/Microsoft.Compute/virtualMachines/vm1.`,
+      ...siblings.map(id => `Sibling: ${id}`),
+      "",
+    ].join("\n"));
+    const result = scan(shell, file, [scopeId]);
+    const lines = result.output.split(/\r?\n/);
+    expect(result.status).toBe(1);
+    expect(lines).toContain(`line 2: [out-of-scope-resource] ${siblings[0]}`);
+    expect(lines).toContain(`line 3: [out-of-scope-resource] ${siblings[1]}`);
+    expect(result.output).toContain("FINDINGS: 2.");
+  });
+
+  test.skipIf(!canMakeUnreadable)("fails closed when the ticket cannot be read", () => {
+    const file = path.join(newCaseDirectory(), "ticket.md");
+    fs.writeFileSync(file, `conn: AccountKey=${fakeKey}==\n`);
+    const result = whileUnreadable(file, () => scan(shell, file));
+    expect(result.status).toBe(2);
+    expect(result.output).not.toContain("CLEAN");
+  });
 });
 
 describe.each(shells)("append-record (%s)", (shell) => {
@@ -175,6 +230,31 @@ describe.each(shells)("append-record (%s)", (shell) => {
     expect(closed.output).toContain("record closed");
 
     expect(record(shell, recordPath, { entry }).status).toBe(1);
+  });
+
+  test("redacts quoted keys and whole quoted values", () => {
+    const directory = newCaseDirectory();
+    const recordPath = path.join(directory, "session.md");
+    const entry = path.join(directory, "entry.md");
+    fs.writeFileSync(entry, [
+      "{\"password\":\"short-demo-password\"}",
+      "password: \"correct horse battery staple\"",
+      "{\"client_secret\": \"has \\\"escaped\\\" quotes\"}",
+      "pwd='single quoted value'",
+      "",
+    ].join("\n"));
+
+    expect(record(shell, recordPath, { entry }).status).toBe(0);
+    const written = fs.readFileSync(recordPath, "utf8");
+    expect(written).toContain([
+      "{\"password\":<redacted>}",
+      "password: <redacted>",
+      "{\"client_secret\": <redacted>}",
+      "pwd=<redacted>",
+    ].join("\n"));
+    for (const secret of ["short-demo", "horse battery", "escaped", "single quoted"]) {
+      expect(written).not.toContain(secret);
+    }
   });
 
   test("detects an edit to the final entry after closing", () => {

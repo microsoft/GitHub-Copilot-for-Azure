@@ -37,4 +37,4 @@ Fill in this checklist from the evidence gathered in the session and give your o
 | `stuck_operation` | Provisioning state, Activity Log operation status, retry results |
 | `customer_side_plausible`, `customer_checks_done`, `top_customer_side_cause` | `azure-diagnostics` findings and the user's prior checks |
 
-Record the checklist in the session record and show it to the user with the decision.
+Show the checklist to the user with the decision, and add it to the session record if one is kept.

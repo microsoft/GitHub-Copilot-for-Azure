@@ -105,7 +105,7 @@ fi
 
 redacted="$(perl -0pe '
     s/-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----/<redacted-private-key>/gs;
-    s/\b(AccountKey|SharedAccessKey|SharedAccessSignature|Password|Pwd|client_secret|ClientSecret|secret|api[_-]?key|access[_-]?key|token)(\s*[:=]\s*)"?[^;"\s,]+"?/$1$2<redacted>/gi;
+    s/\b(AccountKey|SharedAccessKey|SharedAccessSignature|Password|Pwd|client_secret|ClientSecret|secret|api[_-]?key|access[_-]?key|token)(["\x27]?\s*[:=]\s*)(?:"(?:[^"\\\n]|\\.)*"|\x27(?:[^\x27\\\n]|\\.)*\x27|"?[^;"\s,]+"?)/$1$2<redacted>/gi;
     s/([?&]sig=)[^&\s"]+/$1<redacted>/gi;
     s/\b(Bearer\s+)[A-Za-z0-9\-_.~+\/]+=*/$1<redacted>/gi;
     s/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]*/<redacted-token>/g;

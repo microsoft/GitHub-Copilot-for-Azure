@@ -105,7 +105,7 @@ if (-not $EntryFile -or -not (Test-Path -LiteralPath $EntryFile -PathType Leaf))
 
 $entry = [IO.File]::ReadAllText((Resolve-Path -LiteralPath $EntryFile)) -replace "`r`n", "`n"
 $entry = [regex]::Replace($entry, '(?s)-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----', '<redacted-private-key>')
-$entry = [regex]::Replace($entry, '(?i)\b(AccountKey|SharedAccessKey|SharedAccessSignature|Password|Pwd|client_secret|ClientSecret|secret|api[_-]?key|access[_-]?key|token)(\s*[:=]\s*)"?[^;"\s,]+"?', '$1$2<redacted>')
+$entry = [regex]::Replace($entry, '(?i)\b(AccountKey|SharedAccessKey|SharedAccessSignature|Password|Pwd|client_secret|ClientSecret|secret|api[_-]?key|access[_-]?key|token)(["'']?\s*[:=]\s*)(?:"(?:[^"\\\n]|\\.)*"|''(?:[^''\\\n]|\\.)*''|"?[^;"\s,]+"?)', '$1$2<redacted>')
 $entry = [regex]::Replace($entry, '(?i)([?&]sig=)[^&\s"]+', '$1<redacted>')
 $entry = [regex]::Replace($entry, '(?i)\b(Bearer\s+)[A-Za-z0-9\-_.~+/]+=*', '$1<redacted>')
 $entry = [regex]::Replace($entry, '\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]*', '<redacted-token>')
