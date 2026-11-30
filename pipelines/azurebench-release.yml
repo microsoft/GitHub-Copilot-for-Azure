@@ -4,14 +4,9 @@ trigger: none
 pr: none
 
 parameters:
-  - name: benchmark
-    displayName: Benchmark name in the Registry
-    type: string
-    default: azurebench
   - name: version
-    displayName: Version to publish (new, never reused)
+    displayName: Version to publish (new, never reused; for example 1.0.1)
     type: string
-    default: 1.0.0
   - name: metadata
     displayName: registry.json (path in this repo)
     type: string
@@ -20,14 +15,6 @@ parameters:
     displayName: Dataset JSONL (path in this repo)
     type: string
     default: benchmarks/azurebench/dataset.jsonl
-  - name: private
-    displayName: Only people you grant can read and run it
-    type: boolean
-    default: true
-  - name: backend
-    displayName: MSBench backend
-    type: string
-    default: ces-dev1
   - name: publish
     displayName: Publish (unchecked = validate only, nothing is written)
     type: boolean
@@ -38,6 +25,11 @@ variables:
   # Registry Editor/Owner identity that validates and publishes.
   - name: serviceConnection
     value: azurebench_sc
+  # Our private benchmark; only principals granted a Registry binding can see or run it.
+  - name: benchmark
+    value: azurebench
+  - name: backend
+    value: ces-dev1
 
 stages:
   - stage: Validate
@@ -63,12 +55,12 @@ stages:
           - task: AzureCLI@2
             displayName: Check and validate release (writes nothing)
             env:
-              BENCHMARK: ${{ parameters.benchmark }}
+              BENCHMARK: ${{ variables.benchmark }}
               VERSION: ${{ parameters.version }}
               METADATA: ${{ parameters.metadata }}
               DATASET: ${{ parameters.dataset }}
-              PRIVATE: ${{ parameters.private }}
-              BACKEND: ${{ parameters.backend }}
+              PRIVATE: "True"
+              BACKEND: ${{ variables.backend }}
               SOURCE_REPOSITORY: $(Build.Repository.Uri)
               SOURCE_COMMIT: $(Build.SourceVersion)
             inputs:
@@ -83,7 +75,7 @@ stages:
         dependsOn: Validate
         jobs:
           - deployment: Publish
-            displayName: Publish ${{ parameters.benchmark }}@${{ parameters.version }}
+            displayName: Publish ${{ variables.benchmark }}@${{ parameters.version }}
             # Add an approval check to this environment in Azure DevOps.
             environment: azurebench-release
             pool:
@@ -108,12 +100,12 @@ stages:
                     - task: AzureCLI@2
                       displayName: Check and publish release
                       env:
-                        BENCHMARK: ${{ parameters.benchmark }}
+                        BENCHMARK: ${{ variables.benchmark }}
                         VERSION: ${{ parameters.version }}
                         METADATA: ${{ parameters.metadata }}
                         DATASET: ${{ parameters.dataset }}
-                        PRIVATE: ${{ parameters.private }}
-                        BACKEND: ${{ parameters.backend }}
+                        PRIVATE: "True"
+                        BACKEND: ${{ variables.backend }}
                         SOURCE_REPOSITORY: $(Build.Repository.Uri)
                         SOURCE_COMMIT: $(Build.SourceVersion)
                       inputs:
