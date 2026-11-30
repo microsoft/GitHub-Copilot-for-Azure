@@ -19,8 +19,10 @@ def main():
         print(__doc__, file=sys.stderr)
         return 2
     name, metadata, dataset = sys.argv[1:]
-    meta = json.load(open(metadata, encoding="utf-8"))
-    rows = [json.loads(line) for line in open(dataset, encoding="utf-8") if line.strip()]
+    with open(metadata, encoding="utf-8") as f:
+        meta = json.load(f)
+    with open(dataset, encoding="utf-8") as f:
+        rows = [json.loads(line) for line in f if line.strip()]
     errors = []
 
     if meta["id"] != name:

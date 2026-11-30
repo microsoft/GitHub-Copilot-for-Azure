@@ -17,17 +17,19 @@ def main():
     events = os.path.join(folder, "events.jsonl")
     run_ids = []
     if os.path.exists(events):
-        for line in open(events, encoding="utf-8"):
-            event = json.loads(line)
-            if event.get("event") == "run_started":
-                run_ids.append(event["data"].get("run_id"))
+        with open(events, encoding="utf-8") as f:
+            for line in f:
+                event = json.loads(line)
+                if event.get("event") == "run_started":
+                    run_ids.append(event["data"].get("run_id"))
     print("Run ID:", run_ids[-1] if run_ids else "not started")
 
     report = os.path.join(folder, "report.json")
     if not os.path.exists(report):
         print(f"No results (msbench-cli exit code {status}).")
         return 1
-    data = json.load(open(report, encoding="utf-8"))
+    with open(report, encoding="utf-8") as f:
+        data = json.load(f)
     totals = [b["totals"] for b in data["summary"]["benchmarks_overview"].values()]
     passed = sum(t["num_passed_cases"] for t in totals)
     requested = data["requested_instance_count"]

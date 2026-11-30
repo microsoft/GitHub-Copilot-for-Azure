@@ -13,7 +13,7 @@ They are separate because releasing is rare, permanent and needs Registry
 rights, while runs are frequent, can create billable Azure resources and need
 CES submit rights. Publish a version once, then run it many times.
 
-Both extend the 1ES Unofficial pipeline template, because the `azure-sdk`
+Both extend the 1ES Official pipeline template, because the `azure-sdk`
 organization fails pipelines that don't (1ES Drift Management check).
 
 The defaults release and run `azurebench@1.0.0`, which contains one task, the
@@ -29,6 +29,7 @@ read, tested and run on its own:
 | --- | --- |
 | [`scripts/release.sh`](scripts/release.sh) | `validate` or `publish`: runs `check-release.py`, then `msbench-cli registry add benchmark` |
 | [`scripts/check-release.py`](scripts/check-release.py) | Checks the metadata and dataset agree and every task pin is a pushed commit containing the task |
+| [`scripts/eval.sh`](scripts/eval.sh) | The eval pipeline's only step: picks the model, installs the CLIs, runs `build-agent.sh`, and, when submitting, reads Key Vault secrets (`capi=ours`) and runs `run-eval.sh` |
 | [`scripts/build-agent.sh`](scripts/build-agent.sh) | Builds the agent package: the official Copilot CLI agent files plus [`agent/`](agent) |
 | [`scripts/run-eval.sh`](scripts/run-eval.sh) | Picks the CAPI credentials and run identity, runs `msbench-cli run`, then `check-results.py` |
 | [`scripts/check-results.py`](scripts/check-results.py) | Prints the run ID and passes only if every requested task is resolved |
@@ -57,8 +58,8 @@ Each script documents its inputs and exit codes at the top.
    `azurebench-eval` pipeline (not secrets, but kept out of this public repo).
    The run identity must already have the Azure access the test needs.
 
-To use different names, change the `serviceConnection` or `keyVaultName`
-variable at the top of the YAML. The pipelines do not create identities,
+To use different names, change the `serviceConnection` variable or the
+`KEY_VAULT` value in the YAML. The pipelines do not create identities,
 roles, secrets or Registry permissions. The release pipeline never reads CAPI
 secrets.
 
@@ -79,12 +80,13 @@ binding (`msbench-cli registry permissions`) can see or run it.
 
 ## Run
 
-1. Queue `azurebench-eval` with **Submit** unchecked. It only builds and
-   publishes the `agent-package` artifact; it does not contact MSBench.
+1. Queue `azurebench-eval` with **Submit** unchecked. It only builds the agent
+   package and publishes it in the `azurebench-eval` artifact; it does not
+   contact MSBench.
 2. To submit, check **Submit**. With `capi=ours`, also check **Allow agent and
    benchmark code to read our CAPI credentials**; without it the job fails
    before reading secrets. The run waits for completion, prints the run ID,
-   and publishes `events.jsonl` and `report.json` as the `results` artifact.
+   and adds `results/events.jsonl` and `results/report.json` to the artifact.
 
 `capi` picks the CAPI credentials. `CES_PROXY_BYPASS` is never used;
 `run-eval.sh` always unsets it. `copilotModel` defaults to `auto`, which uses

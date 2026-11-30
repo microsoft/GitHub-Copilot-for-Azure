@@ -38,9 +38,9 @@ resources:
       name: 1ESPipelineTemplates/1ESPipelineTemplates
       ref: refs/tags/release
 
-# The azure-sdk org blocks pipelines that do not extend a 1ES template.
+# The azure-sdk org fails pipelines that do not extend the 1ES Official template.
 extends:
-  template: v1/1ES.Unofficial.PipelineTemplate.yml@1ESPipelineTemplates
+  template: v1/1ES.Official.PipelineTemplate.yml@1ESPipelineTemplates
   parameters:
     settings:
       networkIsolationPolicy: Permissive
