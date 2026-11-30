@@ -82,9 +82,8 @@ services:
       resources:
         cpu: "1"          # voice/media: at least 1 vCPU / 2 GiB; up to 2 vCPU / 4 GiB
         memory: 2Gi
-    environmentVariables:
-      - name: SOME_SECRET
-        value: ${SOME_SECRET}
+    env:
+      SOME_SECRET: ${SOME_SECRET}
       # Resolve every secret from the azd environment; do not bake values into the image.
 ```
 

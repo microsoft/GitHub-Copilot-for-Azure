@@ -73,9 +73,8 @@ services:
     host: azure.ai.agent
     uses:
       - agent-tools          # depend on the toolbox service
-    environmentVariables:
-      - name: TOOLBOX_NAME
-        value: agent-tools    # agent resolves the MCP endpoint at runtime
+    env:
+      TOOLBOX_NAME: agent-tools    # agent resolves the MCP endpoint at runtime
 ```
 
 ```bash

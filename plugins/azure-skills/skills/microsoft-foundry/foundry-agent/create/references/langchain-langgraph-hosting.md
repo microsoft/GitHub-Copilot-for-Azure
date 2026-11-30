@@ -2,13 +2,13 @@
 
 Use this guidance when creating, migrating, or re-hosting a LangChain or LangGraph agent on Foundry.
 
-**Required before re-hosting:** Read and follow [Host LangGraph applications on Microsoft Foundry](https://raw.githubusercontent.com/Jiahui-Gu/langchain-azure/fba8169abd6185dad3a386681763b605ffb1fb86/libs/azure-ai/docs/hosting/host-langgraph-on-foundry.md) before choosing a hosting path or editing code. If the guide is unavailable, report the blocker.
-
 ## Re-hosting workflow
 
-1. Identify the existing caller contract. If a required operation depends on state from an earlier request, identify who owns that state and how long it must last, including state supplied implicitly by the original runtime. Preserve application behavior, framework, dependencies, model, tools, and credential inputs unless a change is required or requested. Do not add persistence to stateless applications.
-2. Use configuration-only hosting only if the default mapping and chosen graph export preserve the caller contract, including required state. Otherwise, follow the guide for the necessary hosting adaptations.
-3. Verify the delivered service definition, startup path, and runtime dependencies. Check required behavior through the delivered entry point, including that later requests can use any state the original workflow requires. Report any blocked checks.
+For re-hosting, complete source inspection, edits, and checks that do not need Azure without waiting for Azure sign-in. Before the first Azure-dependent step, run its applicable preflight checks and ask the user to sign in if needed; never run interactive login for them. This also applies to local verification that calls a Foundry model. Resolve other applicable prerequisite failures before running the affected step.
+
+1. Identify the existing caller contract. If later requests need state from earlier requests, identify its owner and lifetime, including state supplied by the source runtime. Do not add persistence to stateless applications. Keep migration additive by default: preserve user code, dependencies, framework, model, tools, and credential inputs. Change application code only where necessary to preserve behavior or when requested.
+2. Prefer the SDK's [configuration-only hosting](#configuration-only-hosting) recipe when the default mapping and graph export preserve the caller contract, including required state. Otherwise, use the SDK host-server integration for the needed adaptation. Consult the [upstream migration guide](https://github.com/langchain-ai/langchain-azure/blob/main/libs/azure-ai/docs/hosting/host-langgraph-on-foundry.md) for details. If it is unavailable, continue with the local recipe only when its fit can be established; otherwise report the unavailable reference and the unresolved hosting decision. Never assume configuration-only hosting is compatible just because the guide is unavailable.
+3. [Verify and fix the migrated agent](#verify-and-fix-the-migrated-agent) before reporting completion.
 
 ## Sample Selection
 
@@ -25,7 +25,7 @@ Honor a named sample. For configuration-only migration, name the matching protoc
 | Observability | `langgraph/responses/08-observability` |
 | Custom Responses server or startup/shutdown lifecycle | `langgraph/responses/12-custom-host` (`ResponsesHostServer`), only when `langgraph.json` cannot express it |
 
-Use a host server integration sample only when the hosting decision above requires that path.
+Use a host server integration sample only when step 2 of the [re-hosting workflow](#re-hosting-workflow) requires it.
 
 Samples provide hosting patterns only. Use their manifests, adapters, protocol wiring, and deployment configuration as references; do not treat sample application structure or conventions as the desired final application.
 
@@ -71,6 +71,12 @@ services:
 Keep the module command in `startupCommand` for local runs. `azd` passes `codeConfiguration.entryPoint` as one argument to Python, so use the launcher path relative to the service's `project`, not module arguments. When scaffolding, pass `--entry-point foundry_host.py` even if the sample shows inline module arguments. Before running or deploying, verify the launcher exists and the graph binding resolves to the existing code.
 
 For Invocations, use `invocations` in `protocols`, `startupCommand`, and the launcher's argument list. The entry-point filename stays the same.
+
+## Verify and fix the migrated agent
+
+Check the delivered service definition, startup path, and dependencies. Read the shared [azd guidance](../../azd-guidance/azd-guidance.md) before running azd. Use the [local run and invocation steps](local-run.md) to verify behavior through the delivered entry point. If the user requested deployment, [initialize the migrated service if needed](re-host.md#step-2-initialize-and-adapt), then follow [deploy](../../deploy/deploy.md) and [invoke](../../invoke/invoke.md). Check the original caller-visible behavior, including required state across requests; a successful deploy or HTTP status alone is not enough.
+
+On failure, use azd output and runtime logs to diagnose the issue, fix migration code or configuration within the requested scope, and rerun the failed and affected checks. Redeploy before invoking again if a fix changes the deployed artifact. Do not deploy for local-only requests or retry unchanged failures blindly. Report unresolved blockers and distinguish local checks from cloud verification.
 
 ## Model wiring and tracing
 
