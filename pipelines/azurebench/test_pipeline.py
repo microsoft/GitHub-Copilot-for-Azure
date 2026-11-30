@@ -67,7 +67,7 @@ class EvalTests(ScriptTestCase):
         params = {p["name"]: p for p in pipeline["parameters"]}
         self.assertFalse(params["submit"]["default"])
         self.assertFalse(params["authorizeCapi"]["default"])
-        self.assertEqual(params["capi"]["values"], ["ours", "msbench"])
+        self.assertEqual(params["capi"]["values"], ["msbench", "ours"])
         self.assertNotIn("serviceConnection", params)
         variables = {v["name"]: v["value"] for v in pipeline["variables"] if "name" in v}
         self.assertEqual(variables["serviceConnection"], "azurebench_sc")
