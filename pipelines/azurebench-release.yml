@@ -49,6 +49,10 @@ extends:
         name: azsdk-pool
         image: windows-2022
         os: windows
+      psscriptanalyzer:
+        compiled: true
+        break: true
+      policy: M365
     stages:
       - stage: Validate
         jobs:
