@@ -16,10 +16,6 @@ parameters:
     displayName: Copilot CLI model the agent uses (auto = picked from the CAPI credentials)
     type: string
     default: auto
-  - name: backend
-    displayName: MSBench backend
-    type: string
-    default: ces-dev1
   - name: capi
     displayName: CAPI credentials (msbench = MSBench autodev-test, ours = our Key Vault integration)
     type: string
@@ -45,6 +41,8 @@ variables:
   # Submits the run and reads our CAPI secrets from the Key Vault.
   - name: serviceConnection
     value: azurebench_sc
+  - name: backend
+    value: ces-dev1
   - name: keyVaultName
     value: azurebench-kv
   - name: packageDir
@@ -85,7 +83,7 @@ jobs:
       - script: python -m pip install --no-input msbench-cli==0.3.70 msbench-agent-github-copilot-cli==0.0.28
         displayName: Install MSBench CLI and Copilot CLI agent generator
 
-      - script: bash pipelines/azurebench/scripts/build-agent.sh pipelines/azurebench/agent "$(agentModel)" "${{ parameters.backend }}" "$(packageDir)"
+      - script: bash pipelines/azurebench/scripts/build-agent.sh pipelines/azurebench/agent "$(agentModel)" "${{ variables.backend }}" "$(packageDir)"
         displayName: Build agent package
 
       - publish: $(packageDir)
@@ -113,7 +111,7 @@ jobs:
             env:
               BENCHMARK: ${{ parameters.benchmark }}
               MODEL: ${{ parameters.model }}
-              BACKEND: ${{ parameters.backend }}
+              BACKEND: ${{ variables.backend }}
               CAPI: ${{ parameters.capi }}
               USE_RUN_IDENTITY: ${{ parameters.useRunIdentity }}
               PACKAGE_DIR: $(packageDir)

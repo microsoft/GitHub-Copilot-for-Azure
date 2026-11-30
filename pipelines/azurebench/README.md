@@ -63,13 +63,16 @@ secrets.
 
 1. Change the task and dataset in two commits (see
    [`benchmarks/azurebench`](../../benchmarks/azurebench/README.md)) and push.
-2. Queue `azurebench-release` with a new `version` and **Publish** unchecked.
-   It checks the dataset and pins, then runs `--validate-only` (writes nothing).
+2. Queue `azurebench-release` with a new `version` (required; MSBench does not
+   pick or increment it, and a published version can never be reused) and
+   **Publish** unchecked. It checks the dataset and pins, then runs
+   `--validate-only` (writes nothing).
 3. Queue again with **Publish** checked and approve the environment.
 
-The first publish creates the benchmark in owner-managed (`self`) mode. By
-default it is private (`private` parameter); grant readers with
-`msbench-cli registry permissions`.
+The benchmark name (`azurebench`) and MSBench backend (`ces-dev1`, the MSBench
+service environment our CES access and Registry entries live in) are fixed
+variables. The benchmark is always private: only principals with a Registry
+binding (`msbench-cli registry permissions`) can see or run it.
 
 ## Run
 
