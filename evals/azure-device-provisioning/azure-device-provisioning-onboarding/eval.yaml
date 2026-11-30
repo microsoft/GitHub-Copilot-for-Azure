@@ -24,7 +24,7 @@ stimuli:
       tier: smoke
       cost: llm
       area: routing
-      earlyTerminate: '[{"type":"skill-call","skill":"azure-device-provisioning-onboarding"}]'
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-device-provisioning-onboarding"},{"type":"tool-call-count","count":3}]'
     graders:
       - type: skill-invocation
         config:
@@ -38,7 +38,7 @@ stimuli:
       tier: full
       cost: llm
       area: routing
-      earlyTerminate: '[{"type":"skill-call","skill":"azure-device-provisioning-onboarding"}]'
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-device-provisioning-onboarding"},{"type":"tool-call-count","count":3}]'
     graders:
       - type: skill-invocation
         config:
@@ -52,7 +52,7 @@ stimuli:
       tier: full
       cost: llm
       area: routing
-      earlyTerminate: '[{"type":"skill-call","skill":"azure-device-provisioning-onboarding"}]'
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-device-provisioning-onboarding"},{"type":"tool-call-count","count":3}]'
     graders:
       - type: skill-invocation
         config:
@@ -66,7 +66,7 @@ stimuli:
       tier: full
       cost: llm
       area: routing
-      earlyTerminate: '[{"type":"skill-call","skill":"azure-device-provisioning-onboarding"}]'
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-device-provisioning-onboarding"},{"type":"tool-call-count","count":3}]'
     graders:
       - type: skill-invocation
         config:
@@ -80,7 +80,7 @@ stimuli:
       tier: full
       cost: llm
       area: routing
-      earlyTerminate: '[{"type":"skill-call","skill":"azure-device-provisioning-onboarding"}]'
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-device-provisioning-onboarding"},{"type":"tool-call-count","count":3}]'
     graders:
       - type: skill-invocation
         config:
