@@ -37,7 +37,7 @@ parameters:
     default: false
 
 variables:
-  - template: /pipelines/templates/variables/image.yml
+  - template: /pipelines/templates/variables/image.yml@self
   # Submits the run and reads our CAPI secrets from the Key Vault.
   - name: serviceConnection
     value: azurebench_sc
@@ -60,72 +60,97 @@ variables:
       - name: agentModel
         value: sweagent-capi:claude-opus-4.5
 
-jobs:
-  - job: AzureBenchEval
-    displayName: Run ${{ parameters.benchmark }}
-    timeoutInMinutes: 360
-    pool:
-      name: $(LINUXPOOL)
-      image: $(LINUXVMIMAGE)
-      os: linux
-    steps:
-      - checkout: self
+resources:
+  repositories:
+    - repository: 1ESPipelineTemplates
+      type: git
+      name: 1ESPipelineTemplates/1ESPipelineTemplates
+      ref: refs/tags/release
 
-      - task: UsePythonVersion@0
-        inputs:
-          versionSpec: '3.12'
+# The azure-sdk org blocks pipelines that do not extend a 1ES template.
+extends:
+  template: v1/1ES.Unofficial.PipelineTemplate.yml@1ESPipelineTemplates
+  parameters:
+    settings:
+      networkIsolationPolicy: Permissive
+    sdl:
+      sourceAnalysisPool:
+        name: azsdk-pool
+        image: windows-2022
+        os: windows
+    stages:
+      - stage: Eval
+        displayName: Run ${{ parameters.benchmark }}
+        jobs:
+          - job: AzureBenchEval
+            displayName: Run ${{ parameters.benchmark }}
+            timeoutInMinutes: 360
+            pool:
+              name: $(LINUXPOOL)
+              image: $(LINUXVMIMAGE)
+              os: linux
+            steps:
+              - checkout: self
 
-      - task: PipAuthenticate@1
-        displayName: Authenticate pip with MicrosoftSweBench feed
-        inputs:
-          artifactFeeds: internal/MicrosoftSweBench
-
-      - script: python -m pip install --no-input msbench-cli==0.3.70 msbench-agent-github-copilot-cli==0.0.28
-        displayName: Install MSBench CLI and Copilot CLI agent generator
-
-      - script: bash pipelines/azurebench/scripts/build-agent.sh pipelines/azurebench/agent "$(agentModel)" "${{ variables.backend }}" "$(packageDir)"
-        displayName: Build agent package
-
-      - publish: $(packageDir)
-        artifact: agent-package
-        displayName: Publish agent package
-
-      - ${{ if and(eq(parameters.submit, true), eq(parameters.capi, 'ours'), eq(parameters.authorizeCapi, false)) }}:
-          - script: |
-              echo "capi=ours needs authorizeCapi: agent and benchmark code can read our CAPI credentials." >&2
-              exit 1
-            displayName: Require CAPI credential authorization
-
-      - ${{ if and(eq(parameters.submit, true), or(eq(parameters.capi, 'msbench'), eq(parameters.authorizeCapi, true))) }}:
-          - ${{ if eq(parameters.capi, 'ours') }}:
-              - task: AzureKeyVault@2
-                displayName: Load our CAPI credentials
+              - task: UsePythonVersion@0
                 inputs:
-                  azureSubscription: ${{ variables.serviceConnection }}
-                  KeyVaultName: $(keyVaultName)
-                  SecretsFilter: azurebench-capi-id,azurebench-capi-hmac
-                  RunAsPreJob: false
+                  versionSpec: '3.12'
 
-          - task: AzureCLI@2
-            displayName: Run benchmark and check results
-            env:
-              BENCHMARK: ${{ parameters.benchmark }}
-              MODEL: ${{ parameters.model }}
-              BACKEND: ${{ variables.backend }}
-              CAPI: ${{ parameters.capi }}
-              USE_RUN_IDENTITY: ${{ parameters.useRunIdentity }}
-              PACKAGE_DIR: $(packageDir)
-              RESULTS_DIR: $(resultsDir)
-              ${{ if eq(parameters.capi, 'ours') }}:
-                GITHUB_COPILOT_INTEGRATION_ID: $(azurebench-capi-id)
-                CAPI_HMAC_KEY: $(azurebench-capi-hmac)
-            inputs:
-              azureSubscription: ${{ variables.serviceConnection }}
-              scriptType: bash
-              scriptLocation: scriptPath
-              scriptPath: pipelines/azurebench/scripts/run-eval.sh
+              - task: PipAuthenticate@1
+                displayName: Authenticate pip with MicrosoftSweBench feed
+                inputs:
+                  artifactFeeds: internal/MicrosoftSweBench
 
-          - publish: $(resultsDir)
-            artifact: results
-            displayName: Publish results
-            condition: succeededOrFailed()
+              - script: python -m pip install --no-input msbench-cli==0.3.70 msbench-agent-github-copilot-cli==0.0.28
+                displayName: Install MSBench CLI and Copilot CLI agent generator
+
+              - script: bash pipelines/azurebench/scripts/build-agent.sh pipelines/azurebench/agent "$(agentModel)" "${{ variables.backend }}" "$(packageDir)"
+                displayName: Build agent package
+
+              - task: 1ES.PublishPipelineArtifact@1
+                displayName: Publish agent package
+                inputs:
+                  artifactName: agent-package
+                  targetPath: $(packageDir)
+
+              - ${{ if and(eq(parameters.submit, true), eq(parameters.capi, 'ours'), eq(parameters.authorizeCapi, false)) }}:
+                  - script: |
+                      echo "capi=ours needs authorizeCapi: agent and benchmark code can read our CAPI credentials." >&2
+                      exit 1
+                    displayName: Require CAPI credential authorization
+
+              - ${{ if and(eq(parameters.submit, true), or(eq(parameters.capi, 'msbench'), eq(parameters.authorizeCapi, true))) }}:
+                  - ${{ if eq(parameters.capi, 'ours') }}:
+                      - task: AzureKeyVault@2
+                        displayName: Load our CAPI credentials
+                        inputs:
+                          azureSubscription: ${{ variables.serviceConnection }}
+                          KeyVaultName: $(keyVaultName)
+                          SecretsFilter: azurebench-capi-id,azurebench-capi-hmac
+                          RunAsPreJob: false
+
+                  - task: AzureCLI@2
+                    displayName: Run benchmark and check results
+                    env:
+                      BENCHMARK: ${{ parameters.benchmark }}
+                      MODEL: ${{ parameters.model }}
+                      BACKEND: ${{ variables.backend }}
+                      CAPI: ${{ parameters.capi }}
+                      USE_RUN_IDENTITY: ${{ parameters.useRunIdentity }}
+                      PACKAGE_DIR: $(packageDir)
+                      RESULTS_DIR: $(resultsDir)
+                      ${{ if eq(parameters.capi, 'ours') }}:
+                        GITHUB_COPILOT_INTEGRATION_ID: $(azurebench-capi-id)
+                        CAPI_HMAC_KEY: $(azurebench-capi-hmac)
+                    inputs:
+                      azureSubscription: ${{ variables.serviceConnection }}
+                      scriptType: bash
+                      scriptLocation: scriptPath
+                      scriptPath: pipelines/azurebench/scripts/run-eval.sh
+
+                  - task: 1ES.PublishPipelineArtifact@1
+                    displayName: Publish results
+                    condition: succeededOrFailed()
+                    inputs:
+                      artifactName: results
+                      targetPath: $(resultsDir)

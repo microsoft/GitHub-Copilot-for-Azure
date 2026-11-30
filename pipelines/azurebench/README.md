@@ -13,6 +13,9 @@ They are separate because releasing is rare, permanent and needs Registry
 rights, while runs are frequent, can create billable Azure resources and need
 CES submit rights. Publish a version once, then run it many times.
 
+Both extend the 1ES Unofficial pipeline template, because the `azure-sdk`
+organization fails pipelines that don't (1ES Drift Management check).
+
 The defaults release and run `azurebench@1.0.0`, which contains one task, the
 Azure Functions deployment test in
 [`benchmarks/azurebench`](../../benchmarks/azurebench/README.md).
