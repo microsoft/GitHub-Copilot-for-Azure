@@ -139,9 +139,8 @@ services:
     host: azure.ai.agent
     uses:
       - agent-tools
-    environmentVariables:
-      - name: TOOLBOX_NAME
-        value: agent-tools
+    env:
+      TOOLBOX_NAME: agent-tools
 ```
 
 ```bash

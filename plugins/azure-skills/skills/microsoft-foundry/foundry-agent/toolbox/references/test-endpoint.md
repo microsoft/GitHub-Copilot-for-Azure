@@ -58,7 +58,7 @@ Wire the toolbox endpoint into the agent, deploy, and invoke it — this exercis
 # 1. Read the endpoint and set the env var
 azd env set TOOLBOX_ENDPOINT "$(azd ai toolbox show <toolbox-name> --output json | python -c "import sys,json; print(json.load(sys.stdin)['endpoint'])")"
 
-# 2. Reference TOOLBOX_ENDPOINT in the agent service's environmentVariables in azure.yaml, then deploy
+# 2. Reference TOOLBOX_ENDPOINT in the agent service's env map in azure.yaml, then deploy
 azd deploy
 
 # 3. Invoke the agent to confirm it sees and can call the tool

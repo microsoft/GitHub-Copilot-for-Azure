@@ -37,7 +37,7 @@ Using the `azd ai` CLI:
 3. If you added to an existing toolbox, **promote the new version** (`azd ai toolbox publish <name> <version>`) — `create` auto-publishes its first version; later mutations don't (see [Versions](#versions)).
 4. Read the endpoint (`azd ai toolbox show <name> --output json`).
 5. `azd env set TOOLBOX_ENDPOINT "<endpoint>"`.
-6. Reference it in the agent service's `environmentVariables` in `azure.yaml`.
+6. Reference it in the agent service's `env` map in `azure.yaml`.
 7. `azd deploy`.
 
 Each tool type has its own flow — pick your tool in [Supported tool types](#supported-tool-types) and follow its **Setup guide**. Full CLI surface: [toolbox-azd.md](references/toolbox-azd.md).

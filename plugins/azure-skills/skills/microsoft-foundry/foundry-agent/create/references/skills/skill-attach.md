@@ -27,7 +27,7 @@ At startup, the agent downloads skill ZIPs from the Foundry Skills API, extracts
 **Prerequisites:**
 - Skills provisioned in the Foundry project — see [skill-manage.md](skill-manage.md)
 
-**Env vars** — set in `.env` for local run, and in the agent service's `environmentVariables` in `azure.yaml` for deployed agents:
+**Env vars** — set in `.env` for local run, and in the agent service's `env` map in `azure.yaml` for deployed agents:
 
 | Variable | Purpose |
 |----------|---------|
@@ -57,7 +57,7 @@ The agent connects to a toolbox MCP endpoint at startup. The SDK discovers skill
 - Skills provisioned in the Foundry project — see [skill-manage.md](skill-manage.md)
 - Skills attached to a toolbox — see [skill-toolbox-attach.md](skill-toolbox-attach.md)
 
-**Env vars** — set in `.env` for local run, and in the agent service's `environmentVariables` in `azure.yaml` for deployed agents:
+**Env vars** — set in `.env` for local run, and in the agent service's `env` map in `azure.yaml` for deployed agents:
 
 | Variable | Purpose |
 |----------|---------|
@@ -129,7 +129,7 @@ The agent now produces the text response with skills applied.
 | `asyncio.TimeoutError` (Python) | Slow network or large packages | Increase bootstrap timeout (default 60s) |
 | `allow_preview` error (Python) | SDK client missing preview flag | Set `allow_preview=True` on the project client |
 | HTTP 500 on skill download (C#) | Missing feature header | Add `Skills=V1Preview` feature header to requests |
-| `SKILL_NAMES` not in deployed agent | Env var missing from `azure.yaml` | Add to the agent service's `environmentVariables`, redeploy |
+| `SKILL_NAMES` not in deployed agent | Env var missing from `azure.yaml` | Add to the agent service's `env` map, redeploy |
 | MCP timeout (Toolbox) | Auth token expired or wrong scope | Use `https://ai.azure.com/.default`; refresh per request |
 
 ## References

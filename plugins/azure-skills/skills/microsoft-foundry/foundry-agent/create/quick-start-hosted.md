@@ -184,13 +184,13 @@ Verify all four before continuing. If any check fails, pick **one** recovery pat
 | Check | Expected | If failed |
 |-------|----------|-----------|
 | `azure.yaml services.ai-project.deployments[]` | Non-empty array with `name`, `model.{name,format,version}`, `sku.{name,capacity}` | Model resolution deferred — use recovery |
-| Agent service `environmentVariables` `AZURE_AI_MODEL_DEPLOYMENT_NAME` (in `azure.yaml`) | Literal name **or** `${AZURE_AI_MODEL_DEPLOYMENT_NAME}` substitution | If literal `{{AZURE_AI_MODEL_DEPLOYMENT_NAME}}` (double braces): use recovery |
+| Agent service `env` map `AZURE_AI_MODEL_DEPLOYMENT_NAME` (in `azure.yaml`) | Literal name **or** `${AZURE_AI_MODEL_DEPLOYMENT_NAME}` substitution | If literal `{{AZURE_AI_MODEL_DEPLOYMENT_NAME}}` (double braces): use recovery |
 | Agent service `codeConfiguration.entryPoint:` (in `azure.yaml`) | Matches a real file in `src/<agent-name>/` (e.g. `main.py` and `main.py` exists) | If mismatch (e.g. `entryPoint: app.py` but only `main.py` exists): edit `azure.yaml` to the real filename, then re-verify. Most often caused by passing a wrong `--entry-point` in Step 4. |
 | `azure.yaml services:` keys | Only one `<agent-name>` entry | If `<agent-name>-2` exists: init was re-run; use recovery |
 
 **Recovery paths** (pick based on whether Step 5 has already customized `src/<agent-name>/`):
 
-1. **Hand-fix in place** *(use when Step 5 customization is already done — preserves user code)* — edit `azure.yaml services.ai-project.deployments[]` to add the model block, replace `{{AZURE_AI_MODEL_DEPLOYMENT_NAME}}` in the agent service's `environmentVariables` with `${AZURE_AI_MODEL_DEPLOYMENT_NAME}`, then `azd env set AZURE_AI_MODEL_DEPLOYMENT_NAME <deployment-name>`.
+1. **Hand-fix in place** *(use when Step 5 customization is already done — preserves user code)* — edit `azure.yaml services.ai-project.deployments[]` to add the model block, replace `{{AZURE_AI_MODEL_DEPLOYMENT_NAME}}` in the agent service's `env` map with `${AZURE_AI_MODEL_DEPLOYMENT_NAME}`, then `azd env set AZURE_AI_MODEL_DEPLOYMENT_NAME <deployment-name>`.
 2. **Clean re-init** *(use only when Step 5 has not run yet — destructive: deletes `src/<agent-name>/`)* — delete `src/<agent-name>/`, remove the `services.<agent-name>:` block from `azure.yaml`, re-run Step 4.
 3. **Interactive overwrite** *(loses Step 5 edits — re-resolves the model from the original manifest)* — re-run Step 4 *without* `--no-prompt`. When the collision prompt appears, **arrow-up to "Overwrite existing"** (default is *not* overwrite).
 
