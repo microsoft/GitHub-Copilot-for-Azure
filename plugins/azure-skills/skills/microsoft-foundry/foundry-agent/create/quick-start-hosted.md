@@ -297,15 +297,13 @@ azd ai agent show --output json
 
 Expect `"status": "active"` (or `"deployed"`) and an `agent_endpoints` map.
 
-For LangChain / LangGraph using the project's OpenAI endpoint, verify [the container identity's project access](references/langchain-langgraph-hosting.md#pre-smoke-test-rbac) before invoking.
-
 Remote invoke (billed):
 
 ```bash
 azd ai agent invoke "<short representative prompt>"
 ```
 
-Run the smoke invocation only as part of the requested deployment or test.
+Run the smoke invocation only as part of the requested deployment or test. If the LangChain / LangGraph smoke test fails with model auth errors (or model access is known missing), refer to [container model-inference RBAC](references/langchain-langgraph-hosting.md#container-model-inference-rbac) to verify the container identity.
 
 ### Step 13 — Submit eval suite generation (async, fire-and-forget)
 

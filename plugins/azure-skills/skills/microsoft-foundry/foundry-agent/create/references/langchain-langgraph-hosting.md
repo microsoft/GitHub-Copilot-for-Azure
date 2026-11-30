@@ -111,18 +111,19 @@ model = ChatOpenAI(
 
 Use `langchain_azure_ai.tools.AzureAIProjectToolbox` and follow the [LangChain / LangGraph Toolbox integration](use-toolbox-in-hosted-agent.md#langchain--langgraph-sdk) for schema adaptation and user OAuth consent.
 
-## Pre-smoke-test RBAC
+## Container model-inference RBAC
 
-`ChatOpenAI` calls the project's OpenAI endpoint from inside the hosted container. Before remote smoke testing, check `Foundry User` for the **agent's managed identity**, not the deploy/invoke caller, at the project ARM scope ending in `Microsoft.CognitiveServices/accounts/<account>/projects/<project>`:
+`ChatOpenAI` calls the project's OpenAI endpoint from the hosted container as the **agent's managed identity**, not the deploy/invoke caller.
+
+- **Access unknown:** run one short hosted smoke test before any role lookup or grant.
+- **Known gap or model-side auth denial (`401`/`403`, not throttling):** check `Foundry User` for the agent identity at project ARM scope (`Microsoft.CognitiveServices/accounts/<account>/projects/<project>`):
 
 ```bash
 az role assignment list --assignee "<agent-principal-id>" --scope "<project-arm-id>" --role "Foundry User" --include-inherited --output table
 ```
 
-If no `Foundry User` assignment is found, check whether another role grants the agent's managed identity model inference access. Only if that access is missing, have an authorized operator grant `Foundry User` at the project scope:
+If absent, check whether an inherited or alternative role grants model-inference access. Only if effective access is missing, have an authorized operator grant `Foundry User` at project scope before invoking or retrying:
 
 ```bash
 az role assignment create --assignee-object-id "<agent-principal-id>" --assignee-principal-type ServicePrincipal --scope "<project-arm-id>" --role "Foundry User"
 ```
-
-Do not invoke until effective access is confirmed. For `401 PermissionDenied` from the model call, recheck the same identity and scope before retrying.
