@@ -75,28 +75,26 @@ default it is private (`private` parameter); grant readers with
 
 1. Queue `azurebench-eval` with **Submit** unchecked. It only builds and
    publishes the `agent-package` artifact; it does not contact MSBench.
-2. To submit, check both **Submit** and **Allow agent and benchmark code to
-   read the CAPI credentials**; without that authorization the job fails
+2. To submit, check **Submit**. With `capi=ours`, also check **Allow agent and
+   benchmark code to read our CAPI credentials**; without it the job fails
    before reading secrets. The run waits for completion, prints the run ID,
    and publishes `events.jsonl` and `report.json` as the `results` artifact.
 
 `capi` picks the CAPI credentials. `CES_PROXY_BYPASS` is never used;
-`run-eval.sh` always unsets it.
+`run-eval.sh` always unsets it. `copilotModel` defaults to `auto`, which uses
+the model verified for that option.
 
-- `ours` (default): loads our integration ID and HMAC key from
-  `azurebench-kv` and sends them with
-  `--encrypted-env GITHUB_COPILOT_INTEGRATION_ID CAPI_HMAC_KEY`. The agent
-  calls CAPI directly. Confirm model access and billing with the integration
-  owner.
-- `msbench`: sends no credentials. Because `CAPI_HMAC_KEY` is absent,
-  `agent/runner.sh` uses the CES proxy with MSBench's `autodev-test`
+- `msbench` (default): sends no credentials. Because `CAPI_HMAC_KEY` is
+  absent, `agent/runner.sh` uses the CES proxy with MSBench's `autodev-test`
   integration: the same endpoint, integration and `az` token scope MSBench
   generates for its built-in `msbench-default-index` (a custom runner skips
-  that generation). No Key Vault. Use an `*-autodev-test` `model` label and
-  set `copilotModel` to `sweagent-capi:claude-opus-4.5` (verified with
-  `autodev-test`; the `claude-opus-5.5` default is not yet).
+  that generation). No Key Vault. `auto` uses `sweagent-capi:claude-opus-4.5`.
+- `ours`: loads our integration ID and HMAC key from `azurebench-kv` and sends
+  them with `--encrypted-env GITHUB_COPILOT_INTEGRATION_ID CAPI_HMAC_KEY`. The
+  agent calls CAPI directly. `auto` uses `sweagent-capi:claude-opus-5.5`.
+  Confirm model access and billing with the integration owner.
 
-`useRunIdentity` (off by default) gives the run our Azure identity (BYOI).
+`useRunIdentity` (on by default) gives the run our Azure identity (BYOI).
 MSBench confirmed our identity is allowlisted, so BYOI needs no bypass and
 works with either option. BYOI also sets `harbor.keepIdentityForRun=true`,
 which keeps the identity logged in while agent and grading code run. MSBench
@@ -113,14 +111,13 @@ Status (local `msbench-cli` submissions, no bypass):
   2026112579687372, 2026112582191068). The earlier cache-image pull error is
   non-fatal. Needs MSBench to investigate.
 
-Use `ours` in pipeline runs once `ours` + BYOI passes locally.
+Until MSBench fixes `ours` + BYOI, pipeline runs use the default `msbench`.
 
 Models: `model` is the MSBench label; with our custom runner it does not
 configure the endpoint. `copilotModel` is what the Copilot CLI agent actually
-uses (`COPILOT_AGENT_MODEL` in `model.env`). Keep them consistent. With
-`ours`, `copilotModel` must be a model our integration can use (its CAPI
-`/models` list): the default `claude-opus-5.5` is; `claude-opus-4.5` is not
-and fails with HTTP 400.
+uses (`COPILOT_AGENT_MODEL` in `model.env`). If you override `auto` with
+`ours`, use a model our integration can use (its CAPI `/models` list):
+`claude-opus-5.5` is; `claude-opus-4.5` is not and fails with HTTP 400.
 
 Encryption protects transport, not against the agent and benchmark code,
 which can read the credentials and use the run identity. Use only approved,
