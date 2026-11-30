@@ -117,6 +117,44 @@ class EvalTests(ScriptTestCase):
         self.assertIsNone(args)
 
 
+class EvalScriptTests(unittest.TestCase):
+    """Run scripts/eval.sh with stub pip and agent generator, without submitting."""
+
+    def run_eval(self, **env):
+        folder = Path(tempfile.mkdtemp())
+        bin_dir = folder / "bin"
+        bin_dir.mkdir()
+        (bin_dir / "python").write_text('#!/usr/bin/env bash\necho "$*" >> "$CAPTURE/pip.txt"\n', encoding="utf-8", newline="\n")
+        (bin_dir / "msbench-agent-github-copilot-cli").write_text(
+            '#!/usr/bin/env bash\nmkdir -p "$3/agent"\n'
+            'for f in agent-downloader.sh entry.sh agent_profile.yml setup.sh; do touch "$3/agent/$f"; done\n',
+            encoding="utf-8", newline="\n",
+        )
+        base = dict(
+            BENCHMARK="azurebench@1.0.0", MODEL="label", BACKEND="ces-dev1", CAPI="msbench", COPILOT_MODEL="auto",
+            USE_RUN_IDENTITY="True", SUBMIT="False", AUTHORIZE_CAPI="False", OUTPUT_DIR=(folder / "out").as_posix(),
+        )
+        full = {**os.environ, "PATH": str(bin_dir) + os.pathsep + os.environ["PATH"], "CAPTURE": folder.as_posix(), **base, **env}
+        result = subprocess.run(["bash", (SCRIPTS / "eval.sh").as_posix()], cwd=ROOT, env=full, capture_output=True, text=True)
+        model = folder / "out/agent-package/model.env"
+        return result, model.read_text(encoding="utf-8").strip() if model.exists() else None
+
+    def test_auto_model_follows_capi_and_build_only_skips_submit(self):
+        for capi, expected in (("msbench", "claude-opus-4.5"), ("ours", "claude-opus-5.5")):
+            result, model = self.run_eval(CAPI=capi)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn(f"sweagent-capi:{expected}'", model)
+            self.assertIn("built the agent package only", result.stdout)
+        result, model = self.run_eval(COPILOT_MODEL="sweagent-capi:other")
+        self.assertIn("sweagent-capi:other'", model)
+
+    def test_ours_submit_requires_authorization_before_building(self):
+        result, model = self.run_eval(CAPI="ours", SUBMIT="True")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("AUTHORIZE_CAPI", result.stderr)
+        self.assertIsNone(model)
+
+
 class ReleaseTests(ScriptTestCase):
     def release(self, mode, dataset="benchmarks/azurebench/dataset.jsonl"):
         return self.run_script(
