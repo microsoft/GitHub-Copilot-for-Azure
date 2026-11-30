@@ -297,7 +297,7 @@ azd ai agent show --output json
 
 Expect `"status": "active"` (or `"deployed"`) and an `agent_endpoints` map.
 
-For LangChain / LangGraph using the project's OpenAI endpoint, verify [the container identity's project access](references/langchain-langgraph-hosting.md#pre-smoke-test-rbac) before invoking.
+For LangChain/LangGraph on the project OpenAI endpoint, [smoke-test first unless model access is known missing](references/langchain-langgraph-hosting.md#container-model-inference-rbac).
 
 Remote invoke (billed):
 
