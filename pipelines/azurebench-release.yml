@@ -21,7 +21,7 @@ parameters:
     default: false
 
 variables:
-  - template: /pipelines/templates/variables/image.yml
+  - template: /pipelines/templates/variables/image.yml@self
   # Registry Editor/Owner identity that validates and publishes.
   - name: serviceConnection
     value: azurebench_sc
@@ -31,86 +31,104 @@ variables:
   - name: backend
     value: ces-dev1
 
-stages:
-  - stage: Validate
-    jobs:
-      - job: Validate
-        pool:
-          name: $(LINUXPOOL)
-          image: $(LINUXVMIMAGE)
-          os: linux
-        steps:
-          # Full history so release.sh can confirm each task pin is pushed.
-          - checkout: self
-            fetchDepth: 0
-          - task: UsePythonVersion@0
-            inputs:
-              versionSpec: '3.12'
-          - task: PipAuthenticate@1
-            displayName: Authenticate pip with MicrosoftSweBench feed
-            inputs:
-              artifactFeeds: internal/MicrosoftSweBench
-          - script: python -m pip install --no-input msbench-cli==0.3.70
-            displayName: Install MSBench CLI
-          - task: AzureCLI@2
-            displayName: Check and validate release (writes nothing)
-            env:
-              BENCHMARK: ${{ variables.benchmark }}
-              VERSION: ${{ parameters.version }}
-              METADATA: ${{ parameters.metadata }}
-              DATASET: ${{ parameters.dataset }}
-              PRIVATE: "True"
-              BACKEND: ${{ variables.backend }}
-              SOURCE_REPOSITORY: $(Build.Repository.Uri)
-              SOURCE_COMMIT: $(Build.SourceVersion)
-            inputs:
-              azureSubscription: ${{ variables.serviceConnection }}
-              scriptType: bash
-              scriptLocation: scriptPath
-              scriptPath: pipelines/azurebench/scripts/release.sh
-              arguments: validate
+resources:
+  repositories:
+    - repository: 1ESPipelineTemplates
+      type: git
+      name: 1ESPipelineTemplates/1ESPipelineTemplates
+      ref: refs/tags/release
 
-  - ${{ if eq(parameters.publish, true) }}:
-      - stage: Publish
-        dependsOn: Validate
+# The azure-sdk org blocks pipelines that do not extend a 1ES template.
+extends:
+  template: v1/1ES.Unofficial.PipelineTemplate.yml@1ESPipelineTemplates
+  parameters:
+    settings:
+      networkIsolationPolicy: Permissive
+    sdl:
+      sourceAnalysisPool:
+        name: azsdk-pool
+        image: windows-2022
+        os: windows
+    stages:
+      - stage: Validate
         jobs:
-          - deployment: Publish
-            displayName: Publish ${{ variables.benchmark }}@${{ parameters.version }}
-            # Add an approval check to this environment in Azure DevOps.
-            environment: azurebench-release
+          - job: Validate
             pool:
               name: $(LINUXPOOL)
               image: $(LINUXVMIMAGE)
               os: linux
-            strategy:
-              runOnce:
-                deploy:
-                  steps:
-                    - checkout: self
-                      fetchDepth: 0
-                    - task: UsePythonVersion@0
-                      inputs:
-                        versionSpec: '3.12'
-                    - task: PipAuthenticate@1
-                      displayName: Authenticate pip with MicrosoftSweBench feed
-                      inputs:
-                        artifactFeeds: internal/MicrosoftSweBench
-                    - script: python -m pip install --no-input msbench-cli==0.3.70
-                      displayName: Install MSBench CLI
-                    - task: AzureCLI@2
-                      displayName: Check and publish release
-                      env:
-                        BENCHMARK: ${{ variables.benchmark }}
-                        VERSION: ${{ parameters.version }}
-                        METADATA: ${{ parameters.metadata }}
-                        DATASET: ${{ parameters.dataset }}
-                        PRIVATE: "True"
-                        BACKEND: ${{ variables.backend }}
-                        SOURCE_REPOSITORY: $(Build.Repository.Uri)
-                        SOURCE_COMMIT: $(Build.SourceVersion)
-                      inputs:
-                        azureSubscription: ${{ variables.serviceConnection }}
-                        scriptType: bash
-                        scriptLocation: scriptPath
-                        scriptPath: pipelines/azurebench/scripts/release.sh
-                        arguments: publish
+            steps:
+              # Full history so release.sh can confirm each task pin is pushed.
+              - checkout: self
+                fetchDepth: 0
+              - task: UsePythonVersion@0
+                inputs:
+                  versionSpec: '3.12'
+              - task: PipAuthenticate@1
+                displayName: Authenticate pip with MicrosoftSweBench feed
+                inputs:
+                  artifactFeeds: internal/MicrosoftSweBench
+              - script: python -m pip install --no-input msbench-cli==0.3.70
+                displayName: Install MSBench CLI
+              - task: AzureCLI@2
+                displayName: Check and validate release (writes nothing)
+                env:
+                  BENCHMARK: ${{ variables.benchmark }}
+                  VERSION: ${{ parameters.version }}
+                  METADATA: ${{ parameters.metadata }}
+                  DATASET: ${{ parameters.dataset }}
+                  PRIVATE: "True"
+                  BACKEND: ${{ variables.backend }}
+                  SOURCE_REPOSITORY: $(Build.Repository.Uri)
+                  SOURCE_COMMIT: $(Build.SourceVersion)
+                inputs:
+                  azureSubscription: ${{ variables.serviceConnection }}
+                  scriptType: bash
+                  scriptLocation: scriptPath
+                  scriptPath: pipelines/azurebench/scripts/release.sh
+                  arguments: validate
+
+      - ${{ if eq(parameters.publish, true) }}:
+          - stage: Publish
+            dependsOn: Validate
+            jobs:
+              - deployment: Publish
+                displayName: Publish ${{ variables.benchmark }}@${{ parameters.version }}
+                # Add an approval check to this environment in Azure DevOps.
+                environment: azurebench-release
+                pool:
+                  name: $(LINUXPOOL)
+                  image: $(LINUXVMIMAGE)
+                  os: linux
+                strategy:
+                  runOnce:
+                    deploy:
+                      steps:
+                        - checkout: self
+                          fetchDepth: 0
+                        - task: UsePythonVersion@0
+                          inputs:
+                            versionSpec: '3.12'
+                        - task: PipAuthenticate@1
+                          displayName: Authenticate pip with MicrosoftSweBench feed
+                          inputs:
+                            artifactFeeds: internal/MicrosoftSweBench
+                        - script: python -m pip install --no-input msbench-cli==0.3.70
+                          displayName: Install MSBench CLI
+                        - task: AzureCLI@2
+                          displayName: Check and publish release
+                          env:
+                            BENCHMARK: ${{ variables.benchmark }}
+                            VERSION: ${{ parameters.version }}
+                            METADATA: ${{ parameters.metadata }}
+                            DATASET: ${{ parameters.dataset }}
+                            PRIVATE: "True"
+                            BACKEND: ${{ variables.backend }}
+                            SOURCE_REPOSITORY: $(Build.Repository.Uri)
+                            SOURCE_COMMIT: $(Build.SourceVersion)
+                          inputs:
+                            azureSubscription: ${{ variables.serviceConnection }}
+                            scriptType: bash
+                            scriptLocation: scriptPath
+                            scriptPath: pipelines/azurebench/scripts/release.sh
+                            arguments: publish
