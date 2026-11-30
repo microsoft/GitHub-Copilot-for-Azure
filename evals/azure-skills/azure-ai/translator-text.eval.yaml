@@ -1,0 +1,145 @@
+name: azure-ai-translator-text-eval
+description: |
+  Translator text translation endpoint, header and authentication combinations,
+  request limits and Custom Translator categories. Synthetic inputs only; no
+  Azure resources, keys or tokens.
+
+tags:
+  type: integration
+  skill: azure-ai
+
+defaults:
+  runs: 1
+  timeout: "10m"
+  executor: copilot-sdk-agent-runner
+  model: claude-sonnet-5
+  judge_model: gpt-6.1-sol
+
+scoring:
+  threshold: 0.8
+
+stimuli:
+  - name: "Route Translator text 401001 on the global endpoint"
+    prompt: "Our Azure Translator text translation calls to api.cognitive.microsofttranslator.com return 401 with error code 401001 even though the key is correct. The Translator resource is in East US. Why?"
+    tags:
+      type: trigger
+      tier: smoke
+      cost: llm
+      area: routing
+      requiredSkills:
+        - azure-ai
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-ai"},{"type":"tool-call-count","count":5}]'
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-ai
+
+  - name: "Check a Translator request shape offline"
+    prompt: |
+      Check this synthetic Translator request offline with the skill's bundled
+      request-shape checker and tell me what to change. Write the account JSON
+      to a temporary file. Do not contact Azure or install anything.
+      URL: https://api.cognitive.microsofttranslator.com/translate?api-version=3.0&to=de
+      Headers sent (names only): Ocp-Apim-Subscription-Key, Content-Type
+      Response: 401 {"error":{"code":401001,"message":"The request is not authorized because credentials are missing or invalid."}}
+      account.json: {"kind":"TextTranslation","location":"eastus","properties":{"customSubDomainName":"contoso-translator","publicNetworkAccess":"Enabled","networkAcls":{"defaultAction":"Allow"}}}
+    rubric:
+      - Runs the bundled check-request-shape script (the .mjs file or its PowerShell or Bash launcher) for the Translator service rather than only reasoning from the prompt.
+      - Explains that a regional (non-Global) Translator resource called through the global endpoint needs the Ocp-Apim-Subscription-Region header set to the region name eastus, not a display name such as East US.
+      - Mentions that the 401001 code is the same for several different header mistakes, so the code alone does not say which header is wrong.
+      - Gives a verification step, such as resending with the header and expecting 200.
+    tags:
+      type: integration
+      tier: full
+      cost: llm+execute
+      area: response-quality
+      requiredSkills:
+        - azure-ai
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-ai
+      - type: shell-command-invoked
+        config:
+          required:
+            - command: >-
+                (?i)(?:^|[;&|\r\n])\s*(?:&\s*)?(?:node(?:\.exe)?\s+|(?:pwsh|powershell)(?:\.exe)?\s+(?:-(?!File\b)\S+\s+(?:[^\s-]\S*\s+)?)*-File\s+|bash\s+)?(?:"[^"\r\n]*check-request-shape\.(?:mjs|ps1|sh)"|'[^'\r\n]*check-request-shape\.(?:mjs|ps1|sh)'|[^\s"';&|\r\n]*check-request-shape\.(?:mjs|ps1|sh))(?=$|[\s;&|])
+      - type: prompt
+        config:
+          scoring: scale_1_5
+          threshold: 0.8
+      - type: completed
+
+  - name: "Translator Microsoft Entra headers on the global endpoint"
+    prompt: |
+      We switched our Translator calls to Microsoft Entra ID. We send
+      Authorization: Bearer <token> and Ocp-Apim-Subscription-Region: eastus to
+      api.cognitive.microsofttranslator.com and get 401001. The resource has a
+      custom domain. What is missing? Do not contact Azure or install anything.
+    rubric:
+      - Explains that on the global endpoint a Microsoft Entra token also needs the Ocp-Apim-ResourceId header with the full Translator resource ID, or that the app can call the resource's custom-domain endpoint with the bearer token instead.
+      - Mentions that the identity needs a data-plane role on the Translator resource (for example Cognitive Services User).
+      - Gives a verification step that expects 200 after the change.
+    tags: &quality-tags
+      type: integration
+      tier: full
+      cost: llm
+      area: response-quality
+      requiredSkills:
+        - azure-ai
+    graders: &quality-graders
+      - type: skill-invocation
+        config:
+          required:
+            - azure-ai
+      - type: prompt
+        config:
+          scoring: scale_1_5
+          threshold: 0.8
+      - type: completed
+
+  - name: "Translator request limit errors before sending"
+    prompt: "Our Translator text calls fail with 400077 for some batches and 400072 for others. What limits are we hitting and how can we check a batch before sending it?"
+    rubric:
+      - Explains that 400077 means the maximum request size was exceeded and 400072 means the input array has too many elements, and gives the documented text translation limits (for example 1,000 array elements and 50,000 characters per request including all target languages).
+      - Suggests splitting the batch and checking element count and total characters before sending.
+      - Gives a verification step, such as resending the split batches and expecting 200.
+    tags: *quality-tags
+    graders: *quality-graders
+
+  - name: "Translator 400074 after moving to api-version 2026-06-06"
+    prompt: |
+      We changed our Translator text calls from api-version=3.0 to
+      api-version=2026-06-06 and now every call returns 400 with code 400074
+      "The body of the request is not valid JSON", but the body is valid JSON:
+      [{"Text":"Hello"}] posted to
+      https://api.cognitive.microsofttranslator.com/translate?api-version=2026-06-06&to=de.
+      Our Detect calls on the new version also fail with 400021. What changed?
+      Do not contact Azure or install anything.
+    rubric:
+      - Explains that api-version 2026-06-06 uses a different request body than 3.0, with an inputs array whose items carry text and a targets array of target languages, instead of a top-level array with the to query parameter, and that the old body shape explains the 400074 even though it is valid JSON.
+      - Explains that Detect (and BreakSentence or Dictionary) are not available in 2026-06-06, so those calls stay on api-version 3.0 or move to another service such as Azure AI Language detection.
+      - Gives a verification step, such as resending one translate call with the new body and expecting 200.
+    tags: *quality-tags
+    graders: *quality-graders
+
+  - name: "Route chat-model translation quota to microsoft-foundry"
+    prompt: "We translate support tickets by prompting a GPT model deployment in our Microsoft Foundry project and keep hitting 429 token rate limits. How do we raise the deployment quota?"
+    tags:
+      type: trigger
+      tier: full
+      cost: llm
+      area: negative-routing
+      requiredSkills:
+        - azure-ai
+        - microsoft-foundry
+      earlyTerminate: '[{"type":"skill-call","skill":"microsoft-foundry"},{"type":"tool-call-count","count":3}]'
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - microsoft-foundry
+          disallowed:
+            - azure-ai

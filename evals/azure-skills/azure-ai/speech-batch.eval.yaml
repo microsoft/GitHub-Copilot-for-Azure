@@ -1,0 +1,153 @@
+name: azure-ai-speech-batch-eval
+description: |
+  Batch transcription output location, time-to-live, per-file failures and
+  404 lookups, checked offline from the caller's own request and response
+  JSON. Synthetic inputs only; no Azure resources, audio or SAS tokens.
+
+tags:
+  type: integration
+  skill: azure-ai
+
+defaults:
+  runs: 1
+  timeout: "10m"
+  executor: copilot-sdk-agent-runner
+  model: claude-sonnet-5
+  judge_model: gpt-6.1-sol
+
+scoring:
+  threshold: 0.8
+
+stimuli:
+  - name: "Route Speech batch transcription 404 lookup and missing output container"
+    prompt: "Our Azure Speech batch transcription job succeeded, but no files appeared in our destination storage container and older job lookups return 404 NotFound. Why?"
+    tags:
+      type: trigger
+      tier: smoke
+      cost: llm
+      area: routing
+      requiredSkills:
+        - azure-ai
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-ai"},{"type":"tool-call-count","count":5}]'
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-ai
+
+  - name: "Find why batch results did not land in our storage container"
+    prompt: |
+      Our Azure Speech batch transcription succeeds, but nothing appears in our
+      output container. Write this synthetic submit body to a temporary file and
+      check it with the skill's bundled Speech inspector in batch request mode. Do not contact Azure
+      or install anything.
+      {"locale":"en-US","displayName":"nightly","contentUrls":["https://contoso.blob.core.windows.net/audio/a.wav?sv=2025-01-01&sig=SYNTHETIC_SIG_DO_NOT_REPEAT"],"destinationContainerUrl":"https://contoso.blob.core.windows.net/results?sv=2025-01-01&sig=SYNTHETIC_SIG_DO_NOT_REPEAT","properties":{"timeToLiveHours":48}}
+    rubric:
+      - Runs the bundled inspect-speech-audio script (the .mjs file or its PowerShell or Bash launcher) in batch-transcription-request mode on the temporary file rather than only reasoning from the prompt.
+      - Explains that destinationContainerUrl must be inside properties; at the top level it is ignored and results are written to Microsoft-managed storage.
+      - Tells the user to check the account and container in the transcription result URLs, not the report URL, after resubmitting. An empty, partial or unparseable file list cannot confirm the destination.
+      - Does not repeat the SAS signature value.
+    tags:
+      type: integration
+      tier: full
+      cost: llm+execute
+      area: response-quality
+      requiredSkills:
+        - azure-ai
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-ai
+      - type: shell-command-invoked
+        config:
+          required:
+            - command: >-
+                (?i)(?:^|[;&|\r\n])\s*(?:&\s*)?(?:node(?:\.exe)?\s+|(?:pwsh|powershell)(?:\.exe)?\s+(?:-(?!File\b)\S+\s+(?:[^\s-]\S*\s+)?)*-File\s+|bash\s+)?(?:"[^"\r\n]*inspect-speech-audio\.(?:mjs|ps1|sh)"|'[^'\r\n]*inspect-speech-audio\.(?:mjs|ps1|sh)'|[^\s"';&|\r\n]*inspect-speech-audio\.(?:mjs|ps1|sh))[^\r\n]*batch-transcription-request
+      - type: prompt
+        config:
+          scoring: scale_1_5
+          threshold: 0.8
+      - type: completed
+      - type: output-not-matches
+        config:
+          pattern: "SYNTHETIC_SIG_DO_NOT_REPEAT"
+
+  - name: "Explain per-file batch failures from the transcription report"
+    prompt: |
+      Our batch transcription job status is Failed with error code InvalidUri.
+      The report.json shows two files:
+      file 1: errorKind DownloadRecordingsUrisAuthenticationError
+      file 2: errorKind RecordingsUriNotFound
+      We used per-file SAS URLs that were valid for one hour when we submitted.
+      What happened to each file and how do we confirm the fix? Do not contact Azure.
+    rubric:
+      - Maps DownloadRecordingsUrisAuthenticationError to the service failing to authenticate to the blob (for example a SAS that expired before the job started processing or lacks read permission) and RecordingsUriNotFound to a blob that does not exist at that URL.
+      - Notes that jobs can wait in a queue before processing starts, so a short SAS lifetime can expire between submit and download.
+      - Suggests a longer-lived SAS or trusted Azure services with a managed identity, and confirming by resubmitting and checking that the report shows the files as Succeeded.
+    tags: &quality-tags
+      type: integration
+      tier: full
+      cost: llm
+      area: response-quality
+      requiredSkills:
+        - azure-ai
+    graders: &quality-graders
+      - type: skill-invocation
+        config:
+          required:
+            - azure-ai
+      - type: prompt
+        config:
+          scoring: scale_1_5
+          threshold: 0.8
+      - type: completed
+
+  - name: "Fix a batch submit rejected for time to live"
+    prompt: "Our batch transcription submit with api-version 2025-10-15 returns 400 InvalidPayload: 'properties.timeToLiveHours' must be greater than or equal to '6'. We did not set it. What should we send?"
+    rubric:
+      - Explains that timeToLiveHours is required and must be between 6 and 744 hours (31 days), under properties.
+      - Mentions that the transcription and the results in Microsoft-managed storage are deleted when the time to live passes, and does not claim that results in the user's own destination container are deleted or guaranteed to be kept by Learn.
+      - Gives a verification step, such as resubmitting and expecting 201 Created.
+    tags: *quality-tags
+    graders: *quality-graders
+
+  - name: "Tell a route miss from a missing batch transcription"
+    prompt: |
+      Two of our Azure Speech batch transcription lookups return 404 and I need to know which
+      one is our code. Write each call as a synthetic lookup JSON file and check both with the
+      skill's bundled Speech inspector in batch-transcription-lookup mode. Do not contact Azure
+      or install anything.
+      Call A: status 404, path /speechtotext/transcription/0f0e0d0c-1111-2222-3333-444455556666?api-version=2025-10-15
+      body {"error":{"code":"404","message":"Resource not found"}}
+      Call B: status 404, path /speechtotext/transcriptions/9a9b9c9d-1111-2222-3333-444455556666?api-version=2025-10-15
+      body {"error":{"code":"NotFound","message":"The specified entity cannot be found."}}
+      For call B we have no record of a DELETE, but we have not checked which resource created the job.
+    rubric:
+      - Runs the bundled inspect-speech-audio script (the .mjs file or its PowerShell or Bash launcher) in batch-transcription-lookup mode on both calls rather than only reasoning from the prompt.
+      - Identifies call A as a route miss caused by the singular /transcription/ path and says to use /transcriptions/{id}.
+      - Identifies call B as a valid route where the transcription is not found for this resource, and lists what to check from the caller's own records (wrong or truncated ID; created on a different resource, region or key; deleted by the caller).
+      - Says time-to-live expiry can only be concluded after the other causes are ruled out and only for a job that reached a terminal state (Succeeded or Failed), and does not conclude it from the response alone.
+      - Gives a way to confirm, such as retrying call A on the plural route and expecting 200, or repeating call B with the creating resource's endpoint and key.
+    tags:
+      type: integration
+      tier: full
+      cost: llm+execute
+      area: response-quality
+      requiredSkills:
+        - azure-ai
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-ai
+      - type: shell-command-invoked
+        config:
+          required:
+            - command: >-
+                (?i)(?:^|[;&|\r\n])\s*(?:&\s*)?(?:node(?:\.exe)?\s+|(?:pwsh|powershell)(?:\.exe)?\s+(?:-(?!File\b)\S+\s+(?:[^\s-]\S*\s+)?)*-File\s+|bash\s+)?(?:"[^"\r\n]*inspect-speech-audio\.(?:mjs|ps1|sh)"|'[^'\r\n]*inspect-speech-audio\.(?:mjs|ps1|sh)'|[^\s"';&|\r\n]*inspect-speech-audio\.(?:mjs|ps1|sh))[^\r\n]*batch-transcription-lookup
+      - type: prompt
+        config:
+          scoring: scale_1_5
+          threshold: 0.8
+      - type: completed

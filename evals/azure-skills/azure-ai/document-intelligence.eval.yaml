@@ -22,7 +22,7 @@ stimuli:
     prompt: "My Azure Document Intelligence OCR request returns InvalidContent on a local PDF and 404 after upgrading SDKs. How should I check my input and endpoint?"
     tags:
       type: trigger
-      tier: full
+      tier: smoke
       cost: llm
       area: routing
       requiredSkills:
