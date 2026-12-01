@@ -78,8 +78,9 @@ secrets.
 
 The benchmark name (`azurebench`) and MSBench backend (`ces-dev1`, the MSBench
 service environment our CES access and Registry entries live in) are fixed
-variables. The benchmark is always private: only principals with a Registry
-binding (`msbench-cli registry permissions`) can see or run it.
+variables. The benchmark is currently private: only principals with a
+Registry binding (`msbench-cli registry permissions`) can see or run it. See
+[Making the benchmark public](#making-the-benchmark-public-planned).
 
 ## Run
 
@@ -136,7 +137,35 @@ least-privilege test credentials, identities and subscriptions; deployment
 tests can create billable resources.
 
 The Functions test passed (1/1) in a manual MSBench run from its original ADO
-location. No eval has completed through these pipelines yet.
+location.
+
+Pipeline status (`azurebench` is still private):
+
+- Eval pipeline runs first failed with "Benchmark selector 'azurebench@1.0.0'
+  was not found": the pipeline identity's Editor binding had type
+  `managed-identity`, but MSBench sees the WIF service connection as a service
+  principal. We revoked that binding and granted Editor with
+  `--principal-type service-principal`.
+- After that, `azurebench-eval` with **Submit**, `capi=msbench` and BYOI
+  passed: run 2026120100097240, Resolved 1/1.
+
+## Making the benchmark public (planned)
+
+`azurebench` stays private until the owners decide to open it. Then an Owner
+runs:
+
+```powershell
+msbench-cli registry edit benchmark azurebench --public --backend ces-dev1
+```
+
+`--private` reverses it. Public gives every authenticated MSBench user
+implicit Reader access (see and run). Runs then use the caller's own command,
+agent and default CAPI; our CAPI secrets, Key Vault, ACR and run identity are
+used only when a run requests them and the caller has access. Publishing and
+edits still require Editor or Owner bindings, so keep the pipeline identity's
+binding. The release pipeline's `--private` flag only matters when a benchmark
+is first registered, so it does not change visibility later. Update the
+release section above when the benchmark becomes public.
 
 ## Test the scripts locally
 
