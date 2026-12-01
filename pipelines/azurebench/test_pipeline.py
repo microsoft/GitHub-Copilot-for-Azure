@@ -84,6 +84,17 @@ class EvalTests(ScriptTestCase):
         self.assertIn("harbor.keepIdentityForRun=true", args)
         self.assertEqual(seen, "||||")
 
+    def test_run_id_is_exported_only_in_azure_pipelines(self):
+        result, _, _ = self.eval("msbench", "False", TF_BUILD="")
+        self.assertIn("Run ID: 123", result.stdout)
+        self.assertNotIn("##vso", result.stdout)
+        result, _, _ = self.eval("msbench", "False", TF_BUILD="True")
+        self.assertIn("##vso[task.setvariable variable=RUN_ID;isOutput=true]123", result.stdout)
+        self.assertIn("##vso[build.addbuildtag]msbench-run-123", result.stdout)
+        steps = load("azurebench-eval.yml")["extends"]["parameters"]["stages"][0]["jobs"][0]["steps"]
+        display = next(s for s in steps if s.get("displayName") == "Display run ID")
+        self.assertIn("$(RunEval.RUN_ID)", display["script"])
+
     def test_ours_passes_secret_names_only_and_rejects_bad_input(self):
         good = dict(GITHUB_COPILOT_INTEGRATION_ID="test-id", CAPI_HMAC_KEY="test-key", CES_PROXY_BYPASS="true")
         for name, value in (("CAPI_HMAC_KEY", ""), ("GITHUB_COPILOT_INTEGRATION_ID", "$(azurebench-capi-id)")):

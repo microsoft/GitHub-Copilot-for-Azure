@@ -32,7 +32,7 @@ read, tested and run on its own:
 | [`scripts/eval.sh`](scripts/eval.sh) | The eval pipeline's only step: picks the model, installs the CLIs, runs `build-agent.sh`, and, when submitting, reads Key Vault secrets (`capi=ours`) and runs `run-eval.sh` |
 | [`scripts/build-agent.sh`](scripts/build-agent.sh) | Builds the agent package: the official Copilot CLI agent files plus [`agent/`](agent) |
 | [`scripts/run-eval.sh`](scripts/run-eval.sh) | Picks the CAPI credentials and run identity, runs `msbench-cli run`, then `check-results.py` |
-| [`scripts/check-results.py`](scripts/check-results.py) | Prints the run ID and passes only if every requested task is resolved |
+| [`scripts/check-results.py`](scripts/check-results.py) | Prints the run ID (in ADO also tags the build `msbench-run-<id>` and sets `RunEval.RUN_ID` for the "Display run ID" step) and passes only if every requested task is resolved |
 
 Each script documents its inputs and exit codes at the top.
 
@@ -47,7 +47,10 @@ Each script documents its inputs and exit codes at the top.
    Get and List on the `azurebench-kv` secrets (for example **Key Vault
    Secrets User**), and access to MSBench's encryption service for
    `--encrypted-env`. A run or publish that worked with your own account does
-   not prove the pipeline identity is allowed.
+   not prove the pipeline identity is allowed. MSBench sees this identity as a
+   service principal, so grant Registry roles with
+   `--principal-type service-principal`; a `managed-identity` binding does not
+   match. An identity can have only one binding, so revoke a wrong one first.
 4. Install the CES App on this GitHub repository so MSBench workers can check
    out the tasks during an eval.
 5. In Key Vault `azurebench-kv`, store our approved **test** CAPI integration

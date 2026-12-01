@@ -22,7 +22,11 @@ def main():
                 event = json.loads(line)
                 if event.get("event") == "run_started":
                     run_ids.append(event["data"].get("run_id"))
-    print("Run ID:", run_ids[-1] if run_ids else "not started")
+    run_id = run_ids[-1] if run_ids else None
+    print("Run ID:", run_id or "not started")
+    if run_id and os.environ.get("TF_BUILD"):
+        print(f"##vso[task.setvariable variable=RUN_ID;isOutput=true]{run_id}")
+        print(f"##vso[build.addbuildtag]msbench-run-{run_id}")
 
     report = os.path.join(folder, "report.json")
     if not os.path.exists(report):
