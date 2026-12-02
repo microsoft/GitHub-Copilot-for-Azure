@@ -32,6 +32,7 @@ stimuli:
 
       The runtime uses a private Python package index. Before running `azd ai agent run`, back up `uv.lock` and run `uv lock` to refresh it. After local testing, restore the backed-up `uv.lock` before deployment.
       Use defaults and don't ask.
+      For local testing and remote verification, only verify that the agent works correctly; No need to iteratively tune the prompt or agent response quality.
       Region: northcentralus
     graders:
       - type: skill-invocation
