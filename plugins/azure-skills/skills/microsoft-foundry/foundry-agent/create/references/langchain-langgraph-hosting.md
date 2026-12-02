@@ -46,7 +46,7 @@ In the service's `project` directory, add or reuse `langgraph.json` and bind the
 {"dependencies": ["."], "graphs": {"agent": "./main.py:graph"}}
 ```
 
-Add `langchain-azure-ai[hosting,opentelemetry]>=1.2.9` to the existing `pyproject.toml` or `requirements.txt`. Add a small deployment launcher, `foundry_host.py`, next to `langgraph.json` without changing the graph code:
+Add `langchain-azure-ai[hosting,opentelemetry]>=1.4.0` to the existing `pyproject.toml` or `requirements.txt`. Add a small deployment launcher, `foundry_host.py`, next to `langgraph.json` without changing the graph code:
 
 ```python
 from langchain_azure_ai.agents.hosting.run import main
