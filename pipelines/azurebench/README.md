@@ -29,6 +29,7 @@ read, tested and run on its own:
 | --- | --- |
 | [`scripts/release.sh`](scripts/release.sh) | `validate` or `publish`: runs `check-release.py`, then `msbench-cli registry add benchmark` |
 | [`scripts/check-release.py`](scripts/check-release.py) | Checks the metadata and dataset agree and every task pin is a pushed commit containing the task |
+| [`scripts/combine.py`](scripts/combine.py) | Merges this repository's dataset with pinned external sources into one dataset, one split per source |
 | [`scripts/eval.sh`](scripts/eval.sh) | The eval pipeline's only step: picks the model, installs the CLIs, runs `build-agent.sh`, and, when submitting, reads Key Vault secrets (`capi=ours`) and runs `run-eval.sh` |
 | [`scripts/build-agent.sh`](scripts/build-agent.sh) | Builds the agent package: the official Copilot CLI agent files plus [`agent/`](agent) |
 | [`scripts/run-eval.sh`](scripts/run-eval.sh) | Picks the CAPI credentials and run identity, runs `msbench-cli run`, then `check-results.py` |
@@ -81,6 +82,54 @@ service environment our CES access and Registry entries live in) are fixed
 variables. The benchmark is currently private: only principals with a
 Registry binding (`msbench-cli registry permissions`) can see or run it. See
 [Making the benchmark public](#making-the-benchmark-public-planned).
+
+### Combined release with other repositories
+
+Tasks from other repositories, starting with `Azure/azure-sdk-pr`
+(`sdk-agentic-evaluations/Evaluations/storage-application-evolution`), are
+published in the **same** `azurebench` release. Each source becomes a named
+split. This pipeline stays the only publisher of `azurebench`, because a
+release holds exactly one dataset and can never be changed.
+
+Queue `azurebench-release` with **Combine** checked. The pipeline:
+
+1. Checks out each external source from
+   [`benchmarks/azurebench/sources.json`](../../benchmarks/azurebench/sources.json)
+   and detaches it at the pinned full commit SHA
+   ([`combine-sources.yml`](combine-sources.yml)).
+2. Runs `combine.py`, which writes the merged `dataset.jsonl`, one
+   `splits/<split>.txt` per source and `sources.lock.json`. It sets
+   `benchmark` on every row and pins tasks in an external source to that
+   source's commit. It fails on any of these:
+   - an unpinned or mismatched checkout;
+   - a missing or empty dataset;
+   - a row without `instance_id` or `image_tag`;
+   - a duplicate `instance_id` across sources;
+   - a task pinned to a commit other than its source's.
+3. Runs `release.sh` on the merged dataset. `check-release.py` looks for each
+   external task's `task.toml` in its checkout, and `msbench-cli` publishes
+   one `--split <split>=@<file>` per source.
+
+Run a single source with `--benchmark azurebench.azure-sdk`, or everything with
+`--benchmark azurebench@<version>`.
+
+Still placeholders before the first combined release:
+
+- In `sources.json`, the `azure-sdk` commit and dataset. `azure-sdk-pr`
+  currently holds Vally evals (`experiment.yaml`, `*-eval.yaml`), not a
+  Harbor `dataset.jsonl` with `image_tag` and `task_path`, so those must be
+  produced there first.
+- The GitHub service connection `azure-sdk-pr-github` in
+  `azurebench-release.yml`, which must be able to read `Azure/azure-sdk-pr`.
+- `registry.json`: update `description`, `languages` and `lastUpdated` for the
+  added tasks.
+- The CES App must be installed for every source repository's owner.
+  It is already installed on `Azure/azure-sdk-pr`.
+
+To add a source, add an entry to `sources.json` and a matching repository
+resource and `checkout` (path `sources/<checkout>`) in `combine-sources.yml`
+and `azurebench-release.yml`. With several checkouts, `self` is pinned to
+`path: s` so the scripts keep running from the repository root.
 
 ## Run
 

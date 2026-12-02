@@ -19,6 +19,10 @@ parameters:
     displayName: Publish (unchecked = validate only, nothing is written)
     type: boolean
     default: false
+  - name: combine
+    displayName: Combine with external sources in benchmarks/azurebench/sources.json (ignores dataset)
+    type: boolean
+    default: false
 
 variables:
   - template: /pipelines/templates/variables/image.yml@self
@@ -30,6 +34,21 @@ variables:
     value: azurebench
   - name: backend
     value: ces-dev1
+  # Inputs for release.sh; combine-sources.yml writes the merged release here.
+  - ${{ if eq(parameters.combine, true) }}:
+      - name: releaseDataset
+        value: $(Agent.TempDirectory)/azurebench/dataset.jsonl
+      - name: releaseSplits
+        value: $(Agent.TempDirectory)/azurebench/splits
+      - name: releaseLock
+        value: $(Agent.TempDirectory)/azurebench/sources.lock.json
+  - ${{ else }}:
+      - name: releaseDataset
+        value: ${{ parameters.dataset }}
+      - name: releaseSplits
+        value: ''
+      - name: releaseLock
+        value: ''
 
 resources:
   repositories:
@@ -37,6 +56,13 @@ resources:
       type: git
       name: 1ESPipelineTemplates/1ESPipelineTemplates
       ref: refs/tags/release
+    - ${{ if eq(parameters.combine, true) }}:
+        # PLACEHOLDER: GitHub service connection that can read Azure/azure-sdk-pr.
+        - repository: azure_sdk
+          type: github
+          endpoint: azure-sdk-pr-github
+          name: Azure/azure-sdk-pr
+          ref: refs/heads/main
 
 # The azure-sdk org fails pipelines that do not extend the 1ES Official template.
 extends:
@@ -64,10 +90,13 @@ extends:
             steps:
               # Full history so release.sh can confirm each task pin is pushed.
               - checkout: self
+                path: s
                 fetchDepth: 0
               - task: UsePythonVersion@0
                 inputs:
                   versionSpec: '3.12'
+              - ${{ if eq(parameters.combine, true) }}:
+                  - template: /pipelines/azurebench/combine-sources.yml@self
               - task: PipAuthenticate@1
                 displayName: Authenticate pip with MicrosoftSweBench feed
                 inputs:
@@ -80,7 +109,9 @@ extends:
                   BENCHMARK: ${{ variables.benchmark }}
                   VERSION: ${{ parameters.version }}
                   METADATA: ${{ parameters.metadata }}
-                  DATASET: ${{ parameters.dataset }}
+                  DATASET: $(releaseDataset)
+                  SPLITS_DIR: $(releaseSplits)
+                  SOURCES_LOCK: $(releaseLock)
                   PRIVATE: "True"
                   BACKEND: ${{ variables.backend }}
                   SOURCE_REPOSITORY: $(Build.Repository.Uri)
@@ -109,10 +140,13 @@ extends:
                     deploy:
                       steps:
                         - checkout: self
+                          path: s
                           fetchDepth: 0
                         - task: UsePythonVersion@0
                           inputs:
                             versionSpec: '3.12'
+                        - ${{ if eq(parameters.combine, true) }}:
+                            - template: /pipelines/azurebench/combine-sources.yml@self
                         - task: PipAuthenticate@1
                           displayName: Authenticate pip with MicrosoftSweBench feed
                           inputs:
@@ -125,7 +159,9 @@ extends:
                             BENCHMARK: ${{ variables.benchmark }}
                             VERSION: ${{ parameters.version }}
                             METADATA: ${{ parameters.metadata }}
-                            DATASET: ${{ parameters.dataset }}
+                            DATASET: $(releaseDataset)
+                            SPLITS_DIR: $(releaseSplits)
+                            SOURCES_LOCK: $(releaseLock)
                             PRIVATE: "True"
                             BACKEND: ${{ variables.backend }}
                             SOURCE_REPOSITORY: $(Build.Repository.Uri)

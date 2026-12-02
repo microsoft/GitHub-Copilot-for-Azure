@@ -1,0 +1,16 @@
+{
+  "benchmark": "azurebench",
+  "sources": [
+    {
+      "split": "azure-skills",
+      "dataset": "benchmarks/azurebench/dataset.jsonl"
+    },
+    {
+      "split": "azure-sdk",
+      "repository": "https://github.com/Azure/azure-sdk-pr",
+      "commit": "PLACEHOLDER-full-40-character-commit-sha",
+      "checkout": "azure-sdk-pr",
+      "dataset": "PLACEHOLDER/sdk-agentic-evaluations/Evaluations/storage-application-evolution/dataset.jsonl"
+    }
+  ]
+}

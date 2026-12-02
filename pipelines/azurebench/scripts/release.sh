@@ -4,7 +4,8 @@
 # Usage: release.sh validate|publish
 # Run from the repository root, signed in to Azure as the publisher.
 # Environment: BENCHMARK, VERSION, METADATA, DATASET, PRIVATE (True/False),
-#   BACKEND, SOURCE_REPOSITORY, SOURCE_COMMIT.
+#   BACKEND, SOURCE_REPOSITORY, SOURCE_COMMIT. For a combined dataset from
+#   combine.py, also SPLITS_DIR (one --split per <name>.txt) and SOURCES_LOCK.
 # Exit codes: 0 success, 1 a check or msbench-cli failed, 2 usage error.
 set -euo pipefail
 
@@ -21,7 +22,7 @@ for name in BENCHMARK VERSION METADATA DATASET PRIVATE BACKEND SOURCE_REPOSITORY
 done
 
 here="$(cd "$(dirname "$0")" && pwd)"
-python3 "$here/check-release.py" "$BENCHMARK" "$METADATA" "$DATASET"
+python3 "$here/check-release.py" "$BENCHMARK" "$METADATA" "$DATASET" ${SOURCES_LOCK:+"$SOURCES_LOCK"}
 
 args=(
   --metadata "$METADATA"
@@ -30,6 +31,15 @@ args=(
   --source-commit "$SOURCE_COMMIT"
   --backend "$BACKEND"
 )
+if [ -n "${SPLITS_DIR:-}" ]; then
+  for file in "$SPLITS_DIR"/*.txt; do
+    if [ ! -f "$file" ]; then
+      echo "No <split>.txt files in $SPLITS_DIR." >&2
+      exit 1
+    fi
+    args+=(--split "$(basename "$file" .txt)=@$file")
+  done
+fi
 if [ "$PRIVATE" = "True" ]; then
   args+=(--private)
 fi

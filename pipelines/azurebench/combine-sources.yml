@@ -1,0 +1,19 @@
+# Check out each external AzureBench source at its pinned commit and merge it with this
+# repository's dataset. Used by azurebench-release.yml when combine is true.
+# Keep one checkout per external entry in benchmarks/azurebench/sources.json.
+steps:
+  - checkout: azure_sdk
+    path: sources/azure-sdk-pr
+    fetchDepth: 1
+  - script: |
+      set -euo pipefail
+      sources="$(Agent.BuildDirectory)/sources"
+      python3 -c 'import json, sys; [print(s["checkout"], s["commit"]) for s in json.load(open(sys.argv[1]))["sources"] if s.get("repository")]' \
+        benchmarks/azurebench/sources.json |
+        while read -r checkout commit; do
+          echo "Pinning $checkout to $commit"
+          git -C "$sources/$checkout" fetch --quiet --depth 1 origin "$commit"
+          git -C "$sources/$checkout" checkout --quiet --detach "$commit"
+        done
+      python3 pipelines/azurebench/scripts/combine.py benchmarks/azurebench/sources.json "$sources" "$(Agent.TempDirectory)/azurebench"
+    displayName: Merge pinned sources into one dataset
