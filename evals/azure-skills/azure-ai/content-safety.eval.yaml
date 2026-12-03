@@ -22,7 +22,7 @@ stimuli:
     prompt: "My standalone Azure AI Content Safety text:analyze and text:shieldPrompt REST requests return HTTP 400 on some inputs. How do I validate the request payloads and severity levels?"
     tags:
       type: trigger
-      tier: full
+      tier: smoke
       cost: llm
       area: routing
       requiredSkills:

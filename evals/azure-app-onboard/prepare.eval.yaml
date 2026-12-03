@@ -231,6 +231,11 @@ stimuli:
       - type: file-exists
         config:
           path: "**/.copilot-azure/sessions/**/prereq-output.json"
+      # hasNativeModules is boolean | null — never a string like "unknown"
+      - type: file-matches
+        config:
+          path: "**/.copilot-azure/sessions/**/prereq-output.json"
+          pattern: '"hasNativeModules"\s*:\s*(true|false|null)\b'
       - type: file-matches
         config:
           path: "**/.copilot-azure/sessions/**/context.json"

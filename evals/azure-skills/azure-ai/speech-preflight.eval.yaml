@@ -22,7 +22,7 @@ stimuli:
     prompt: "My Azure Speech fast transcription and batch transcription jobs are failing on some audio files. How do I validate the audio container and batch file status?"
     tags:
       type: trigger
-      tier: full
+      tier: smoke
       cost: llm
       area: routing
       requiredSkills:

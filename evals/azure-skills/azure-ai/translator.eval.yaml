@@ -22,7 +22,7 @@ stimuli:
     prompt: "My Azure Translator document translation batch fails when I attach a custom TSV glossary. How do I validate the glossary and storage permissions?"
     tags:
       type: trigger
-      tier: full
+      tier: smoke
       cost: llm
       area: routing
       requiredSkills:

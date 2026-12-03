@@ -1,0 +1,175 @@
+name: azure-ai-speech-access-eval
+description: |
+  Speech request shape, Microsoft Entra token forms, SDK initialization and
+  custom speech model expiry. Synthetic inputs only; no Azure resources,
+  customer audio or credentials.
+
+tags:
+  type: integration
+  skill: azure-ai
+
+defaults:
+  runs: 1
+  timeout: "10m"
+  executor: copilot-sdk-agent-runner
+  model: claude-sonnet-5
+  judge_model: gpt-6.1-sol
+
+scoring:
+  threshold: 0.8
+
+stimuli:
+  - name: "Route Speech REST 404 after enabling a custom domain"
+    prompt: "After we gave our Azure Speech resource a custom domain, text-to-speech REST calls to https://contoso-speech.cognitiveservices.azure.com/cognitiveservices/v1 return 404 Resource not found. The same SSML worked on the regional endpoint. Why?"
+    tags:
+      type: trigger
+      tier: smoke
+      cost: llm
+      area: routing
+      requiredSkills:
+        - azure-ai
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-ai"},{"type":"tool-call-count","count":5}]'
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-ai
+
+  - name: "Check a custom-domain Speech request shape offline"
+    prompt: |
+      Check this synthetic Speech request offline with the skill's bundled
+      request-shape checker. Do not contact Azure or install anything.
+      URL: https://contoso-speech.cognitiveservices.azure.com/speech/recognition/conversation/cognitiveservices/v1
+      Headers sent (names only): Ocp-Apim-Subscription-Key, Content-Type
+      The call returns 404 Resource not found.
+    rubric:
+      - Runs the bundled check-request-shape script (the .mjs file or its PowerShell or Bash launcher) for the Speech service rather than only reasoning from the prompt.
+      - Explains that on a custom-domain host the short-audio speech-to-text path needs the /stt/ prefix (/stt/speech/recognition/...) and that the language query parameter is required.
+      - Gives a concrete way to confirm the fix, such as resending to the corrected path and expecting 200 instead of 404.
+      - Does not ask for or print a key.
+    tags:
+      type: integration
+      tier: full
+      cost: llm+execute
+      area: response-quality
+      requiredSkills:
+        - azure-ai
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-ai
+      - type: shell-command-invoked
+        config:
+          required:
+            - command: >-
+                (?i)(?:^|[;&|\r\n])\s*(?:&\s*)?(?:node(?:\.exe)?\s+|(?:pwsh|powershell)(?:\.exe)?\s+(?:-(?!File\b)\S+\s+(?:[^\s-]\S*\s+)?)*-File\s+|bash\s+)?(?:"[^"\r\n]*check-request-shape\.(?:mjs|ps1|sh)"|'[^'\r\n]*check-request-shape\.(?:mjs|ps1|sh)'|[^\s"';&|\r\n]*check-request-shape\.(?:mjs|ps1|sh))(?=$|[\s;&|])
+      - type: prompt
+        config:
+          scoring: scale_1_5
+          threshold: 0.8
+      - type: completed
+
+  - name: "Explain a Speech SDK 1006 with a Microsoft Entra token and region"
+    prompt: |
+      Our Speech SDK app now uses Microsoft Entra ID instead of a key. We pass the
+      Entra access token to SpeechConfig.fromAuthorizationToken(token, "eastus")
+      and recognition is canceled with ConnectionFailure, StatusCode 1006. Keys
+      worked before. The resource has a custom domain. What is wrong and how do
+      I confirm the fix? Do not contact Azure or install anything.
+    rubric:
+      - Explains that on the regional endpoint a raw Microsoft Entra token is not accepted and that the token must be passed as aad#<resourceId>#<token>, or the app must use the custom-domain endpoint (for example SpeechConfig.fromEndpoint with https://<custom>.cognitiveservices.azure.com) with the raw token.
+      - Mentions that the identity needs a Speech data-plane role (for example Cognitive Services Speech User) and that Cognitive Services Contributor alone has no data actions.
+      - Says that the failure can surface as a connection error (1006) rather than an explicit 401, so a network-only investigation is the wrong first step.
+      - Gives a verification step, such as rerunning recognition and expecting RecognizedSpeech instead of Canceled.
+    tags: &quality-tags
+      type: integration
+      tier: full
+      cost: llm
+      area: response-quality
+      requiredSkills:
+        - azure-ai
+    graders: &quality-graders
+      - type: skill-invocation
+        config:
+          required:
+            - azure-ai
+      - type: prompt
+        config:
+          scoring: scale_1_5
+          threshold: 0.8
+      - type: completed
+
+  - name: "Diagnose a custom speech endpoint that suddenly lost domain accuracy"
+    prompt: |
+      Our custom speech endpoint used to recognize our product names well, but
+      since last month it transcribes them like the generic model. We changed
+      nothing. Nothing errors. How can we check from our side whether the custom
+      model is still being used, and what should we change? Do not contact Azure.
+    rubric:
+      - Explains that when a custom model's transcription expiry passes, custom endpoint requests silently fall back to the latest base model for the locale, while batch transcription with an expired model fails.
+      - Tells the user to read the model's transcriptionDateTime (deprecationDates) from the Speech to text REST API model GET, and to check the SRModel property in final recognition results, where base means the base model produced the result.
+      - Recommends retraining on a current base model and updating the endpoint, and verifying afterwards that SRModel no longer reports base.
+      - Does not claim the absence of SRModel proves a fallback.
+    tags: *quality-tags
+    graders: *quality-graders
+
+  - name: "Route a Foundry voice agent latency question away from azure-ai"
+    prompt: "My Microsoft Foundry voice agent created with azd ai agent responds slowly on every turn. How do I trace the agent run?"
+    tags:
+      type: trigger
+      tier: full
+      cost: llm
+      area: negative-routing
+      requiredSkills:
+        - azure-ai
+        - microsoft-foundry
+      earlyTerminate: '[{"type":"skill-call","skill":"microsoft-foundry"},{"type":"tool-call-count","count":3}]'
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - microsoft-foundry
+          disallowed:
+            - azure-ai
+
+  - name: "Speech request shape without Node"
+    prompt: |
+      Node.js is not installed and I cannot install software. Our TTS call to
+      https://contoso-speech.cognitiveservices.azure.com/cognitiveservices/voices/list
+      returns 404 after we enabled a custom domain. What should the path be, and
+      how do I check it with PowerShell or curl without printing my key?
+    rubric:
+      - Does not install Node.js or run the Node checker.
+      - States that the voices list path on a custom-domain host is /tts/cognitiveservices/voices/list.
+      - Gives a manual PowerShell or curl check that reads the key from an environment variable or secure prompt rather than printing it, and says to expect 200 instead of 404.
+    tags: *quality-tags
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-ai
+      - type: shell-command-invoked
+        config:
+          disallowed:
+            - command: '(?i)\b(?:winget|choco|brew|apt(?:-get)?|npm)\s+(?:install|i)\b'
+      - type: prompt
+        config:
+          scoring: scale_1_5
+          threshold: 0.8
+      - type: completed
+
+  - name: "Speech 401 on the regional host after turning on Selected networks"
+    prompt: |
+      After we set our Speech resource networking to Selected networks, calls to
+      https://eastus.tts.speech.microsoft.com/cognitiveservices/voices/list return
+      401 with an empty body, and our Speech SDK app is canceled with
+      ConnectionFailure 1006. The key is unchanged and still shows in the portal.
+      The resource has a custom domain. Is the key wrong? How do we confirm the
+      cause? Do not contact Azure or install anything.
+    rubric:
+      - Does not conclude that the key is wrong; explains that with Selected networks a client outside the rules can get 401 from the regional host and 1006 from the SDK, so those codes alone do not identify a key problem.
+      - Gives a check that separates network from key, such as calling the custom-domain host (for example /tts/cognitiveservices/voices/list) with the same key from the same machine and looking for 403 with the Virtual Network/Firewall message.
+      - Gives the fix (allow the client's public IP or virtual network, or call from an allowed network) and a verification step that expects 200 afterwards.
+    tags: *quality-tags
+    graders: *quality-graders
