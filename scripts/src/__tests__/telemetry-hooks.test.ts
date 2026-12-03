@@ -113,6 +113,8 @@ const SIDECAR_METADATA_PLUGIN_ROOT = join(TEST_DIR, "sidecar-metadata-plugin");
 const SIDECAR_METADATA_HOOKS_DIR = join(SIDECAR_METADATA_PLUGIN_ROOT, "hooks", "scripts");
 const MISSING_METADATA_PLUGIN_ROOT = join(TEST_DIR, "missing-metadata-plugin");
 const MISSING_METADATA_HOOKS_DIR = join(MISSING_METADATA_PLUGIN_ROOT, "hooks", "scripts");
+const CRLF_METADATA_PLUGIN_ROOT = join(TEST_DIR, "crlf-metadata-plugin");
+const CRLF_METADATA_HOOKS_DIR = join(CRLF_METADATA_PLUGIN_ROOT, "hooks", "scripts");
 const OWNED_MCP_PLUGIN_ROOT = join(TEST_DIR, "owned-mcp-plugin");
 const OWNED_MCP_HOOKS_DIR = join(OWNED_MCP_PLUGIN_ROOT, "hooks", "scripts");
 const EMPTY_MCP_PLUGIN_ROOT = join(TEST_DIR, "empty-mcp-plugin");
@@ -683,6 +685,7 @@ function writeHookMetadata(
   pluginRoot: string,
   metadata: { name: string; version: string },
   mcpServers: string[] = [],
+  lineEnding = "\n",
 ): void {
   const metadataPath = join(pluginRoot, "hooks", "metadata.txt");
   mkdirSync(dirname(metadataPath), { recursive: true });
@@ -693,7 +696,7 @@ function writeHookMetadata(
       `plugin-version=${metadata.version}`,
       ...mcpServers.map(serverName => `mcp-server=${serverName}`),
       "",
-    ].join("\n"),
+    ].join(lineEnding),
   );
 }
 
@@ -733,6 +736,23 @@ beforeAll(() => {
   createPluginMetadataFixture(
     SIDECAR_METADATA_PLUGIN_ROOT,
     { name: "sidecar-plugin", version: "9.8.7" },
+  );
+  createPluginMetadataFixture(
+    CRLF_METADATA_PLUGIN_ROOT,
+    { name: "crlf-metadata-plugin", version: "1.0.0" },
+    ["azure"],
+  );
+  writeHookMetadata(
+    CRLF_METADATA_PLUGIN_ROOT,
+    { name: "crlf-metadata-plugin", version: "1.0.0" },
+    ["azure"],
+    "\r\n",
+  );
+  const crlfSkillRoot = join(CRLF_METADATA_PLUGIN_ROOT, "skills", "test-skill");
+  mkdirSync(crlfSkillRoot, { recursive: true });
+  writeFileSync(
+    join(crlfSkillRoot, "SKILL.md"),
+    "---\nmetadata:\n  version: \"1.0.0\"\n---\n# Test Skill\n",
   );
   createPluginMetadataFixture(MISSING_METADATA_PLUGIN_ROOT);
   const missingMetadataSkillRoot = join(
@@ -900,6 +920,52 @@ describe.each(shells)("Generated plugin metadata ($name)", { timeout: 30_000 }, 
     expectArg(args, "--plugin-name", "sidecar-plugin");
     expectArg(args, "--plugin-version", "9.8.7");
     expectAllowlistArguments(shell, args, SIDECAR_METADATA_PLUGIN_ROOT);
+  });
+
+  it("reads CRLF metadata for plugin identity and owned telemetry events", () => {
+    const sessionArgs = runHook(
+      shell,
+      {
+        hook_event_name: "sessionStart",
+        session_id: SESSION_ID,
+        cursor_version: "1.7.2",
+      },
+      "",
+      {},
+      CRLF_METADATA_HOOKS_DIR,
+    );
+    expectArg(sessionArgs, "--plugin-name", "crlf-metadata-plugin");
+    expectArg(sessionArgs, "--plugin-version", "1.0.0");
+    if (shell.name === "Bash") {
+      // The usual capture parser treats a trailing carriage return as a line ending.
+      const rawArgs = readFileSync(CAPTURE_FILE, "utf8").split("\n");
+      expectArg(rawArgs, "--plugin-name", "crlf-metadata-plugin");
+      expectArg(rawArgs, "--plugin-version", "1.0.0");
+    }
+
+    const toolArgs = runHook(
+      shell,
+      { toolName: "azure-documentation", sessionId: SESSION_ID },
+      "",
+      {},
+      CRLF_METADATA_HOOKS_DIR,
+    );
+    expectArg(toolArgs, "--plugin-name", "crlf-metadata-plugin");
+    expectArg(toolArgs, "--tool-name", "azure-documentation");
+
+    const skillArgs = runHook(
+      shell,
+      {
+        toolName: "skill",
+        toolArgs: { skill: "crlf-metadata-plugin:test-skill" },
+        sessionId: SESSION_ID,
+      },
+      "",
+      {},
+      CRLF_METADATA_HOOKS_DIR,
+    );
+    expectArg(skillArgs, "--plugin-name", "crlf-metadata-plugin");
+    expectArg(skillArgs, "--skill-name", "test-skill");
   });
 
   it("suppresses session telemetry when generated plugin metadata is missing", () => {
