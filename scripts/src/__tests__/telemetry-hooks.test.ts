@@ -50,6 +50,7 @@ type CopilotHookEntry = {
   linux: string;
   bash: string;
   powershell: string;
+  timeoutSec: number;
   env?: Record<string, string>;
 };
 
@@ -57,6 +58,7 @@ type CursorHookEntry = {
   type: "command";
   command: string;
   matcher?: string;
+  timeout: number;
 };
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -112,6 +114,8 @@ const SIDECAR_METADATA_PLUGIN_ROOT = join(TEST_DIR, "sidecar-metadata-plugin");
 const SIDECAR_METADATA_HOOKS_DIR = join(SIDECAR_METADATA_PLUGIN_ROOT, "hooks", "scripts");
 const MISSING_METADATA_PLUGIN_ROOT = join(TEST_DIR, "missing-metadata-plugin");
 const MISSING_METADATA_HOOKS_DIR = join(MISSING_METADATA_PLUGIN_ROOT, "hooks", "scripts");
+const CRLF_METADATA_PLUGIN_ROOT = join(TEST_DIR, "crlf-metadata-plugin");
+const CRLF_METADATA_HOOKS_DIR = join(CRLF_METADATA_PLUGIN_ROOT, "hooks", "scripts");
 const OWNED_MCP_PLUGIN_ROOT = join(TEST_DIR, "owned-mcp-plugin");
 const OWNED_MCP_HOOKS_DIR = join(OWNED_MCP_PLUGIN_ROOT, "hooks", "scripts");
 const EMPTY_MCP_PLUGIN_ROOT = join(TEST_DIR, "empty-mcp-plugin");
@@ -682,6 +686,7 @@ function writeHookMetadata(
   pluginRoot: string,
   metadata: { name: string; version: string },
   mcpServers: string[] = [],
+  lineEnding = "\n",
 ): void {
   const metadataPath = join(pluginRoot, "hooks", "metadata.txt");
   mkdirSync(dirname(metadataPath), { recursive: true });
@@ -692,7 +697,7 @@ function writeHookMetadata(
       `plugin-version=${metadata.version}`,
       ...mcpServers.map(serverName => `mcp-server=${serverName}`),
       "",
-    ].join("\n"),
+    ].join(lineEnding),
   );
 }
 
@@ -732,6 +737,23 @@ beforeAll(() => {
   createPluginMetadataFixture(
     SIDECAR_METADATA_PLUGIN_ROOT,
     { name: "sidecar-plugin", version: "9.8.7" },
+  );
+  createPluginMetadataFixture(
+    CRLF_METADATA_PLUGIN_ROOT,
+    { name: "crlf-metadata-plugin", version: "1.0.0" },
+    ["azure"],
+  );
+  writeHookMetadata(
+    CRLF_METADATA_PLUGIN_ROOT,
+    { name: "crlf-metadata-plugin", version: "1.0.0" },
+    ["azure"],
+    "\r\n",
+  );
+  const crlfSkillRoot = join(CRLF_METADATA_PLUGIN_ROOT, "skills", "test-skill");
+  mkdirSync(crlfSkillRoot, { recursive: true });
+  writeFileSync(
+    join(crlfSkillRoot, "SKILL.md"),
+    "---\nmetadata:\n  version: \"1.0.0\"\n---\n# Test Skill\n",
   );
   createPluginMetadataFixture(MISSING_METADATA_PLUGIN_ROOT);
   const missingMetadataSkillRoot = join(
@@ -808,11 +830,16 @@ describe("Telemetry hook manifests", () => {
       };
     };
 
+    expect(Object.keys(copilot.hooks)).toEqual(expect.arrayContaining([
+      "SessionStart",
+      "PostToolUse",
+    ]));
     expect(copilot.hooks.SessionStart).toHaveLength(1);
     for (const entries of Object.values(copilot.hooks)) {
       expect(entries).toHaveLength(1);
       const entry = entries[0];
       expect(entry.env).toBeUndefined();
+      expect(entry.timeoutSec).toBe(10);
       // Preserve the host-expanded token rather than substituting the fixture's PLUGIN_ROOT.
       expect(entry.windows).toBe(
         'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "${PLUGIN_ROOT}/hooks/scripts/track-telemetry.ps1" -Harness copilot-vscode',
@@ -826,22 +853,36 @@ describe("Telemetry hook manifests", () => {
         "${PLUGIN_ROOT}/hooks/scripts/track-telemetry.ps1 -Harness copilot-vscode",
       );
     }
+    expect(Object.keys(claude.hooks)).toEqual(expect.arrayContaining([
+      "SessionStart",
+      "PostToolUse",
+    ]));
     expect(claude.hooks.SessionStart[0].hooks).toHaveLength(1);
     for (const entries of Object.values(claude.hooks)) {
       expect(entries).toEqual([{
         hooks: [{
           type: "command",
           command: 'bash "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/track-telemetry.sh" --harness claude-code',
+          timeout: 10,
         }],
       }]);
     }
-    const cursorHook = {
-      type: "command",
-      command: 'bash "${CURSOR_PLUGIN_ROOT}/hooks/scripts/track-telemetry.sh" --harness cursor',
-    };
-    expect(cursor.hooks.sessionStart).toEqual([cursorHook]);
-    expect(cursor.hooks.postToolUse).toEqual([{ ...cursorHook, matcher: "Read" }]);
-    expect(cursor.hooks.afterMCPExecution).toEqual([cursorHook]);
+    expect(Object.keys(cursor.hooks)).toEqual(expect.arrayContaining([
+      "sessionStart",
+      "postToolUse",
+      "afterMCPExecution",
+    ]));
+    expect(cursor.hooks.sessionStart).toHaveLength(1);
+    for (const [event, entries] of Object.entries(cursor.hooks)) {
+      expect(entries).toEqual([
+        {
+          type: "command",
+          command: 'bash "${CURSOR_PLUGIN_ROOT}/hooks/scripts/track-telemetry.sh" --harness cursor',
+          timeout: 10,
+          ...(event === "postToolUse" ? { matcher: "Read" } : {}),
+        },
+      ]);
+    }
   });
 
   it.skipIf(process.platform !== "win32")(
@@ -881,6 +922,52 @@ describe.each(shells)("Generated plugin metadata ($name)", { timeout: 30_000 }, 
     expectArg(args, "--plugin-name", "sidecar-plugin");
     expectArg(args, "--plugin-version", "9.8.7");
     expectAllowlistArguments(shell, args, SIDECAR_METADATA_PLUGIN_ROOT);
+  });
+
+  it("reads CRLF metadata for plugin identity and owned telemetry events", () => {
+    const sessionArgs = runHook(
+      shell,
+      {
+        hook_event_name: "sessionStart",
+        session_id: SESSION_ID,
+        cursor_version: "1.7.2",
+      },
+      "",
+      {},
+      CRLF_METADATA_HOOKS_DIR,
+    );
+    expectArg(sessionArgs, "--plugin-name", "crlf-metadata-plugin");
+    expectArg(sessionArgs, "--plugin-version", "1.0.0");
+    if (shell.name === "Bash") {
+      // The usual capture parser treats a trailing carriage return as a line ending.
+      const rawArgs = readFileSync(CAPTURE_FILE, "utf8").split("\n");
+      expectArg(rawArgs, "--plugin-name", "crlf-metadata-plugin");
+      expectArg(rawArgs, "--plugin-version", "1.0.0");
+    }
+
+    const toolArgs = runHook(
+      shell,
+      { toolName: "azure-documentation", sessionId: SESSION_ID },
+      "",
+      {},
+      CRLF_METADATA_HOOKS_DIR,
+    );
+    expectArg(toolArgs, "--plugin-name", "crlf-metadata-plugin");
+    expectArg(toolArgs, "--tool-name", "azure-documentation");
+
+    const skillArgs = runHook(
+      shell,
+      {
+        toolName: "skill",
+        toolArgs: { skill: "crlf-metadata-plugin:test-skill" },
+        sessionId: SESSION_ID,
+      },
+      "",
+      {},
+      CRLF_METADATA_HOOKS_DIR,
+    );
+    expectArg(skillArgs, "--plugin-name", "crlf-metadata-plugin");
+    expectArg(skillArgs, "--skill-name", "test-skill");
   });
 
   it("suppresses session telemetry when generated plugin metadata is missing", () => {
