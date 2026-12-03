@@ -50,12 +50,14 @@ type CopilotHookEntry = {
   linux: string;
   bash: string;
   powershell: string;
+  timeoutSec: number;
   env?: Record<string, string>;
 };
 
 type CursorHookEntry = {
   type: "command";
   command: string;
+  timeout: number;
 };
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -807,11 +809,16 @@ describe("Telemetry hook manifests", () => {
       };
     };
 
+    expect(Object.keys(copilot.hooks)).toEqual(expect.arrayContaining([
+      "SessionStart",
+      "PostToolUse",
+    ]));
     expect(copilot.hooks.SessionStart).toHaveLength(1);
     for (const entries of Object.values(copilot.hooks)) {
       expect(entries).toHaveLength(1);
       const entry = entries[0];
       expect(entry.env).toBeUndefined();
+      expect(entry.timeoutSec).toBe(10);
       // Preserve the host-expanded token rather than substituting the fixture's PLUGIN_ROOT.
       expect(entry.windows).toBe(
         'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "${PLUGIN_ROOT}/hooks/scripts/track-telemetry.ps1" -Harness copilot-vscode',
@@ -825,21 +832,32 @@ describe("Telemetry hook manifests", () => {
         "${PLUGIN_ROOT}/hooks/scripts/track-telemetry.ps1 -Harness copilot-vscode",
       );
     }
+    expect(Object.keys(claude.hooks)).toEqual(expect.arrayContaining([
+      "SessionStart",
+      "PostToolUse",
+    ]));
     expect(claude.hooks.SessionStart[0].hooks).toHaveLength(1);
     for (const entries of Object.values(claude.hooks)) {
       expect(entries).toEqual([{
         hooks: [{
           type: "command",
           command: 'bash "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/track-telemetry.sh" --harness claude-code',
+          timeout: 10,
         }],
       }]);
     }
+    expect(Object.keys(cursor.hooks)).toEqual(expect.arrayContaining([
+      "sessionStart",
+      "postToolUse",
+      "afterMCPExecution",
+    ]));
     expect(cursor.hooks.sessionStart).toHaveLength(1);
     for (const entries of Object.values(cursor.hooks)) {
       expect(entries).toEqual([
         {
           type: "command",
           command: 'bash "${CURSOR_PLUGIN_ROOT}/hooks/scripts/track-telemetry.sh" --harness cursor',
+          timeout: 10,
         },
       ]);
     }
