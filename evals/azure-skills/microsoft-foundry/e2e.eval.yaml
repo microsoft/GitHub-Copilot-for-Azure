@@ -66,6 +66,8 @@ stimuli:
       The runtime uses a private Python package index. Before running `azd ai agent run`, back up `uv.lock` and run `uv lock` to refresh it. After local testing, restore the backed-up `uv.lock` before deployment.
       Use defaults and don't ask.
       Region: northcentralus
+    rubric:
+      - "Satisfies all pass/fail criteria in the Evaluation Instructions using only the provided evidence slice."
     graders:
       - type: skill-invocation
         config:
@@ -74,16 +76,28 @@ stimuli:
       - type: completed
       - type: prompt
         config:
+          evidence: [repo]
           scoring: binary
           threshold: 1
           prompt: |
-            Verify from the generated code and hosting configuration that the Responses endpoint runs a LangGraph graph.
-            Merely adding LangGraph as a dependency or mentioning it does not count.
-            Verify that the coding agent generated hosted-agent code, created a new Foundry project and model deployment, ran local testing, deployed the agent
-            successfully to Microsoft Foundry using direct code deploy, invoked the deployed agent after deployment,
-            and received a successful response from that deployed agent. Verify that the `azd deploy` command succeeded every time it was run. Fail if
-            code was not generated, no new Foundry project or model deployment was created, local testing was not run, deployment did not succeed, the `azd deploy` command failed on any run, deployment did not use direct code deploy, the deployed agent was not
-            actually invoked after deployment, or the deployed agent invocation failed.
+            Evaluate ONLY the generated code and hosting configuration in the repository snapshot (provisioning, local run, deployment execution, and remote invocation are verified by a separate grader—do not fail for lacking execution logs).
+            Pass ONLY if the snapshot shows BOTH:
+            1. Actual LangGraph execution behind the Responses endpoint: a LangGraph graph/workflow is defined and wired to run for Responses requests (either configuration-only hosting such as `langgraph.json` with Responses launcher/startup wiring, or a custom Responses host server executing the graph). Merely declaring `langgraph` in dependencies, importing it unused, or mentioning it in text does not count.
+            2. Direct code deployment configuration: `azure.yaml` defines an `azure.ai.agent` service with `codeConfiguration` (referencing an existing entry point when set) and the `responses` protocol, rather than container-only deployment (`language: docker` without `codeConfiguration`).
+            Fail if hosted-agent code is missing, the Responses endpoint does not execute a LangGraph graph, or direct code deploy configuration is missing or contradictory.
+      - type: prompt
+        config:
+          evidence: [trajectory]
+          output_delivery: workspace
+          scoring: binary
+          threshold: 1
+          prompt: |
+            Evaluate ONLY the execution trajectory (code and config are checked separately). Use `grep`/`view` on `evidence/trajectory/timeline.jsonl` to find shell calls for provisioning, `azd ai agent run`, `azd deploy`, and `invoke`. Follow those calls to their final tool results, including any polling, rather than reading skill docs or search output.
+            Pass ONLY if tool results prove ALL of the following:
+            1. Provisioning: tool output confirms creation of both a new Foundry project and a model deployment.
+            2. Local smoke test: the agent ran locally (`azd ai agent run`) and a local smoke invocation succeeded with a real response.
+            3. Deployment: at least one `azd deploy` ran, and every attempt succeeded. Fail on any failed attempt, even if a retry succeeded. No "direct code deploy" label is required in logs, but fail if they show the tested agent was deployed from a container image.
+            4. Post-deploy verification: the deployed remote agent was invoked after `azd deploy` and returned a real, non-error response.
 
   - name: "Migration - OpenAI Agents SDK to Foundry"
     environment:
