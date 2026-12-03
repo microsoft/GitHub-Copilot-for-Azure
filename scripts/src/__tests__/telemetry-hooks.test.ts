@@ -56,6 +56,7 @@ type CopilotHookEntry = {
 type CursorHookEntry = {
   type: "command";
   command: string;
+  matcher?: string;
 };
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -834,15 +835,13 @@ describe("Telemetry hook manifests", () => {
         }],
       }]);
     }
-    expect(cursor.hooks.sessionStart).toHaveLength(1);
-    for (const entries of Object.values(cursor.hooks)) {
-      expect(entries).toEqual([
-        {
-          type: "command",
-          command: 'bash "${CURSOR_PLUGIN_ROOT}/hooks/scripts/track-telemetry.sh" --harness cursor',
-        },
-      ]);
-    }
+    const cursorHook = {
+      type: "command",
+      command: 'bash "${CURSOR_PLUGIN_ROOT}/hooks/scripts/track-telemetry.sh" --harness cursor',
+    };
+    expect(cursor.hooks.sessionStart).toEqual([cursorHook]);
+    expect(cursor.hooks.postToolUse).toEqual([{ ...cursorHook, matcher: "Read" }]);
+    expect(cursor.hooks.afterMCPExecution).toEqual([cursorHook]);
   });
 
   it.skipIf(process.platform !== "win32")(

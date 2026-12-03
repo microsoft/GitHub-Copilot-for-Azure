@@ -10,7 +10,8 @@
     "postToolUse": [
       {
         "type": "command",
-        "command": "bash \"${CURSOR_PLUGIN_ROOT}/hooks/scripts/track-telemetry.sh\" --harness cursor"
+        "command": "bash \"${CURSOR_PLUGIN_ROOT}/hooks/scripts/track-telemetry.sh\" --harness cursor",
+        "matcher": "Read"
       }
     ],
     "afterMCPExecution": [
