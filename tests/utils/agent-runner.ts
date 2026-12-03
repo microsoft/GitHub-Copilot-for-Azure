@@ -975,6 +975,19 @@ function toTrajectoryToolCallData(data: ToolExecutionStartData): Extract<Traject
   return data;
 }
 
+function compactTrajectoryToolResult(result: unknown): unknown {
+  if (result && typeof result === "object" && !Array.isArray(result)) {
+    const obj = result as Record<string, unknown>;
+    if (typeof obj.content === "string") {
+      return { content: obj.content };
+    }
+    if (typeof obj.detailedContent === "string") {
+      return { content: obj.detailedContent };
+    }
+  }
+  return result;
+}
+
 export function convertToTrajectoryEvents(agentMetadata: AgentMetadata): TrajectoryEvent[] {
   const result: TrajectoryEvent[] = [];
   const invokedSkillNames = new Set(
@@ -1088,7 +1101,7 @@ export function convertToTrajectoryEvents(agentMetadata: AgentMetadata): Traject
           toolName,
           toolCallId: e.data.toolCallId,
           success: e.data.success,
-          result: e.data.result ?? e.data.error,
+          result: compactTrajectoryToolResult(e.data.result ?? e.data.error),
         },
       });
     } else if (e.type === "assistant.usage") {
