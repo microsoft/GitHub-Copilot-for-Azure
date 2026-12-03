@@ -6,7 +6,6 @@ import {
   type Trajectory,
 } from "@microsoft/vally";
 import * as fs from "node:fs";
-import * as os from "node:os";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -120,14 +119,11 @@ export abstract class SdkAgentExecutor implements Executor {
 
     const prompt = stimulus.turns ? stimulus.turns[0] : stimulus.prompt;
     const followUps = stimulus.turns ? stimulus.turns.slice(1) : undefined;
-    // Keep uv's cache outside workDir so it never pollutes workspace diffs, repo
-    // snapshots, or preserved workspace copies while remaining isolated per run.
-    const uvCacheDir = fs.mkdtempSync(path.join(os.tmpdir(), "vally-uv-cache-"));
     const runConfig: AgentRunConfig = {
       workspace: workDir,
       env: {
         ...options.env,
-        UV_CACHE_DIR: uvCacheDir,
+        UV_CACHE_DIR: path.join(workDir, ".uv-cache"),
       },
       model,
       prompt,
@@ -259,11 +255,6 @@ export abstract class SdkAgentExecutor implements Executor {
       preserveWorkspace(workDir);
       return trajectory!;
     } finally {
-      try {
-        fs.rmSync(uvCacheDir, { recursive: true, force: true });
-      } catch {
-        // Suppress cache cleanup failures so they do not mask test results.
-      }
       if (!persistFixture) {
         for (const resourceGroupName of fixtureResourceGroups) {
           try {

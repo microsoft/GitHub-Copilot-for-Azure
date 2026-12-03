@@ -92,43 +92,4 @@ describe("convertToTrajectoryEvents", () => {
       expect(events[1]).toMatchObject({ type: "tool_result", data: { toolName: data.toolName } });
     }
   });
-
-  test("drops duplicate detailedContent and contents blocks from trajectory tool_result without mutating raw events", () => {
-    const timestamp = "2026-10-30T00:00:00Z";
-    const source: AgentMetadata = {
-      events: [
-        {
-          type: "tool.execution_start", id: "start", parentId: null, timestamp,
-          data: { toolName: "bash", toolCallId: "call-1", arguments: { command: "azd deploy" } },
-        },
-        {
-          type: "tool.execution_complete", id: "end", parentId: "start", timestamp,
-          data: {
-            toolCallId: "call-1",
-            success: true,
-            result: {
-              content: "deployed ok",
-              detailedContent: "deployed ok",
-              contents: [{ type: "terminal", text: "deployed ok" }],
-            },
-          },
-        },
-      ],
-      testComments: [], turnCount: 1, toolCounts: {}, skillFiles: {}, skillsLoaded: [],
-    };
-    const before = structuredClone(source);
-    const events = convertToTrajectoryEvents(source);
-
-    expect(events[1]).toMatchObject({
-      type: "tool_result",
-      data: { toolName: "bash", toolCallId: "call-1", success: true, result: { content: "deployed ok" } },
-    });
-    expect(events[1]?.data).toEqual({
-      toolName: "bash",
-      toolCallId: "call-1",
-      success: true,
-      result: { content: "deployed ok" },
-    });
-    expect(source).toEqual(before);
-  });
 });

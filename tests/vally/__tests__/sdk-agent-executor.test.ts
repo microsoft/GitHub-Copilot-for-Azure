@@ -191,17 +191,11 @@ describe("SdkAgentExecutor", { concurrent: false }, () => {
     };
 
     const trajectory = await executor.execute(stimulus, defaultOptions);
-    const runConfig = runner.run.mock.calls[0][0];
-    const uvCacheDir = runConfig.env?.UV_CACHE_DIR;
 
-    expect(uvCacheDir).toBeDefined();
-    const relUvCacheDir = path.relative(defaultOptions.workDir, uvCacheDir!);
-    expect(relUvCacheDir.startsWith("..") || path.isAbsolute(relUvCacheDir)).toBe(true);
-    expect(fs.existsSync(uvCacheDir!)).toBe(false);
     expect(runner.run).toHaveBeenCalledWith({
       workspace: defaultOptions.workDir,
       env: {
-        UV_CACHE_DIR: uvCacheDir,
+        UV_CACHE_DIR: path.join(defaultOptions.workDir, ".uv-cache"),
       },
       model: defaultOptions.model,
       prompt: "First turn",
@@ -330,20 +324,11 @@ describe("SdkAgentExecutor", { concurrent: false }, () => {
 
   test("cleans up the runner when execution fails", async () => {
     const executionError = new Error("run failed");
-    let uvCacheDirDuringRun: string | undefined;
-    let existedDuringRun = false;
-    runner.run.mockImplementation(async (config) => {
-      uvCacheDirDuringRun = config.env?.UV_CACHE_DIR;
-      existedDuringRun = Boolean(uvCacheDirDuringRun && fs.existsSync(uvCacheDirDuringRun));
-      throw executionError;
-    });
+    runner.run.mockRejectedValue(executionError);
 
     await expect(executor.execute(defaultStimulus, defaultOptions))
       .rejects.toBe(executionError);
     expect(runner.cleanup).toHaveBeenCalledOnce();
-    expect(existedDuringRun).toBe(true);
-    expect(uvCacheDirDuringRun).toBeDefined();
-    expect(fs.existsSync(uvCacheDirDuringRun!)).toBe(false);
   });
 
   test("cleans up the runner when trajectory conversion fails", async () => {
