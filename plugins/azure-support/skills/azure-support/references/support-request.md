@@ -132,7 +132,7 @@ mcp_azure_mcp_arm
 - Severity A is `critical`, B is `moderate`, and C is `minimal`. Set `require24X7Response` to `true` only for Severity A when the user wants round-the-clock work.
 - `advancedDiagnosticConsent` is required, but consent can't be given through the API. Send `No`, and tell the user the support engineer will ask if they need access to diagnostic data.
 - Include `technicalTicketDetails` only for a technical problem with one affected resource; omit it otherwise.
-- If the response has a `locationHeaderUrl`, poll it with `get_async_operation_status` until it finishes. Then read the ticket with `get_resource` (`/subscriptions/<subscription-id>/providers/Microsoft.Support/supportTickets/<new-guid>`, API version `2024-04-01`) and give the user its `supportTicketId` (the support request number) and `status`. Add both to the session record if one is kept.
+- If the response has a `locationHeaderUrl`, poll it with `get_async_operation_status` until it finishes. If it ends in `Failed`, see [If filing fails](#if-filing-fails); never create a second ticket for the same request. Otherwise read the ticket with `get_resource` (`/subscriptions/<subscription-id>/providers/Microsoft.Support/supportTickets/<new-guid>`, API version `2024-04-01`) and give the user its `supportTicketId` (the support request number) and `status`. Add both to the session record if one is kept.
 
 ## If filing fails
 
@@ -144,7 +144,7 @@ Show the error and help fix the cause. Don't change the approved content to get 
 | `InvalidAuthenticationTokenTenant` | The token came from a different tenant than the subscription's | Sign in to the subscription's tenant (`az login --tenant <tenant-id>`) and set `AZURE_TOKEN_CREDENTIALS=AzureCliCredential` in the agent's environment so Azure MCP uses that sign-in |
 | `AADSTS1001010` naming app `22bfbae3-f4e7-485f-be43-8cee15065084` | The tenant has no service principal for the ARM MCP Server app | A tenant admin adds it (`az ad sp create --id 22bfbae3-f4e7-485f-be43-8cee15065084`) |
 | `A task was canceled` | Azure MCP sign-in timed out ([microsoft/mcp#4324](https://github.com/microsoft/mcp/issues/4324)) | Retry; if it persists, set `AZURE_TOKEN_CREDENTIALS=AzureCliCredential` in the agent's environment and sign in with Azure CLI |
-| Mentions the support plan or severity | Technical requests and higher severities need a support plan | Pick an allowed severity, or check the subscription's support plan |
+| `InvalidSupportPlan` | Creating tickets through the Support API needs a Professional Direct, Premier, or Unified support plan | Explain this, then ask whether the user wants the approved text to file it in the [Azure portal](https://learn.microsoft.com/azure/azure-portal/supportability/how-to-create-azure-support-request), which works on every plan; give it only if they say yes |
 
 After a fix, file the same approved content. If anything changes, rescan and ask again.
 
