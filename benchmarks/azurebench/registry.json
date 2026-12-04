@@ -3,7 +3,7 @@
   "id": "azurebench",
   "name": "AzureBench",
   "owner": "Microsoft",
-  "description": "Harbor-native tasks that measure how well coding agents with Azure skills build and deploy to Azure. Version 1 has one task: create and deploy an HTTP-triggered JavaScript Azure Functions app.",
+  "description": "Harbor-native tasks that measure how well coding agents build, evolve, and deploy Azure applications. Each release combines the azure-skills split (Azure skills deployment tasks from microsoft/GitHub-Copilot-for-Azure) and the azure-sdk split (Azure SDK application tasks from Azure/azure-sdk-pr).",
   "contactEmail": "skaluvak@microsoft.com",
   "source": "proprietary",
   "format": "Harbor",
@@ -11,9 +11,9 @@
   "category": "Cloud Development",
   "license": "MIT",
   "platforms": ["Linux"],
-  "languages": ["JavaScript"],
+  "languages": ["JavaScript", "TypeScript"],
   "notes": "Deployment tasks need an Azure run identity (BYOI) with access to the target subscription and can create billable resources.",
   "private": false,
   "createdDate": "2026-11-03",
-  "lastUpdated": "2026-11-03"
+  "lastUpdated": "2026-12-03"
 }
