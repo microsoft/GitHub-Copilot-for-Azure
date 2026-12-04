@@ -176,7 +176,8 @@ class ReleaseTests(ScriptTestCase):
 
     def test_yaml_uses_our_service_connection(self):
         pipeline = load("azurebench-release.yml")
-        self.assertNotIn("parameters", pipeline)
+        self.assertEqual([p["name"] for p in pipeline["parameters"]], ["about"])
+        self.assertEqual(pipeline["parameters"][0]["values"], ["combined"])
         variables = {v["name"]: v["value"] for v in pipeline["variables"] if "name" in v}
         self.assertEqual(variables["serviceConnection"], "azurebench_sc")
 

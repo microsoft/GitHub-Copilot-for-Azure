@@ -1,10 +1,19 @@
 # Validate, then publish, the combined AzureBench release to the MSBench Registry.
-# No run options: every run combines the sources below and uses version 1.0.<build id>.
+# No real run options (the "about" parameter is only a note): every run combines the sources below and uses version 1.0.<build id>.
 # Runs from every branch publish after successful validation and the checks configured
 # on the azurebench-release environment.
 # How to set up and run: pipelines/azurebench/README.md
 trigger: none
 pr: none
+
+# Informational only: shows this note on the Run pipeline panel. Its single value changes nothing.
+parameters:
+  - name: about
+    displayName: "Note: combines benchmarks/azurebench/dataset.jsonl (microsoft/GitHub-Copilot-for-Azure) and sdk-agentic-evaluations/Evaluations/azurebench/dataset.jsonl (Azure/azure-sdk-pr) into one AzureBench release, version 1.0.<build id>"
+    type: string
+    default: combined
+    values:
+      - combined
 
 # Every release combines the latest dataset.jsonl of each source in
 # benchmarks/azurebench/sources.json into one dataset with one split per source:

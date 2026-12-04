@@ -4,7 +4,7 @@ Two manual Azure DevOps pipelines:
 
 - [`../azurebench-release.yml`](../azurebench-release.yml) validates a
   benchmark release from any branch, then publishes it to the MSBench Registry
-  after the configured environment checks pass. It has no run options.
+  after the configured environment checks pass. It has no run options; the Run pipeline panel shows only an informational "about" note.
 - [`../azurebench-eval.yml`](../azurebench-eval.yml) runs a published release
   with the GitHub Copilot CLI agent plus the Azure skills plugin, waits, and
   passes only if every requested task is resolved.
