@@ -1,12 +1,12 @@
 /**
  * Merge AzureBench datasets from this repository and external repositories into one release.
  *
- * Usage: npm --prefix scripts run azurebench:combine -- <sources.json> <checkouts-dir> <output-dir>
- * Paths are relative to the repository root. Check out each external source's branch (normally its latest
- * commit) at <checkouts-dir>/<checkout> first. Every task is pinned to the commit checked out for
- * its source: this repository's tasks to its HEAD, external tasks to their checkout's HEAD. A source with
- * task_storage instead publishes Harbor task ZIPs in that Azure Blob container: its rows must already name the
- * container, a .zip task_path and the reader identity, and are not pinned to a commit.
+ * Usage: npm --prefix scripts run azurebench:combine -- <sources.json> <artifacts-dir> <output-dir>
+ * Paths are relative to the repository root. This repository's tasks are pinned to its HEAD. An external
+ * source is read from the folder <artifacts-dir>/<artifact> its export wrote: dataset.jsonl plus source.json
+ * ({"repository", "commit"}), so no checkout of it is needed. External sources publish Harbor task ZIPs in
+ * their task_storage Azure Blob container: rows must already name the container, a .zip task_path and the
+ * reader identity, and are not pinned to a commit.
  * Writes dataset.jsonl, splits/<split>.txt (one per source) and sources.lock.json, which records
  * the commit used for each source, to <output-dir>.
  * Exit codes: 0 success, 1 a check failed, 2 usage error.
@@ -26,7 +26,7 @@ interface Source {
   split?: string;
   repository?: string;
   branch?: string;
-  checkout?: string;
+  artifact?: string;
   dataset?: string;
   task_storage?: string;
 }
@@ -38,7 +38,7 @@ export interface SourceLock {
   commit: string;
   dataset: string;
   count: number;
-  checkout: string;
+  artifact: string | null;
   task_storage: string | null;
 }
 
@@ -75,34 +75,59 @@ function blobRowProblem(row: Row, storage: string): string | undefined {
   return undefined;
 }
 
-function loadSource(source: Source, benchmark: string, checkouts: string, errors: string[]): { rows: Row[]; lock: SourceLock } | undefined {
+function readJson(file: string): Record<string, unknown> | undefined {
+  try {
+    return JSON.parse(readFileSync(file, "utf8").replace(/^\uFEFF/, "")) as Record<string, unknown>;
+  } catch {
+    return undefined;
+  }
+}
+
+function loadSource(source: Source, benchmark: string, artifacts: string, errors: string[]): { rows: Row[]; lock: SourceLock } | undefined {
   const before = errors.length;
   const split = source.split ?? "";
   const where = `source ${split || "?"}`;
   const repo = source.repository ?? "";
-  const dataset = source.dataset ?? "";
-  // A source without a checkout is this repository, at the commit being built.
-  const external = source.checkout !== undefined || source.branch !== undefined;
+  // A source without an artifact is this repository, at the commit being built.
+  const external = source.artifact !== undefined || source.branch !== undefined;
+  const dataset = external ? `${source.artifact ?? ""}/dataset.jsonl` : source.dataset ?? "";
   if (!NAME.test(split)) errors.push(`${where}: split must be lowercase letters, digits and hyphens`);
   if (!REPO.test(repo)) errors.push(`${where}: repository must be https://github.com/<owner>/<repo>`);
-  if (!relative(dataset)) errors.push(`${where}: dataset must be a relative path inside the source`);
   const storage = source.task_storage;
   if (storage !== undefined && !CONTAINER.test(storage)) {
     errors.push(`${where}: task_storage must be https://<account>.blob.core.windows.net/<container>`);
   }
   if (external) {
     if (!source.branch) errors.push(`${where}: branch is required`);
-    if (!NAME.test(source.checkout ?? "")) errors.push(`${where}: checkout must be a simple folder name`);
+    if (!NAME.test(source.artifact ?? "")) errors.push(`${where}: artifact must be a simple folder name`);
+    if (source.dataset !== undefined) errors.push(`${where}: an artifact source always reads dataset.jsonl; remove dataset`);
+    if (storage === undefined) errors.push(`${where}: an artifact source needs task_storage`);
+  } else if (!relative(dataset)) {
+    errors.push(`${where}: dataset must be a relative path inside the source`);
   }
   if (errors.length > before) return undefined;
 
-  const root = path.resolve(external ? path.join(checkouts, source.checkout!) : getRepoRoot());
-  const commit = head(root);
+  const root = path.resolve(external ? path.join(artifacts, source.artifact!) : getRepoRoot());
+  let commit: string | undefined;
+  if (external) {
+    const exported = readJson(path.join(root, "source.json"));
+    if (!exported) {
+      errors.push(`${where}: ${path.join(root, "source.json")} is missing or not JSON`);
+      return undefined;
+    }
+    if (typeof exported.repository !== "string" || canonical(exported.repository) !== canonical(repo)) {
+      errors.push(`${where}: artifact was exported from ${String(exported.repository)}, expected ${repo}`);
+      return undefined;
+    }
+    commit = typeof exported.commit === "string" ? exported.commit : undefined;
+  } else {
+    commit = head(root);
+  }
   if (!commit || !SHA.test(commit)) {
-    errors.push(`${where}: ${root} is not a git checkout`);
+    errors.push(`${where}: ${external ? "source.json needs a full commit SHA" : `${root} is not a git checkout`}`);
     return undefined;
   }
-  const file = path.join(root, dataset);
+  const file = external ? path.join(root, "dataset.jsonl") : path.join(root, dataset);
   if (!existsSync(file)) {
     errors.push(`${where}: ${file} not found`);
     return undefined;
@@ -151,17 +176,17 @@ function loadSource(source: Source, benchmark: string, checkouts: string, errors
   if (rows.length === 0 && errors.length === before) errors.push(`${where}: ${dataset} has no tasks`);
   const lock: SourceLock = {
     split, repository: canonical(repo), branch: external ? source.branch! : null, commit, dataset, count: rows.length,
-    checkout: root.split(path.sep).join("/"), task_storage: storage ?? null,
+    artifact: external ? source.artifact! : null, task_storage: storage ?? null,
   };
   return { rows, lock };
 }
 
 function main(args: string[]): number {
   if (args.length !== 3) {
-    console.error("Usage: npm --prefix scripts run azurebench:combine -- <sources.json> <checkouts-dir> <output-dir>");
+    console.error("Usage: npm --prefix scripts run azurebench:combine -- <sources.json> <artifacts-dir> <output-dir>");
     return 2;
   }
-  const [configPath, checkouts, output] = args.map(arg => path.resolve(getRepoRoot(), arg));
+  const [configPath, artifacts, output] = args.map(arg => path.resolve(getRepoRoot(), arg));
   const config = JSON.parse(readFileSync(configPath, "utf8")) as { benchmark: string; sources: Source[] };
   const { benchmark, sources } = config;
   const errors: string[] = [];
@@ -172,7 +197,7 @@ function main(args: string[]): number {
   const merged: { rows: Row[]; lock: SourceLock }[] = [];
   const owner = new Map<string, string>();
   for (const source of sources) {
-    const loaded = loadSource(source, benchmark, checkouts, errors);
+    const loaded = loadSource(source, benchmark, artifacts, errors);
     if (!loaded) continue;
     for (const row of loaded.rows) {
       const id = row.instance_id as string;

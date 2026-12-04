@@ -272,7 +272,8 @@ describe("release", () => {
     assert.match(exportStage, /artifactName: azure-sdk-split\n\s+targetPath: \$\(azureSdkSplitDir\)\n/);
     assert.doesNotMatch(validate + publish, /azurebench-export\.yml|storageServiceConnection/);
     assert.match(validate, /input: pipelineArtifact\n\s+artifactName: azure-sdk-split\n\s+targetPath: \$\(azureSdkSplitDir\)\n/);
-    assert.match(validate, /- checkout: azure_sdk\n/);
+    // Validate reads the exported split from its artifact, never from an azure-sdk-pr checkout.
+    assert.doesNotMatch(validate, /checkout: azure_sdk/);
     assert.match(validate, /npm --prefix scripts run azurebench:combine -- benchmarks\/azurebench\/sources\.json /);
     assert.match(validate, /1ES\.PublishPipelineArtifact@1[\s\S]*artifactName: azurebench-release\n\s+targetPath: \$\(releaseDir\)\n/);
     assert.doesNotMatch(publish, /azure_sdk|azurebench:combine/);
@@ -327,23 +328,27 @@ describe("release", () => {
 
 describe("combine", () => {
   const REPO = "https://github.com/Azure/azure-sdk-pr";
+  const STORAGE = "https://azsdkprharbortasks.blob.core.windows.net/azurebench";
+  const COMMIT = "b".repeat(40);
+  const BLOB = {
+    instance_id: "storage", image_tag: "img:1", task_style: "harbor-native",
+    task_repo: STORAGE, task_repo_type: "azureblob", task_path: `tasks/storage/${"a".repeat(64)}.zip`,
+    task_repo_client_id: "9e0c741d-5c6b-4cbf-9960-613e4ccb383b", task_repo_tenant_id: "72f988bf-86f1-41af-91ab-2d7cd011db47",
+    task_repo_auth_type: "SERVICE_PRINCIPAL",
+  };
 
-  function makeSource(taskToml = true, row: Record<string, unknown> = {}): { folder: string; commit: string } {
+  // An artifacts folder holding the azure-sdk-split artifact the export stage saves.
+  function makeArtifact(row: Record<string, unknown> = {}, exported: Record<string, unknown> = { repository: `${REPO}.git`, commit: COMMIT }): string {
     const folder = temp();
-    const source = path.join(folder, "azure-sdk-pr");
-    const task = path.join(source, "evals/storage");
-    mkdirSync(task, { recursive: true });
-    if (taskToml) write(path.join(task, "task.toml"), "version = '1.0'\n");
-    const base = { instance_id: "storage", image_tag: "img:1", task_style: "harbor-native", task_repo: REPO, task_repo_type: "github", task_path: "evals/storage" };
-    write(path.join(source, "dataset.jsonl"), JSON.stringify({ ...base, ...row }) + "\n");
-    execFileSync("git", ["init", "-q", source]);
-    git(source, "add", ".");
-    git(source, "commit", "-qm", "tasks");
-    return { folder, commit: git(source, "rev-parse", "HEAD") };
+    const split = path.join(folder, "azure-sdk-split");
+    mkdirSync(split);
+    write(path.join(split, "dataset.jsonl"), JSON.stringify({ ...BLOB, ...row }) + "\n");
+    write(path.join(split, "source.json"), JSON.stringify(exported));
+    return folder;
   }
 
-  function combine(folder: string, override: Record<string, string> = {}): { result: Result; output: string } {
-    const external = { split: "azure-sdk", repository: REPO, branch: "main", checkout: "azure-sdk-pr", dataset: "dataset.jsonl", ...override };
+  function combine(folder: string, override: Record<string, string | undefined> = {}): { result: Result; output: string } {
+    const external = { split: "azure-sdk", repository: REPO, branch: "main", artifact: "azure-sdk-split", task_storage: STORAGE, ...override };
     const config = { benchmark: "azurebench", sources: [
       { split: "azure-skills", repository: SELF, dataset: "benchmarks/azurebench/dataset.jsonl" }, external] };
     write(path.join(folder, "sources.json"), JSON.stringify(config));
@@ -355,21 +360,21 @@ describe("combine", () => {
   const release = (output: string) => runScript("release.sh", ["validate"], {
     BENCHMARK: "azurebench", VERSION: "1.1.0", METADATA: "benchmarks/azurebench/registry.json",
     DATASET: posix(path.join(output, "dataset.jsonl")), SPLITS_DIR: posix(path.join(output, "splits")),
-    SOURCES_LOCK: posix(path.join(output, "sources.lock.json")),
     PRIVATE: "True", BACKEND: "ces-dev1", SOURCE_REPOSITORY: SELF, SOURCE_COMMIT: SHA,
   });
 
-  test("pins every source to its checked-out commit and publishes one split per source", () => {
-    const { folder, commit } = makeSource();
+  test("pins this repository to HEAD, keeps artifact rows unpinned and publishes one split per source", () => {
+    const folder = makeArtifact();
     const { result, output } = combine(folder);
     assert.equal(result.status, 0, result.stdout + result.stderr);
     const head = git(ROOT, "rev-parse", "HEAD");
     const lock = JSON.parse(read(path.join(output, "sources.lock.json")));
-    assert.deepEqual(lock.sources.map((s: { branch: string | null; commit: string }) => [s.branch, s.commit]), [[null, head], ["main", commit]]);
+    assert.deepEqual(lock.sources.map((s: Record<string, unknown>) => [s.branch, s.commit, s.artifact, s.task_storage, s.dataset]), [
+      [null, head, null, null, "benchmarks/azurebench/dataset.jsonl"], ["main", COMMIT, "azure-sdk-split", STORAGE, "azure-sdk-split/dataset.jsonl"]]);
     const rows = read(path.join(output, "dataset.jsonl")).trim().split("\n").map((l) => JSON.parse(l));
     assert.deepEqual(rows.map((r) => r.instance_id), ["function_deployment_skill", "storage"]);
-    assert.deepEqual(rows.map((r) => [r.benchmark, r.task_repo, r.task_repo_type, r.task_repo_commit]), [
-      ["azurebench", SELF, "github", head], ["azurebench", REPO, "github", commit]]);
+    assert.deepEqual([rows[0].task_repo, rows[0].task_repo_commit], [SELF, head]);
+    assert.deepEqual(rows[1], { ...BLOB, benchmark: "azurebench" });
     assert.equal(read(path.join(output, "splits/azure-sdk.txt")), "storage\n");
 
     const { result: released, calls } = release(output);
@@ -386,108 +391,78 @@ describe("combine", () => {
     assert.ok(splits.every((s) => s.includes("=@")));
   });
 
-  test("missing external task stops before msbench", () => {
-    const { folder } = makeSource(false);
-    const { result, output } = combine(folder);
-    assert.equal(result.status, 0, result.stdout);
-    const { result: released, calls } = release(output);
-    assert.equal(released.status, 1);
-    assert.match(released.stdout, /task\.toml not found/);
-    assert.equal(calls.length, 0);
-  });
-
-  test("rejects invalid or duplicate sources and mismatched rows", () => {
-    const { folder } = makeSource();
+  test("rejects invalid or duplicate sources and mismatched artifacts", () => {
+    const folder = makeArtifact();
     for (const [override, message] of [
       [{ branch: "" }, "branch is required"],
-      [{ checkout: "missing" }, "is not a git checkout"],
-      [{ dataset: "../dataset.jsonl" }, "relative path"],
+      [{ artifact: "missing" }, "source.json is missing"],
+      [{ artifact: "../x" }, "artifact must be a simple folder name"],
+      [{ dataset: "dataset.jsonl" }, "remove dataset"],
+      [{ task_storage: undefined }, "needs task_storage"],
+      [{ task_storage: `${STORAGE}/` }, "task_storage must be"],
       [{ split: "azure-skills" }, "split names must be unique"],
-      [{ repository: "https://github.com/Azure/other" }, "needs task_repo https://github.com/Azure/other"],
-    ] as [Record<string, string>, string][]) {
+      [{ repository: "https://github.com/Azure/other" }, "expected https://github.com/Azure/other"],
+    ] as [Record<string, string | undefined>, string][]) {
       const { result, output } = combine(folder, override);
       assert.equal(result.status, 1, JSON.stringify(override));
       assert.ok(result.stdout.includes(message), result.stdout);
       assert.ok(!existsSync(path.join(output, "dataset.jsonl")));
     }
+    const { result } = combine(makeArtifact({}, { repository: REPO, commit: "main" }));
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /source\.json needs a full commit SHA/);
+  }, 20_000);
+
+  test("artifact rows must be content-addressed Azure Blob ZIPs", () => {
     for (const [row, message] of [
-      [{ task_repo_commit: "0".repeat(40) }, "expected source commit"],
       [{ instance_id: "function_deployment_skill" }, "is in both azure-skills and azure-sdk"],
-      [{ task_repo_type: "git" }, "needs task_repo_type github"],
+      [{ task_repo: "https://other.blob.core.windows.net/azurebench" }, `needs task_repo ${STORAGE}`],
+      [{ task_repo_type: "github" }, "needs task_repo_type azureblob"],
+      [{ task_path: "tasks/storage" }, "task_path ending in .zip"],
+      [{ task_repo_commit: COMMIT }, "must not set task_repo_commit"],
+      [{ task_repo_client_id: "" }, "needs task_repo_client_id"],
     ] as [Record<string, string>, string][]) {
-      const { result } = combine(makeSource(true, row).folder);
-      assert.equal(result.status, 1);
+      const { result, output } = combine(makeArtifact(row));
+      assert.equal(result.status, 1, JSON.stringify(row));
       assert.ok(result.stdout.includes(message), result.stdout);
+      assert.ok(!existsSync(path.join(output, "dataset.jsonl")));
     }
-  }, 15_000);
+
+    const only = path.join(temp(), "blob.jsonl");
+    const checkArgs = (file: string) => ["azurebench", "benchmarks/azurebench/registry.json", path.relative(ROOT, file)];
+    write(only, JSON.stringify({ ...BLOB, benchmark: "azurebench" }) + "\n");
+    let checked = helper("check-release.ts", checkArgs(only));
+    assert.equal(checked.status, 0, checked.stdout + checked.stderr);
+    write(only, JSON.stringify({ ...BLOB, benchmark: "azurebench", task_repo_commit: COMMIT, task_path: "tasks/storage" }) + "\n");
+    checked = helper("check-release.ts", checkArgs(only));
+    assert.equal(checked.status, 1);
+    assert.match(checked.stdout, /must not set task_repo_commit/);
+    assert.match(checked.stdout, /must name a \.zip/);
+  }, 20_000);
 
   test("release always combines the checked-in sources", () => {
     const config = JSON.parse(read(path.join(ROOT, "benchmarks/azurebench/sources.json")));
     assert.deepEqual(config.sources.map((s: { split: string }) => s.split), ["azure-skills", "azure-sdk"]);
     assert.equal(config.sources[0].repository, SELF);
     const sdk = config.sources[1];
-    assert.equal(sdk.dataset, "sdk-agentic-evaluations/Evaluations/azurebench/output/dataset.jsonl");
-    assert.equal(sdk.task_storage, "https://azsdkprharbortasks.blob.core.windows.net/azurebench");
+    assert.equal(sdk.task_storage, STORAGE);
     const yaml = pipeline("azurebench-release.yml");
     const resource = yaml.match(/- repository: azure_sdk\n((?:\s{6}\w+:.*\n)+)/)?.[1] ?? "";
     assert.match(resource, /endpoint: Azure\n/);
     assert.match(resource, new RegExp(`ref: refs/heads/${sdk.branch}\n`));
-    assert.match(yaml, new RegExp(`- checkout: azure_sdk\\n\\s+path: sources/${sdk.checkout}\\n`));
-    // The export stage writes the dataset; Validate places it where combine reads it.
+    // The export stage saves the split as the artifact combine reads from $(artifactsDir).
+    assert.match(yaml, new RegExp(`- name: azureSdkSplitDir\n\\s+value: \\$\\(artifactsDir\\)/${sdk.artifact}\n`));
+    assert.match(yaml, new RegExp(`artifactName: ${sdk.artifact}\n\\s+targetPath: \\$\\(azureSdkSplitDir\\)\n`));
+    assert.match(yaml, /azurebench:combine -- benchmarks\/azurebench\/sources\.json \\\n\s+"\$\(artifactsDir\)" "\$\(releaseDir\)"/);
     const exported = yaml.match(/- template: eng\/pipelines\/templates\/steps\/azurebench-export\.yml@azure_sdk\n\s+parameters:\n((?:\s+\w+: .*\n)+)/)?.[1] ?? "";
-    assert.match(exported, new RegExp(`repoRoot: \\$\\(Agent\\.BuildDirectory\\)/sources/${sdk.checkout}\\n`));
     assert.match(exported, /outputDirectory: \$\(azureSdkSplitDir\)\n/);
     assert.match(exported, /storageServiceConnection: \$\{\{ variables\.storageServiceConnection \}\}\n/);
     assert.match(yaml, /- name: storageServiceConnection\n\s+value: azurebench_storage_sc\n/);
-    assert.ok(yaml.includes(`cp "$(azureSdkSplitDir)/dataset.jsonl" "$output/dataset.jsonl"`));
-    assert.ok(yaml.includes(`output="$(Agent.BuildDirectory)/sources/${sdk.checkout}/${path.posix.dirname(sdk.dataset)}"`));
-    assert.ok(yaml.indexOf("Place exported azure-sdk dataset") < yaml.indexOf("azurebench:combine"));
+    assert.ok(yaml.includes("\"$(git remote get-url origin)\" \"$(git rev-parse HEAD)\""));
+    assert.ok(yaml.includes("> \"$(azureSdkSplitDir)/source.json\""));
     const row = JSON.parse(read(path.join(ROOT, "benchmarks/azurebench/dataset.jsonl")).split("\n")[0]);
     assert.equal(row.task_repo_commit, undefined);
   });
-
-  test("azureblob sources keep their content-addressed ZIP rows unpinned", () => {
-    const STORAGE = "https://azsdkprharbortasks.blob.core.windows.net/azurebench";
-    const blob = {
-      task_repo: STORAGE, task_repo_type: "azureblob", task_path: `tasks/storage/${"a".repeat(64)}.zip`,
-      task_repo_client_id: "9e0c741d-5c6b-4cbf-9960-613e4ccb383b", task_repo_tenant_id: "72f988bf-86f1-41af-91ab-2d7cd011db47",
-      task_repo_auth_type: "SERVICE_PRINCIPAL",
-    };
-    const { folder, commit } = makeSource(false, blob);
-    const { result, output } = combine(folder, { task_storage: STORAGE });
-    assert.equal(result.status, 0, result.stdout + result.stderr);
-    const rows = read(path.join(output, "dataset.jsonl")).trim().split("\n").map((l) => JSON.parse(l));
-    const storage = rows.find((r) => r.instance_id === "storage");
-    assert.deepEqual(storage, { instance_id: "storage", image_tag: "img:1", task_style: "harbor-native", ...blob, benchmark: "azurebench" });
-    const lock = JSON.parse(read(path.join(output, "sources.lock.json")));
-    assert.deepEqual([lock.sources[1].commit, lock.sources[1].task_storage], [commit, STORAGE]);
-    assert.equal(lock.sources[0].task_storage, null);
-
-    const only = path.join(folder, "blob.jsonl");
-    write(only, JSON.stringify(storage) + "\n");
-    const checkArgs = (file: string) => ["azurebench", "benchmarks/azurebench/registry.json", path.relative(ROOT, file)];
-    let checked = helper("check-release.ts", checkArgs(only));
-    assert.equal(checked.status, 0, checked.stdout + checked.stderr);
-    write(only, JSON.stringify({ ...storage, task_repo_commit: commit, task_path: "tasks/storage" }) + "\n");
-    checked = helper("check-release.ts", checkArgs(only));
-    assert.equal(checked.status, 1);
-    assert.match(checked.stdout, /must not set task_repo_commit/);
-    assert.match(checked.stdout, /must name a \.zip/);
-
-    assert.match(combine(folder, { task_storage: `${STORAGE}/` }).result.stdout, /task_storage must be/);
-    for (const [row, message] of [
-      [{ task_repo: "https://other.blob.core.windows.net/azurebench" }, `needs task_repo ${STORAGE}`],
-      [{ task_repo_type: "github" }, "needs task_repo_type azureblob"],
-      [{ task_path: "tasks/storage" }, "task_path ending in .zip"],
-      [{ task_repo_commit: commit }, "must not set task_repo_commit"],
-      [{ task_repo_client_id: "" }, "needs task_repo_client_id"],
-    ] as [Record<string, string>, string][]) {
-      const { result: rejected, output: none } = combine(makeSource(false, { ...blob, ...row }).folder, { task_storage: STORAGE });
-      assert.equal(rejected.status, 1, JSON.stringify(row));
-      assert.ok(rejected.stdout.includes(message), rejected.stdout);
-      assert.ok(!existsSync(path.join(none, "dataset.jsonl")));
-    }
-  }, 20_000);
 
   test("every checked-out repository is declared for 1ES SDL", () => {
     const yaml = pipeline("azurebench-release.yml");

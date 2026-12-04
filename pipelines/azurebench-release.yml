@@ -21,7 +21,8 @@ parameters:
 #   azure-sdk     Azure/azure-sdk-pr Vally evals listed in sdk-agentic-evaluations/Evaluations/azurebench/tasks.json
 #                 (branch in the azure_sdk resource below; must match sources.json). ExportAzureSdk
 #                 exports them to Harbor task ZIPs, uploads new ZIPs to the task_storage container and
-#                 saves their dataset.jsonl (azureblob rows), which Validate places at the sources.json path.
+#                 saves their dataset.jsonl (azureblob rows) and source.json (exported commit) as the
+#                 azure-sdk-split artifact, which Validate reads without checking out azure-sdk-pr.
 # Stages: ExportAzureSdk -> Validate -> Publish. Each holds only the service connection it needs, so
 # azure-sdk-pr code never runs next to the Registry identity.
 # Registry metadata: benchmarks/azurebench/registry.json. Each run logs the commit used per source.
@@ -43,9 +44,12 @@ variables:
   # Validate writes the merged release here; Publish downloads it to the same path.
   - name: releaseDir
     value: $(Agent.TempDirectory)/azurebench
-  # ExportAzureSdk writes the azure-sdk dataset here; Validate downloads it to the same path.
+  # Validate downloads each external source's artifact into a folder of the same name here.
+  - name: artifactsDir
+    value: $(Agent.TempDirectory)/artifacts
+  # ExportAzureSdk writes the azure-sdk split here; its folder name is the sources.json artifact.
   - name: azureSdkSplitDir
-    value: $(Agent.TempDirectory)/azure-sdk-split
+    value: $(artifactsDir)/azure-sdk-split
 
 resources:
   repositories:
@@ -101,12 +105,20 @@ extends:
                   repoRoot: $(Agent.BuildDirectory)/sources/azure-sdk-pr
                   outputDirectory: $(azureSdkSplitDir)
                   storageServiceConnection: ${{ variables.storageServiceConnection }}
+              # Records the exported commit, so Validate needs no checkout of azure-sdk-pr.
+              - script: |
+                  set -euo pipefail
+                  cd "$(Agent.BuildDirectory)/sources/azure-sdk-pr"
+                  printf '{"repository":"%s","commit":"%s"}\n' "$(git remote get-url origin)" "$(git rev-parse HEAD)" \
+                    > "$(azureSdkSplitDir)/source.json"
+                  cat "$(azureSdkSplitDir)/source.json"
+                displayName: Record exported azure-sdk commit
               - task: 1ES.PublishPipelineArtifact@1
                 displayName: Save azure-sdk dataset
                 inputs:
                   artifactName: azure-sdk-split
                   targetPath: $(azureSdkSplitDir)
-                  # Internal handoff of dataset.jsonl only; the SBOM scan would walk the whole azure-sdk-pr checkout.
+                  # Internal handoff of dataset.jsonl and source.json; the SBOM scan would walk the whole azure-sdk-pr checkout.
                   sbomEnabled: false
 
       # Builds the release once, checks it, and saves it for Publish.
@@ -127,19 +139,7 @@ extends:
             steps:
               # Full history so check-release.ts can confirm each task pin is pushed.
               - checkout: self
-                path: s
                 fetchDepth: 0
-              # One checkout per external entry in benchmarks/azurebench/sources.json. A run
-              # resolves the resource once, so this is the commit ExportAzureSdk exported.
-              - checkout: azure_sdk
-                path: sources/azure-sdk-pr
-                fetchDepth: 1
-              - script: |
-                  set -euo pipefail
-                  output="$(Agent.BuildDirectory)/sources/azure-sdk-pr/sdk-agentic-evaluations/Evaluations/azurebench/output"
-                  mkdir -p "$output"
-                  cp "$(azureSdkSplitDir)/dataset.jsonl" "$output/dataset.jsonl"
-                displayName: Place exported azure-sdk dataset
               - task: NodeTool@0
                 inputs:
                   versionSpec: '24.x'
@@ -148,7 +148,7 @@ extends:
               - script: |
                   set -euo pipefail
                   npm --prefix scripts run azurebench:combine -- benchmarks/azurebench/sources.json \
-                    "$(Agent.BuildDirectory)/sources" "$(releaseDir)"
+                    "$(artifactsDir)" "$(releaseDir)"
                   cp ${{ variables.metadata }} "$(releaseDir)/registry.json"
                   cat "$(releaseDir)/sources.lock.json"
                 displayName: Merge latest sources into one dataset
@@ -170,7 +170,6 @@ extends:
                   METADATA: $(releaseDir)/registry.json
                   DATASET: $(releaseDir)/dataset.jsonl
                   SPLITS_DIR: $(releaseDir)/splits
-                  SOURCES_LOCK: $(releaseDir)/sources.lock.json
                   PRIVATE: "True"
                   BACKEND: ${{ variables.backend }}
                   SOURCE_REPOSITORY: $(Build.Repository.Uri)
@@ -186,7 +185,7 @@ extends:
                 inputs:
                   artifactName: azurebench-release
                   targetPath: $(releaseDir)
-                  # Keep the SBOM, but scan only the release, not the azure-sdk-pr checkout.
+                  # Keep the SBOM, but scan only the release, not the whole checkout.
                   sbomBuildComponentPath: $(releaseDir)
 
       # Publishes exactly the release Validate checked, after validating it again.

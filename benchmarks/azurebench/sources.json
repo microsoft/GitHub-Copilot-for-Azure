@@ -10,8 +10,7 @@
       "split": "azure-sdk",
       "repository": "https://github.com/Azure/azure-sdk-pr",
       "branch": "skaluvak-azurebench-setup",
-      "checkout": "azure-sdk-pr",
-      "dataset": "sdk-agentic-evaluations/Evaluations/azurebench/output/dataset.jsonl",
+      "artifact": "azure-sdk-split",
       "task_storage": "https://azsdkprharbortasks.blob.core.windows.net/azurebench"
     }
   ]

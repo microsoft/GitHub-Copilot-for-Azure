@@ -7,7 +7,7 @@
 # publish repeats the offline checks and the Registry validation, then publishes.
 # Environment: BENCHMARK, VERSION (auto = 1.0.$BUILD_BUILDID), METADATA, DATASET, PRIVATE (True/False),
 #   BACKEND, SOURCE_REPOSITORY, SOURCE_COMMIT. For a combined dataset from
-#   combine.ts, also SPLITS_DIR (one --split per <name>.txt) and SOURCES_LOCK.
+#   combine.ts, also SPLITS_DIR (one --split per <name>.txt).
 # Exit codes: 0 success, 1 a check or msbench-cli failed, 2 usage error.
 set -euo pipefail
 
@@ -34,7 +34,7 @@ fi
 echo "Release: $BENCHMARK@$VERSION"
 
 if [ "$mode" = "validate" ]; then
-  npm --prefix scripts run azurebench:check-release -- "$BENCHMARK" "$METADATA" "$DATASET" ${SOURCES_LOCK:+"$SOURCES_LOCK"}
+  npm --prefix scripts run azurebench:check-release -- "$BENCHMARK" "$METADATA" "$DATASET"
 else
   npm --prefix scripts run azurebench:check-release -- --offline "$BENCHMARK" "$METADATA" "$DATASET"
 fi
