@@ -57,10 +57,10 @@ resources:
       name: 1ESPipelineTemplates/1ESPipelineTemplates
       ref: refs/tags/release
     - ${{ if eq(parameters.combine, true) }}:
-        # PLACEHOLDER: GitHub service connection that can read Azure/azure-sdk-pr.
+        # Existing GitHub App service connection in azure-sdk/internal.
         - repository: azure_sdk
           type: github
-          endpoint: azure-sdk-pr-github
+          endpoint: Azure
           name: Azure/azure-sdk-pr
           ref: refs/heads/main
 

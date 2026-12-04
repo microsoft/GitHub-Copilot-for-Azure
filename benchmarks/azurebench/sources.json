@@ -8,9 +8,9 @@
     {
       "split": "azure-sdk",
       "repository": "https://github.com/Azure/azure-sdk-pr",
-      "commit": "PLACEHOLDER-full-40-character-commit-sha",
+      "commit": "05561d55053485379f303059ede71d63f565e556",
       "checkout": "azure-sdk-pr",
-      "dataset": "PLACEHOLDER/sdk-agentic-evaluations/Evaluations/storage-application-evolution/dataset.jsonl"
+      "dataset": "sdk-agentic-evaluations/Evaluations/azurebench/dataset.jsonl"
     }
   ]
 }

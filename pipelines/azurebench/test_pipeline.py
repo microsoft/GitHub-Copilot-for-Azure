@@ -292,9 +292,14 @@ class CombineTests(ScriptTestCase):
         result, _ = self.combine(folder, commit)
         self.assertIn("is in both azure-skills and azure-sdk", result.stdout)
 
-    def test_checked_in_sources_are_placeholders_and_combine_is_opt_in(self):
+    def test_checked_in_sources_are_pinned_and_combine_is_opt_in(self):
         config = json.loads((ROOT / "benchmarks/azurebench/sources.json").read_text(encoding="utf-8"))
         self.assertEqual([s["split"] for s in config["sources"]], ["azure-skills", "azure-sdk"])
+        sdk_source = config["sources"][1]
+        self.assertRegex(sdk_source["commit"], r"^[0-9a-f]{40}$")
+        self.assertEqual(sdk_source["dataset"], "sdk-agentic-evaluations/Evaluations/azurebench/dataset.jsonl")
+        release_pipeline = (ROOT / "pipelines/azurebench-release.yml").read_text(encoding="utf-8")
+        self.assertIn("endpoint: Azure", release_pipeline)
         params = {p["name"]: p for p in load("azurebench-release.yml")["parameters"]}
         self.assertFalse(params["combine"]["default"])
 

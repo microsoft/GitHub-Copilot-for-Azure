@@ -113,14 +113,17 @@ Queue `azurebench-release` with **Combine** checked. The pipeline:
 Run a single source with `--benchmark azurebench.azure-sdk`, or everything with
 `--benchmark azurebench@<version>`.
 
-Still placeholders before the first combined release:
+The `azure-sdk` source is pinned to the `skaluvak-azurebench-setup` branch
+commit that adds a one-row dummy Harbor dataset and task. It exists only to
+exercise the combined release; the image is not built and the row is not a
+production evaluation. The existing Vally evaluations
+(`experiment.yaml`, `*-eval.yaml`) still need a Harbor export before they can
+be included as real tasks.
 
-- In `sources.json`, the `azure-sdk` commit and dataset. `azure-sdk-pr`
-  currently holds Vally evals (`experiment.yaml`, `*-eval.yaml`), not a
-  Harbor `dataset.jsonl` with `image_tag` and `task_path`, so those must be
-  produced there first.
-- The GitHub service connection `azure-sdk-pr-github` in
-  `azurebench-release.yml`, which must be able to read `Azure/azure-sdk-pr`.
+The GitHub repository resource uses the existing `Azure` GitHub service
+connection in `azure-sdk/internal`. Its GitHub App installation must be able
+to read `Azure/azure-sdk-pr`.
+
 - `registry.json`: update `description`, `languages` and `lastUpdated` for the
   added tasks.
 - The CES App must be installed for every source repository's owner.
