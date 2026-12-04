@@ -96,7 +96,7 @@ Follow [support-request.md](references/support-request.md):
 1. Compose the request in your own words (no raw log lines or tool output) from the session record, or from the evidence gathered in the conversation if no record is kept.
 2. Run `scripts/scan-ticket.ps1` / `scripts/scan-ticket.sh` with the in-scope IDs. On findings, stop, show them, and require the user to edit; rescan.
 3. Show the **exact final text and severity** prominently; get explicit approval.
-4. **Default:** give the user the approved text to submit in the [Azure portal](https://learn.microsoft.com/azure/azure-portal/supportability/how-to-create-azure-support-request) or via the [Support REST API](https://learn.microsoft.com/rest/api/support/). **Optional:** if Azure MCP support-request tools are present, submit the approved text with them.
+4. Give the user the approved text to submit in the [Azure portal](https://learn.microsoft.com/azure/azure-portal/supportability/how-to-create-azure-support-request) or via the [Support REST API](https://learn.microsoft.com/rest/api/support/).
 
 If a record is kept, set the outcome in it: `resolved-verified`, `resolved-unverified`, `escalated`, or `inconclusive`.
 

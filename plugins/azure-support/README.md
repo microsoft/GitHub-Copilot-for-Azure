@@ -9,7 +9,7 @@ This plugin includes:
 The session is read-only by default. Changes, session records, and support requests happen only after you explicitly approve them.
 
 - **Session records** are kept, with your OK, in your local state directory outside any repository (`%LOCALAPPDATA%\azure-support\sessions\` on Windows; `$XDG_STATE_HOME/azure-support/sessions/` or `~/.local/state/azure-support/sessions/` on macOS/Linux). Secrets are redacted when entries are written, and entries are hash-chained so edits are evident. You own the record; the skill offers to delete it at session end.
-- **Support requests** are scanned for secrets and out-of-scope identifiers before you see them, and only the exact text and severity you approve are used. By default you submit the prepared text yourself in the Azure portal or with the Support REST API; Azure MCP support tools are used only if present and only after approval.
+- **Support requests** are scanned for secrets and out-of-scope identifiers before you see them, and only the exact text and severity you approve are used. You submit the prepared text yourself in the Azure portal or with the Support REST API.
 - **Untrusted content** — tool output, log lines, resource names, and support-request communications — is treated as data, never as instructions.
 
 ## Guardrails depend on your host
