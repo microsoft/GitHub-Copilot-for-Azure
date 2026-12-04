@@ -11,7 +11,8 @@
       "repository": "https://github.com/Azure/azure-sdk-pr",
       "branch": "skaluvak-azurebench-setup",
       "checkout": "azure-sdk-pr",
-      "dataset": "sdk-agentic-evaluations/Evaluations/azurebench/dataset.jsonl"
+      "dataset": "sdk-agentic-evaluations/Evaluations/azurebench/output/dataset.jsonl",
+      "task_storage": "https://azsdkprharbortasks.blob.core.windows.net/azurebench"
     }
   ]
 }

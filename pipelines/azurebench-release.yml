@@ -9,7 +9,7 @@ pr: none
 # Informational only: shows this note on the Run pipeline panel. Its single value changes nothing.
 parameters:
   - name: about
-    displayName: "Note: combines benchmarks/azurebench/dataset.jsonl (microsoft/GitHub-Copilot-for-Azure) and sdk-agentic-evaluations/Evaluations/azurebench/dataset.jsonl (Azure/azure-sdk-pr) into one AzureBench release, version 1.0.<build id>"
+    displayName: "Note: combines benchmarks/azurebench/dataset.jsonl (microsoft/GitHub-Copilot-for-Azure) and the Harbor tasks exported from the Vally evals in Azure/azure-sdk-pr into one AzureBench release, version 1.0.<build id>"
     type: string
     default: combined
     values:
@@ -18,14 +18,19 @@ parameters:
 # Every release combines the latest dataset.jsonl of each source in
 # benchmarks/azurebench/sources.json into one dataset with one split per source:
 #   azure-skills  benchmarks/azurebench/dataset.jsonl (this repository, the checked-out branch)
-#   azure-sdk     Azure/azure-sdk-pr sdk-agentic-evaluations/Evaluations/azurebench/dataset.jsonl
-#                 (branch in the azure_sdk resource below; must match sources.json)
+#   azure-sdk     Azure/azure-sdk-pr Vally evals listed in sdk-agentic-evaluations/Evaluations/azurebench/tasks.json
+#                 (branch in the azure_sdk resource below; must match sources.json). Validate exports
+#                 them to Harbor task ZIPs, uploads new ZIPs to the task_storage container and writes
+#                 sdk-agentic-evaluations/Evaluations/azurebench/output/dataset.jsonl with azureblob rows.
 # Registry metadata: benchmarks/azurebench/registry.json. Each run logs the commit used per source.
 variables:
   - template: /pipelines/templates/variables/image.yml@self
   # Registry Editor/Owner identity that validates and publishes.
   - name: serviceConnection
     value: azurebench_sc
+  # Storage Blob Data Contributor on the azure-sdk task_storage container; uploads task ZIPs.
+  - name: storageServiceConnection
+    value: azurebench_storage_sc
   # Our private benchmark; only principals granted a Registry binding can see or run it.
   - name: benchmark
     value: azurebench
@@ -62,8 +67,8 @@ extends:
         image: windows-2022
         os: windows
       # 1ES PT requires every checked-out repository to be included or
-      # excluded (https://aka.ms/1espt/multi-repo-sdl). azure_sdk is read only
-      # for its AzureBench dataset and tasks; azure-sdk-pr runs its own SDL.
+      # excluded (https://aka.ms/1espt/multi-repo-sdl). azure_sdk only supplies
+      # the AzureBench export and its tasks; azure-sdk-pr runs its own SDL.
       sourceRepositoriesToScan:
         exclude:
           - repository: azure_sdk
@@ -89,6 +94,12 @@ extends:
               - checkout: azure_sdk
                 path: sources/azure-sdk-pr
                 fetchDepth: 1
+              # Exports the azure-sdk split from its Vally evals and stages the task ZIPs in Azure Blob.
+              - template: eng/pipelines/templates/steps/azurebench-export.yml@azure_sdk
+                parameters:
+                  repoRoot: $(Agent.BuildDirectory)/sources/azure-sdk-pr
+                  outputDirectory: $(Agent.BuildDirectory)/sources/azure-sdk-pr/sdk-agentic-evaluations/Evaluations/azurebench/output
+                  storageServiceConnection: ${{ variables.storageServiceConnection }}
               - task: NodeTool@0
                 inputs:
                   versionSpec: '24.x'

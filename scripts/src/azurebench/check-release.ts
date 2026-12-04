@@ -4,7 +4,7 @@
  * Usage: npm --prefix scripts run azurebench:check-release -- [--offline] <benchmark> <registry.json> <dataset.jsonl> [sources.lock.json]
  * Paths are relative to the repository root, with full git history. With the lock written by combine.ts, a task
  * from a source is checked in that source's checkout; a task from this repository must also be
- * pushed. --offline skips the git checks (for a release whose sources were already checked).
+ * pushed. Azure Blob (azureblob) tasks are checked for shape only. --offline skips the git checks (for a release whose sources were already checked).
  * Exit codes: 0 all checks passed, 1 a check failed, 2 usage error.
  */
 import { spawnSync } from "node:child_process";
@@ -46,6 +46,15 @@ function main(argv: string[]): number {
     const task = `${commit}:${r.task_path ?? ""}/task.toml`;
     const source = sources.get(r.task_repo);
     if (r.benchmark !== name) errors.push(`${where}: benchmark is ${r.benchmark}, expected ${name}`);
+    // Azure Blob tasks are content-addressed ZIPs uploaded before the release; combine.ts checked their source.
+    if (r.task_repo_type === "azureblob") {
+      if (r.task_repo_commit !== undefined) errors.push(`${where}: azureblob tasks must not set task_repo_commit`);
+      if (!(r.task_path ?? "").endsWith(".zip")) errors.push(`${where}: azureblob task_path must name a .zip`);
+      if (!r.task_repo_client_id || !r.task_repo_tenant_id || !r.task_repo_auth_type) {
+        errors.push(`${where}: azureblob tasks need task_repo_client_id, task_repo_tenant_id and task_repo_auth_type`);
+      }
+      continue;
+    }
     if (!SHA.test(commit)) {
       errors.push(`${where}: task_repo_commit must be a full commit SHA`);
     } else if (offline) {

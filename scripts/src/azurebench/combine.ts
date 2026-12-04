@@ -4,7 +4,9 @@
  * Usage: npm --prefix scripts run azurebench:combine -- <sources.json> <checkouts-dir> <output-dir>
  * Paths are relative to the repository root. Check out each external source's branch (normally its latest
  * commit) at <checkouts-dir>/<checkout> first. Every task is pinned to the commit checked out for
- * its source: this repository's tasks to its HEAD, external tasks to their checkout's HEAD.
+ * its source: this repository's tasks to its HEAD, external tasks to their checkout's HEAD. A source with
+ * task_storage instead publishes Harbor task ZIPs in that Azure Blob container: its rows must already name the
+ * container, a .zip task_path and the reader identity, and are not pinned to a commit.
  * Writes dataset.jsonl, splits/<split>.txt (one per source) and sources.lock.json, which records
  * the commit used for each source, to <output-dir>.
  * Exit codes: 0 success, 1 a check failed, 2 usage error.
@@ -17,6 +19,8 @@ import { getRepoRoot } from "../shared/skill-helper.js";
 const SHA = /^[0-9a-f]{40}$/;
 const NAME = /^[a-z0-9][a-z0-9-]*$/;
 const REPO = /^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+const CONTAINER = /^https:\/\/[a-z0-9]{3,24}\.blob\.core\.windows\.net\/[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){2,62}$/;
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface Source {
   split?: string;
@@ -24,6 +28,7 @@ interface Source {
   branch?: string;
   checkout?: string;
   dataset?: string;
+  task_storage?: string;
 }
 
 export interface SourceLock {
@@ -34,6 +39,7 @@ export interface SourceLock {
   dataset: string;
   count: number;
   checkout: string;
+  task_storage: string | null;
 }
 
 type Row = Record<string, unknown>;
@@ -55,6 +61,20 @@ function head(root: string): string | undefined {
   }
 }
 
+/** Checks an MSBench Harbor task row stored as an exact ZIP in an Azure Blob container. */
+function blobRowProblem(row: Row, storage: string): string | undefined {
+  if (row.task_repo !== storage) return `needs task_repo ${storage}`;
+  if (row.task_repo_type !== "azureblob") return "needs task_repo_type azureblob";
+  if (typeof row.task_path !== "string" || !relative(row.task_path) || !row.task_path.endsWith(".zip")) {
+    return "needs a relative task_path ending in .zip";
+  }
+  if (row.task_repo_commit !== undefined) return "must not set task_repo_commit for an azureblob task";
+  if (typeof row.task_repo_client_id !== "string" || !GUID.test(row.task_repo_client_id)) return "needs task_repo_client_id";
+  if (typeof row.task_repo_tenant_id !== "string" || !GUID.test(row.task_repo_tenant_id)) return "needs task_repo_tenant_id";
+  if (typeof row.task_repo_auth_type !== "string" || !row.task_repo_auth_type) return "needs task_repo_auth_type";
+  return undefined;
+}
+
 function loadSource(source: Source, benchmark: string, checkouts: string, errors: string[]): { rows: Row[]; lock: SourceLock } | undefined {
   const before = errors.length;
   const split = source.split ?? "";
@@ -66,6 +86,10 @@ function loadSource(source: Source, benchmark: string, checkouts: string, errors
   if (!NAME.test(split)) errors.push(`${where}: split must be lowercase letters, digits and hyphens`);
   if (!REPO.test(repo)) errors.push(`${where}: repository must be https://github.com/<owner>/<repo>`);
   if (!relative(dataset)) errors.push(`${where}: dataset must be a relative path inside the source`);
+  const storage = source.task_storage;
+  if (storage !== undefined && !CONTAINER.test(storage)) {
+    errors.push(`${where}: task_storage must be https://<account>.blob.core.windows.net/<container>`);
+  }
   if (external) {
     if (!source.branch) errors.push(`${where}: branch is required`);
     if (!NAME.test(source.checkout ?? "")) errors.push(`${where}: checkout must be a simple folder name`);
@@ -95,6 +119,16 @@ function loadSource(source: Source, benchmark: string, checkouts: string, errors
       errors.push(`${at} needs instance_id and image_tag`);
       return;
     }
+    if (storage !== undefined) {
+      const problem = blobRowProblem(row, storage);
+      if (problem) {
+        errors.push(`${at}: ${id} ${problem}`);
+        return;
+      }
+      Object.assign(row, { benchmark });
+      rows.push(row);
+      return;
+    }
     if (typeof row.task_repo !== "string" || canonical(row.task_repo) !== canonical(repo)) {
       errors.push(`${at}: ${id} needs task_repo ${repo}`);
       return;
@@ -117,7 +151,7 @@ function loadSource(source: Source, benchmark: string, checkouts: string, errors
   if (rows.length === 0 && errors.length === before) errors.push(`${where}: ${dataset} has no tasks`);
   const lock: SourceLock = {
     split, repository: canonical(repo), branch: external ? source.branch! : null, commit, dataset, count: rows.length,
-    checkout: root.split(path.sep).join("/"),
+    checkout: root.split(path.sep).join("/"), task_storage: storage ?? null,
   };
   return { rows, lock };
 }

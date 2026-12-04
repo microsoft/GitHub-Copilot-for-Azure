@@ -31,7 +31,7 @@ install `msbench-cli`.
 
 | Script | What it does |
 | --- | --- |
-| [`combine.ts`](../../scripts/src/azurebench/combine.ts) | Merges this repository's dataset with the latest external sources into one dataset, one split per source, and pins every row to its source's commit |
+| [`combine.ts`](../../scripts/src/azurebench/combine.ts) | Merges this repository's dataset with the latest external sources into one dataset, one split per source, and pins every git-hosted row to its source's commit |
 | [`scripts/release.sh`](scripts/release.sh) | `validate` or `publish`: runs `check-release.ts`, then `msbench-cli registry add benchmark --validate-only`, and when publishing, the real add |
 | [`check-release.ts`](../../scripts/src/azurebench/check-release.ts) | Checks the metadata and dataset agree and every task pin is a pushed commit containing the task |
 | [`scripts/eval.sh`](scripts/eval.sh) | The eval pipeline's only step: picks the model, installs the CLIs, runs `build-agent.sh`, and, when submitting, reads Key Vault secrets (`capi=ours`) and runs `run-eval.sh` |
@@ -86,7 +86,7 @@ into one `azurebench` release, one named split per source:
 | Split | Repository | Dataset | Branch |
 | --- | --- | --- | --- |
 | `azure-skills` | this repository | `benchmarks/azurebench/dataset.jsonl` | the branch the pipeline runs on |
-| `azure-sdk` | `Azure/azure-sdk-pr` | `sdk-agentic-evaluations/Evaluations/azurebench/dataset.jsonl` | `branch` in `sources.json` (must match the `azure_sdk` resource `ref` in the YAML) |
+| `azure-sdk` | `Azure/azure-sdk-pr` | `sdk-agentic-evaluations/Evaluations/azurebench/output/dataset.jsonl`, generated during Validate from the Vally evals in `azurebench/tasks.json` | `branch` in `sources.json` (must match the `azure_sdk` resource `ref` in the YAML) |
 
 This pipeline stays the only publisher of `azurebench`, because a release
 holds exactly one dataset and can never be changed.
@@ -120,29 +120,47 @@ currently private: only principals with a Registry binding
 ### How the sources are merged
 
 1. The Validate stage checks out this repository and each external source at
-   the latest commit of its branch.
+   the latest commit of its branch. For `azure-sdk`, it then runs
+   `eng/pipelines/templates/steps/azurebench-export.yml` from that checkout:
+   it exports each Vally eval in `azurebench/tasks.json` to a Harbor task ZIP,
+   uploads new ZIPs as `tasks/<instance_id>/<sha256>.zip` (never overwriting)
+   to the `task_storage` container with the `azurebench_storage_sc` service
+   connection, and writes the source's `dataset.jsonl`. See
+   `sdk-agentic-evaluations/Evaluations/azurebench/README.md` in that repository.
 2. `combine.ts` writes the merged `dataset.jsonl`, one `splits/<split>.txt`
    per source and `sources.lock.json`, which the log prints and which records
    the commit used per source. Source datasets name their repository
    (`task_repo`, `task_repo_type`) but not a commit; `combine.ts` sets
    `benchmark` and pins `task_repo_commit` on every row to the checked-out
-   commit of its source. It fails on any of these:
+   commit of its source. A source with `task_storage` instead keeps its Azure
+   Blob rows unpinned: each must name that container as `task_repo`, use
+   `task_repo_type: azureblob`, a `.zip` `task_path` and the reader identity
+   (`task_repo_client_id`, `task_repo_tenant_id`, `task_repo_auth_type`).
+   It fails on any of these:
    - a missing checkout;
    - a missing or empty dataset;
    - a row without `instance_id`, `image_tag` or a relative `task_path`;
-   - a row whose `task_repo` is not its source's `repository`;
+   - a row whose `task_repo` is not its source's `repository` (or `task_storage`);
    - a duplicate `instance_id` across sources;
-   - a task pinned to a commit other than its source's.
+   - a task pinned to a commit other than its source's, or any pin on an Azure Blob task.
 3. `release.sh` runs on the merged dataset. `check-release.ts` checks that
-   this repository's commit is pushed and finds each task's `task.toml` at its
-   pinned commit, and `msbench-cli` publishes one `--split <split>=@<file>`
+   this repository's commit is pushed and finds each git task's `task.toml` at its
+   pinned commit (Azure Blob rows are checked for shape only), and `msbench-cli` publishes one `--split <split>=@<file>`
    per source. The `.txt` files only pass instance IDs to `msbench-cli`; the
    Registry stores just the split names and IDs.
 
 The `azure-sdk` source currently tracks the `skaluvak-azurebench-setup`
-branch, which holds a one-row dummy Harbor task used only to exercise the
-combined release, plus Harbor exports of the SDK Vally evaluations as they
-land. Switch `branch` and the resource `ref` to `main` once they merge.
+branch. Switch `branch` and the resource `ref` to `main` once it merges.
+
+Azure Blob prerequisites for `azure-sdk` (one-time, outside these pipelines):
+
+- The `azurebench` container in storage account `azsdkprharbortasks`.
+- Service connection `azurebench_storage_sc` (workload identity federation,
+  managed identity `id-azsdkpr-harbor-tasks-publisher`, Storage Blob Data
+  Contributor on the container), authorized for `azurebench-release`.
+- The reader identity in `tasks.json` (`id-azsdkpr-harbor-tasks-reader`,
+  Storage Blob Data Reader) with the federated credential MSBench workers use
+  to download the ZIPs.
 
 The GitHub repository resource uses the existing `Azure` GitHub service
 connection in `azure-sdk/internal`. Its GitHub App installation must be able
