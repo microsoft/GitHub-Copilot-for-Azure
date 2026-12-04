@@ -1,0 +1,248 @@
+# Validate, then publish, the combined AzureBench release to the MSBench Registry.
+# No real run options (the "about" parameter is only a note): every run combines the sources below and uses version 1.0.<build id>.
+# Runs from every branch publish after successful validation and the checks configured
+# on the azurebench-release environment.
+# How to set up and run: pipelines/azurebench/README.md
+trigger: none
+pr: none
+
+# Informational only: shows this note on the Run pipeline panel. Its single value changes nothing.
+parameters:
+  - name: about
+    displayName: "Note: combines benchmarks/azurebench/dataset.jsonl (microsoft/GitHub-Copilot-for-Azure) and the Harbor tasks exported from the Vally evals in Azure/azure-sdk-pr into one AzureBench release, version 1.0.<build id>"
+    type: string
+    default: combined
+    values:
+      - combined
+
+# Every release combines the latest dataset.jsonl of each source in
+# benchmarks/azurebench/sources.json into one dataset with one split per source:
+#   azure-skills  benchmarks/azurebench/dataset.jsonl (this repository, the checked-out branch)
+#   azure-sdk     Azure/azure-sdk-pr Vally evals listed in sdk-agentic-evaluations/Evaluations/azurebench/tasks.json
+#                 (branch in the azure_sdk resource below; must match sources.json). ExportAzureSdk
+#                 exports them to Harbor task ZIPs, uploads new ZIPs to the task_storage container and
+#                 saves their dataset.jsonl (azureblob rows) and source.json (exported commit) as the
+#                 azure-sdk-split artifact, which Validate reads without checking out azure-sdk-pr.
+# Stages: ExportAzureSdk -> Validate -> Publish. Each holds only the service connection it needs, so
+# azure-sdk-pr code never runs next to the Registry identity.
+# Registry metadata: benchmarks/azurebench/registry.json. Each run logs the commit used per source.
+variables:
+  - template: /pipelines/templates/variables/image.yml@self
+  # Registry Editor/Owner identity that validates and publishes.
+  - name: serviceConnection
+    value: azurebench_sc
+  # Storage Blob Data Contributor on the azure-sdk task_storage container; uploads task ZIPs.
+  - name: storageServiceConnection
+    value: azurebench_storage_sc
+  # Our private benchmark; only principals granted a Registry binding can see or run it.
+  - name: benchmark
+    value: azurebench
+  - name: backend
+    value: ces-dev1
+  - name: metadata
+    value: benchmarks/azurebench/registry.json
+  # Validate writes the merged release here; Publish downloads it to the same path.
+  - name: releaseDir
+    value: $(Agent.TempDirectory)/azurebench
+  # Validate downloads each external source's artifact into a folder of the same name here.
+  - name: artifactsDir
+    value: $(Agent.TempDirectory)/artifacts
+  # ExportAzureSdk writes the azure-sdk split here; its folder name is the sources.json artifact.
+  - name: azureSdkSplitDir
+    value: $(artifactsDir)/azure-sdk-split
+
+resources:
+  repositories:
+    - repository: 1ESPipelineTemplates
+      type: git
+      name: 1ESPipelineTemplates/1ESPipelineTemplates
+      ref: refs/tags/release
+    # Existing GitHub App service connection in azure-sdk/internal.
+    - repository: azure_sdk
+      type: github
+      endpoint: Azure
+      name: Azure/azure-sdk-pr
+      ref: refs/heads/skaluvak-azurebench-setup
+
+# The azure-sdk org fails pipelines that do not extend the 1ES Official template.
+extends:
+  template: v1/1ES.Official.PipelineTemplate.yml@1ESPipelineTemplates
+  parameters:
+    settings:
+      networkIsolationPolicy: Permissive
+    sdl:
+      sourceAnalysisPool:
+        name: azsdk-pool
+        image: windows-2022
+        os: windows
+      # 1ES PT requires every checked-out repository to be included or
+      # excluded (https://aka.ms/1espt/multi-repo-sdl). azure_sdk only supplies
+      # the AzureBench export and its tasks; azure-sdk-pr runs its own SDL.
+      sourceRepositoriesToScan:
+        exclude:
+          - repository: azure_sdk
+      psscriptanalyzer:
+        compiled: true
+        break: true
+      policy: M365
+    stages:
+      # Exports the azure-sdk split from its Vally evals and stages the task ZIPs in Azure Blob.
+      # Runs azure-sdk-pr code, so it holds only the storage connection, never the Registry one.
+      - stage: ExportAzureSdk
+        displayName: Export azure-sdk tasks
+        jobs:
+          - job: ExportAzureSdk
+            pool:
+              name: $(LINUXPOOL)
+              image: $(LINUXVMIMAGE)
+              os: linux
+            steps:
+              - checkout: azure_sdk
+                path: sources/azure-sdk-pr
+                fetchDepth: 1
+              - template: eng/pipelines/templates/steps/azurebench-export.yml@azure_sdk
+                parameters:
+                  repoRoot: $(Agent.BuildDirectory)/sources/azure-sdk-pr
+                  outputDirectory: $(azureSdkSplitDir)
+                  storageServiceConnection: ${{ variables.storageServiceConnection }}
+              # Records the exported commit, so Validate needs no checkout of azure-sdk-pr.
+              - script: |
+                  set -euo pipefail
+                  cd "$(Agent.BuildDirectory)/sources/azure-sdk-pr"
+                  printf '{"repository":"%s","commit":"%s"}\n' "$(git remote get-url origin)" "$(git rev-parse HEAD)" \
+                    > "$(azureSdkSplitDir)/source.json"
+                  cat "$(azureSdkSplitDir)/source.json"
+                displayName: Record exported azure-sdk commit
+              - task: 1ES.PublishPipelineArtifact@1
+                displayName: Save azure-sdk dataset
+                inputs:
+                  artifactName: azure-sdk-split
+                  targetPath: $(azureSdkSplitDir)
+                  # Internal handoff of dataset.jsonl and source.json; the SBOM scan would walk the whole azure-sdk-pr checkout.
+                  sbomEnabled: false
+
+      # Builds the release once, checks it, and saves it for Publish.
+      - stage: Validate
+        dependsOn: ExportAzureSdk
+        condition: succeeded()
+        jobs:
+          - job: Validate
+            pool:
+              name: $(LINUXPOOL)
+              image: $(LINUXVMIMAGE)
+              os: linux
+            templateContext:
+              inputs:
+                - input: pipelineArtifact
+                  artifactName: azure-sdk-split
+                  targetPath: $(azureSdkSplitDir)
+            steps:
+              # Full history so check-release.ts can confirm each task pin is pushed.
+              - checkout: self
+                fetchDepth: 0
+              - task: NodeTool@0
+                inputs:
+                  versionSpec: '24.x'
+              - script: npm ci --prefix scripts
+                displayName: Install TypeScript tooling
+              - script: |
+                  set -euo pipefail
+                  npm --prefix scripts run azurebench:combine -- benchmarks/azurebench/sources.json \
+                    "$(artifactsDir)" "$(releaseDir)"
+                  cp ${{ variables.metadata }} "$(releaseDir)/registry.json"
+                  cat "$(releaseDir)/sources.lock.json"
+                displayName: Merge latest sources into one dataset
+              # msbench-cli is a Python package; the release helpers use the scripts TypeScript tooling.
+              - task: UsePythonVersion@0
+                inputs:
+                  versionSpec: '3.12'
+              - task: PipAuthenticate@1
+                displayName: Authenticate pip with MicrosoftSweBench feed
+                inputs:
+                  artifactFeeds: internal/MicrosoftSweBench
+              - script: python -m pip install --no-input msbench-cli==0.3.70
+                displayName: Install MSBench CLI
+              - task: AzureCLI@2
+                displayName: Check and validate release (writes nothing)
+                env:
+                  BENCHMARK: ${{ variables.benchmark }}
+                  VERSION: auto
+                  METADATA: $(releaseDir)/registry.json
+                  DATASET: $(releaseDir)/dataset.jsonl
+                  SPLITS_DIR: $(releaseDir)/splits
+                  PRIVATE: "True"
+                  BACKEND: ${{ variables.backend }}
+                  SOURCE_REPOSITORY: $(Build.Repository.Uri)
+                  SOURCE_COMMIT: $(Build.SourceVersion)
+                inputs:
+                  azureSubscription: ${{ variables.serviceConnection }}
+                  scriptType: bash
+                  scriptLocation: scriptPath
+                  scriptPath: pipelines/azurebench/scripts/release.sh
+                  arguments: validate
+              - task: 1ES.PublishPipelineArtifact@1
+                displayName: Save validated release
+                inputs:
+                  artifactName: azurebench-release
+                  targetPath: $(releaseDir)
+                  # Keep the SBOM, but scan only the release, not the whole checkout.
+                  sbomBuildComponentPath: $(releaseDir)
+
+      # Publishes exactly the release Validate checked, after validating it again.
+      - stage: Publish
+        dependsOn: Validate
+        condition: succeeded()
+        jobs:
+          - deployment: Publish
+            displayName: Publish ${{ variables.benchmark }}
+            # Add an approval check to this environment in Azure DevOps.
+            environment: azurebench-release
+            templateContext:
+              inputs:
+                - input: pipelineArtifact
+                  artifactName: azurebench-release
+                  targetPath: $(releaseDir)
+            pool:
+              name: $(LINUXPOOL)
+              image: $(LINUXVMIMAGE)
+              os: linux
+            strategy:
+              runOnce:
+                deploy:
+                  steps:
+                    # Only for the release scripts; the release itself comes from Validate.
+                    - checkout: self
+                      path: s
+                      fetchDepth: 1
+                    - task: NodeTool@0
+                      inputs:
+                        versionSpec: '24.x'
+                    - script: npm ci --prefix scripts
+                      displayName: Install TypeScript tooling
+                    - task: UsePythonVersion@0
+                      inputs:
+                        versionSpec: '3.12'
+                    - task: PipAuthenticate@1
+                      displayName: Authenticate pip with MicrosoftSweBench feed
+                      inputs:
+                        artifactFeeds: internal/MicrosoftSweBench
+                    - script: python -m pip install --no-input msbench-cli==0.3.70
+                      displayName: Install MSBench CLI
+                    - task: AzureCLI@2
+                      displayName: Validate and publish release
+                      env:
+                        BENCHMARK: ${{ variables.benchmark }}
+                        VERSION: auto
+                        METADATA: $(releaseDir)/registry.json
+                        DATASET: $(releaseDir)/dataset.jsonl
+                        SPLITS_DIR: $(releaseDir)/splits
+                        PRIVATE: "True"
+                        BACKEND: ${{ variables.backend }}
+                        SOURCE_REPOSITORY: $(Build.Repository.Uri)
+                        SOURCE_COMMIT: $(Build.SourceVersion)
+                      inputs:
+                        azureSubscription: ${{ variables.serviceConnection }}
+                        scriptType: bash
+                        scriptLocation: scriptPath
+                        scriptPath: pipelines/azurebench/scripts/release.sh
+                        arguments: publish

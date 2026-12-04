@@ -1,0 +1,124 @@
+# Manually run a published MSBench Registry benchmark with the GitHub Copilot CLI agent.
+# How to set up and run: pipelines/azurebench/README.md
+trigger: none
+pr: none
+
+parameters:
+  - name: benchmark
+    displayName: Published benchmark release (<name>@<version>, optionally .<instance_id>)
+    type: string
+    default: azurebench@1.0.0
+  - name: model
+    displayName: MSBench model label
+    type: string
+    default: claude-opus-4.5-autodev-test
+  - name: copilotModel
+    displayName: Copilot CLI model the agent uses (auto = picked from the CAPI credentials)
+    type: string
+    default: auto
+  - name: capi
+    displayName: CAPI credentials (msbench = MSBench autodev-test, ours = our Key Vault integration)
+    type: string
+    default: msbench
+    values:
+      - msbench
+      - ours
+  - name: useRunIdentity
+    displayName: Give the run an Azure identity (BYOI)
+    type: boolean
+    default: true
+  - name: authorizeCapi
+    displayName: Allow agent and benchmark code to read our CAPI credentials (needed for capi=ours)
+    type: boolean
+    default: false
+  - name: submit
+    displayName: Submit the run and wait for results (unchecked = only build the agent package)
+    type: boolean
+    default: false
+
+variables:
+  - template: /pipelines/templates/variables/image.yml@self
+  # Submits the run and reads our CAPI secrets from the Key Vault.
+  - name: serviceConnection
+    value: azurebench_sc
+
+resources:
+  repositories:
+    - repository: 1ESPipelineTemplates
+      type: git
+      name: 1ESPipelineTemplates/1ESPipelineTemplates
+      ref: refs/tags/release
+
+# The azure-sdk org fails pipelines that do not extend the 1ES Official template.
+extends:
+  template: v1/1ES.Official.PipelineTemplate.yml@1ESPipelineTemplates
+  parameters:
+    settings:
+      networkIsolationPolicy: Permissive
+    sdl:
+      sourceAnalysisPool:
+        name: azsdk-pool
+        image: windows-2022
+        os: windows
+      psscriptanalyzer:
+        compiled: true
+        break: true
+      policy: M365
+    stages:
+      - stage: Eval
+        displayName: Run ${{ parameters.benchmark }}
+        pool:
+          name: $(LINUXPOOL)
+          image: $(LINUXVMIMAGE)
+          os: linux
+        jobs:
+          - job: AzureBenchEval
+            displayName: Run ${{ parameters.benchmark }}
+            timeoutInMinutes: 360
+            steps:
+              - task: NodeTool@0
+                inputs:
+                  versionSpec: '24.x'
+
+              - script: npm ci --prefix scripts
+                displayName: Install TypeScript tooling
+
+              - task: UsePythonVersion@0
+                inputs:
+                  versionSpec: '3.12'
+
+              - task: PipAuthenticate@1
+                displayName: Authenticate pip with MicrosoftSweBench feed
+                inputs:
+                  artifactFeeds: internal/MicrosoftSweBench
+
+              - task: AzureCLI@2
+                name: RunEval
+                displayName: Build agent package and run benchmark
+                env:
+                  BENCHMARK: ${{ parameters.benchmark }}
+                  MODEL: ${{ parameters.model }}
+                  BACKEND: ces-dev1
+                  CAPI: ${{ parameters.capi }}
+                  COPILOT_MODEL: ${{ parameters.copilotModel }}
+                  USE_RUN_IDENTITY: ${{ parameters.useRunIdentity }}
+                  SUBMIT: ${{ parameters.submit }}
+                  AUTHORIZE_CAPI: ${{ parameters.authorizeCapi }}
+                  OUTPUT_DIR: $(Build.ArtifactStagingDirectory)
+                  KEY_VAULT: azurebench-kv
+                inputs:
+                  azureSubscription: ${{ variables.serviceConnection }}
+                  scriptType: bash
+                  scriptLocation: scriptPath
+                  scriptPath: pipelines/azurebench/scripts/eval.sh
+
+              - script: echo "MSBench run ID - $(RunEval.RUN_ID)"
+                displayName: Display run ID
+                condition: and(succeededOrFailed(), eq('${{ parameters.submit }}', true))
+
+              - task: 1ES.PublishPipelineArtifact@1
+                displayName: Publish agent package and results
+                condition: succeededOrFailed()
+                inputs:
+                  artifactName: azurebench-eval
+                  targetPath: $(Build.ArtifactStagingDirectory)

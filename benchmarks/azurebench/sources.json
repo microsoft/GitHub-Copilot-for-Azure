@@ -1,0 +1,17 @@
+{
+  "benchmark": "azurebench",
+  "sources": [
+    {
+      "split": "azure-skills",
+      "repository": "https://github.com/microsoft/GitHub-Copilot-for-Azure",
+      "dataset": "benchmarks/azurebench/dataset.jsonl"
+    },
+    {
+      "split": "azure-sdk",
+      "repository": "https://github.com/Azure/azure-sdk-pr",
+      "branch": "skaluvak-azurebench-setup",
+      "artifact": "azure-sdk-split",
+      "task_storage": "https://azsdkprharbortasks.blob.core.windows.net/azurebench"
+    }
+  ]
+}
