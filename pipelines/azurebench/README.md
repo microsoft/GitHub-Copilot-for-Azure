@@ -124,7 +124,7 @@ currently private: only principals with a Registry binding
    `eng/pipelines/templates/steps/azurebench-export.yml` from that checkout:
    it exports each Vally eval in `azurebench/tasks.json` to a Harbor task ZIP,
    uploads new ZIPs as `tasks/<instance_id>/<sha256>.zip` (never overwriting)
-   to the `task_storage` container with the `azurebench_storage_sc` service
+   to the `task_storage` container with the `azurebench_sc` service
    connection, and writes the source's `dataset.jsonl`. See
    `sdk-agentic-evaluations/Evaluations/azurebench/README.md` in that repository.
 2. `combine.ts` writes the merged `dataset.jsonl`, one `splits/<split>.txt`
@@ -155,9 +155,8 @@ branch. Switch `branch` and the resource `ref` to `main` once it merges.
 Azure Blob prerequisites for `azure-sdk` (one-time, outside these pipelines):
 
 - The `azurebench` container in storage account `azsdkprharbortasks`.
-- Service connection `azurebench_storage_sc` (workload identity federation,
-  managed identity `id-azsdkpr-harbor-tasks-publisher`, Storage Blob Data
-  Contributor on the container), authorized for `azurebench-release`.
+- Storage Blob Data Contributor on that container for the `azurebench_sc`
+  identity (`azurebench-ado-sc-wif`), which uploads the ZIPs.
 - The reader identity in `tasks.json` (`id-azsdkpr-harbor-tasks-reader`,
   Storage Blob Data Reader) with the federated credential MSBench workers use
   to download the ZIPs.

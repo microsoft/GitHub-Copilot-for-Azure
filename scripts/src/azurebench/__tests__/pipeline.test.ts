@@ -429,8 +429,7 @@ describe("combine", () => {
     const exported = yaml.match(/- template: eng\/pipelines\/templates\/steps\/azurebench-export\.yml@azure_sdk\n\s+parameters:\n((?:\s+\w+: .*\n)+)/)?.[1] ?? "";
     assert.match(exported, new RegExp(`repoRoot: \\$\\(Agent\\.BuildDirectory\\)/sources/${sdk.checkout}\\n`));
     assert.ok(exported.includes(`outputDirectory: $(Agent.BuildDirectory)/sources/${sdk.checkout}/${path.posix.dirname(sdk.dataset)}\n`), exported);
-    assert.match(exported, /storageServiceConnection: \$\{\{ variables\.storageServiceConnection \}\}\n/);
-    assert.match(yaml, /- name: storageServiceConnection\n\s+value: azurebench_storage_sc\n/);
+    assert.match(exported, /storageServiceConnection: \$\{\{ variables\.serviceConnection \}\}\n/);
     assert.ok(yaml.indexOf("azurebench-export.yml@azure_sdk") < yaml.indexOf("azurebench:combine"));
     const row = JSON.parse(read(path.join(ROOT, "benchmarks/azurebench/dataset.jsonl")).split("\n")[0]);
     assert.equal(row.task_repo_commit, undefined);
