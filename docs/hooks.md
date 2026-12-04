@@ -117,6 +117,11 @@ Cursor uses the `cursor-hooks.json` hooks manifest. At runtime, Cursor replaces 
 
 The `sessionStart` hook reports each new Composer conversation. Plugin metadata is read from `.cursor-plugin/plugin.json`.
 
+The `postToolUse` hook is filtered to `Read` calls for skill and reference
+file telemetry. Azure MCP tool telemetry uses the separate `afterMCPExecution`
+hook. Reference paths passed to other tool types do not trigger `postToolUse`
+telemetry.
+
 ## Harness parameter and host detection
 
 The shared manifests pass an optional harness to the
