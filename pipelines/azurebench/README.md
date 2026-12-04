@@ -16,7 +16,7 @@ CES submit rights. Publish a version once, then run it many times.
 Both extend the 1ES Official pipeline template, because the `azure-sdk`
 organization fails pipelines that don't (1ES Drift Management check).
 
-The defaults release and run `azurebench@1.0.0`, which contains one task, the
+The eval pipeline defaults to `azurebench@1.0.0`, which contains one task, the
 Azure Functions deployment test in
 [`benchmarks/azurebench`](../../benchmarks/azurebench/README.md).
 
@@ -29,7 +29,7 @@ read, tested and run on its own:
 | --- | --- |
 | [`scripts/release.sh`](scripts/release.sh) | `validate` or `publish`: runs `check-release.py`, then `msbench-cli registry add benchmark` |
 | [`scripts/check-release.py`](scripts/check-release.py) | Checks the metadata and dataset agree and every task pin is a pushed commit containing the task |
-| [`scripts/combine.py`](scripts/combine.py) | Merges this repository's dataset with pinned external sources into one dataset, one split per source |
+| [`scripts/combine.py`](scripts/combine.py) | Merges this repository's dataset with the latest external sources into one dataset, one split per source |
 | [`scripts/eval.sh`](scripts/eval.sh) | The eval pipeline's only step: picks the model, installs the CLIs, runs `build-agent.sh`, and, when submitting, reads Key Vault secrets (`capi=ours`) and runs `run-eval.sh` |
 | [`scripts/build-agent.sh`](scripts/build-agent.sh) | Builds the agent package: the official Copilot CLI agent files plus [`agent/`](agent) |
 | [`scripts/run-eval.sh`](scripts/run-eval.sh) | Picks the CAPI credentials and run identity, runs `msbench-cli run`, then `check-results.py` |
@@ -69,56 +69,61 @@ secrets.
 
 ## Release
 
-1. Change the task and dataset in two commits (see
-   [`benchmarks/azurebench`](../../benchmarks/azurebench/README.md)) and push.
-2. Queue `azurebench-release` with a new `version` (required; MSBench does not
-   pick or increment it, and a published version can never be reused) and
-   **Publish** unchecked. It checks the dataset and pins, then runs
-   `--validate-only` (writes nothing).
+Every release combines the latest `dataset.jsonl` from each source in
+[`benchmarks/azurebench/sources.json`](../../benchmarks/azurebench/sources.json)
+into one `azurebench` release, one named split per source:
+
+| Split | Repository | Dataset | Branch |
+| --- | --- | --- | --- |
+| `azure-skills` | this repository | `benchmarks/azurebench/dataset.jsonl` | the branch the pipeline runs on |
+| `azure-sdk` | `Azure/azure-sdk-pr` | `sdk-agentic-evaluations/Evaluations/azurebench/dataset.jsonl` | `branch` in `sources.json` (must match the `azure_sdk` resource `ref` in the YAML) |
+
+This pipeline stays the only publisher of `azurebench`, because a release
+holds exactly one dataset and can never be changed.
+
+1. Change the tasks and datasets and push (see
+   [`benchmarks/azurebench`](../../benchmarks/azurebench/README.md)).
+2. Queue `azurebench-release` with **Publish** unchecked. It merges the
+   sources, checks the dataset and pins, then runs `--validate-only`
+   (writes nothing).
 3. Queue again with **Publish** checked and approve the environment.
 
-The benchmark name (`azurebench`) and MSBench backend (`ces-dev1`, the MSBench
-service environment our CES access and Registry entries live in) are fixed
-variables. The benchmark is currently private: only principals with a
-Registry binding (`msbench-cli registry permissions`) can see or run it. See
-[Making the benchmark public](#making-the-benchmark-public-planned).
-
-### Combined release with other repositories
-
-Tasks from other repositories, starting with `Azure/azure-sdk-pr`
-(`sdk-agentic-evaluations/Evaluations/storage-application-evolution`), are
-published in the **same** `azurebench` release. Each source becomes a named
-split. This pipeline stays the only publisher of `azurebench`, because a
-release holds exactly one dataset and can never be changed.
-
-Queue `azurebench-release` with **Combine** checked. The pipeline:
-
-1. Checks out each external source from
-   [`benchmarks/azurebench/sources.json`](../../benchmarks/azurebench/sources.json)
-   and detaches it at the pinned full commit SHA
-   ([`combine-sources.yml`](combine-sources.yml)).
-2. Runs `combine.py`, which writes the merged `dataset.jsonl`, one
-   `splits/<split>.txt` per source and `sources.lock.json`. It sets
-   `benchmark` on every row and pins tasks in an external source to that
-   source's commit. It fails on any of these:
-   - an unpinned or mismatched checkout;
-   - a missing or empty dataset;
-   - a row without `instance_id` or `image_tag`;
-   - a duplicate `instance_id` across sources;
-   - a task pinned to a commit other than its source's.
-3. Runs `release.sh` on the merged dataset. `check-release.py` looks for each
-   external task's `task.toml` in its checkout, and `msbench-cli` publishes
-   one `--split <split>=@<file>` per source.
+**Version** defaults to `auto`, which publishes `1.0.<build id>`. Registry
+versions are immutable and never reused; build IDs never repeat and keep
+increasing, so the newest release is also the highest version, which a bare
+`azurebench` selector resolves to. Type an explicit version only to override.
 
 Run a single source with `--benchmark azurebench.azure-sdk`, or everything with
 `--benchmark azurebench@<version>`.
 
-The `azure-sdk` source is pinned to the `skaluvak-azurebench-setup` branch
-commit that adds a one-row dummy Harbor dataset and task. It exists only to
-exercise the combined release; the image is not built and the row is not a
-production evaluation. The existing Vally evaluations
-(`experiment.yaml`, `*-eval.yaml`) still need a Harbor export before they can
-be included as real tasks.
+The benchmark name (`azurebench`), metadata (`benchmarks/azurebench/registry.json`)
+and MSBench backend (`ces-dev1`, the MSBench service environment our CES
+access and Registry entries live in) are fixed variables. The benchmark is
+currently private: only principals with a Registry binding
+(`msbench-cli registry permissions`) can see or run it. See
+[Making the benchmark public](#making-the-benchmark-public-planned).
+
+### How the sources are merged
+
+1. [`combine-sources.yml`](combine-sources.yml) checks out each external
+   source at the latest commit of its branch.
+2. `combine.py` writes the merged `dataset.jsonl`, one `splits/<split>.txt`
+   per source and `sources.lock.json`, which the log prints and which records
+   the commit used per source. It sets `benchmark` on every row and pins tasks
+   in an external source to the checked-out commit. It fails on any of these:
+   - a missing checkout;
+   - a missing or empty dataset;
+   - a row without `instance_id` or `image_tag`;
+   - a duplicate `instance_id` across sources;
+   - a task pinned to a commit other than its source's.
+3. `release.sh` runs on the merged dataset. `check-release.py` looks for each
+   external task's `task.toml` in its checkout, and `msbench-cli` publishes
+   one `--split <split>=@<file>` per source.
+
+The `azure-sdk` source currently tracks the `skaluvak-azurebench-setup`
+branch, which holds a one-row dummy Harbor task used only to exercise the
+combined release, plus Harbor exports of the SDK Vally evaluations as they
+land. Switch `branch` and the resource `ref` to `main` once they merge.
 
 The GitHub repository resource uses the existing `Azure` GitHub service
 connection in `azure-sdk/internal`. Its GitHub App installation must be able

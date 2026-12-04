@@ -5,25 +5,20 @@ pr: none
 
 parameters:
   - name: version
-    displayName: Version to publish (new, never reused; for example 1.0.1)
+    displayName: Version (auto = 1.0.<build id>; a published version can never be reused)
     type: string
-  - name: metadata
-    displayName: registry.json (path in this repo)
-    type: string
-    default: benchmarks/azurebench/registry.json
-  - name: dataset
-    displayName: Dataset JSONL (path in this repo)
-    type: string
-    default: benchmarks/azurebench/dataset.jsonl
+    default: auto
   - name: publish
     displayName: Publish (unchecked = validate only, nothing is written)
     type: boolean
     default: false
-  - name: combine
-    displayName: Combine with external sources in benchmarks/azurebench/sources.json (ignores dataset)
-    type: boolean
-    default: false
 
+# Every release combines the latest dataset.jsonl of each source in
+# benchmarks/azurebench/sources.json into one dataset with one split per source:
+#   azure-skills  benchmarks/azurebench/dataset.jsonl (this repository, the checked-out branch)
+#   azure-sdk     Azure/azure-sdk-pr sdk-agentic-evaluations/Evaluations/azurebench/dataset.jsonl
+#                 (branch in the azure_sdk resource below; must match sources.json)
+# Registry metadata: benchmarks/azurebench/registry.json. Each run logs the commit used per source.
 variables:
   - template: /pipelines/templates/variables/image.yml@self
   # Registry Editor/Owner identity that validates and publishes.
@@ -34,21 +29,11 @@ variables:
     value: azurebench
   - name: backend
     value: ces-dev1
-  # Inputs for release.sh; combine-sources.yml writes the merged release here.
-  - ${{ if eq(parameters.combine, true) }}:
-      - name: releaseDataset
-        value: $(Agent.TempDirectory)/azurebench/dataset.jsonl
-      - name: releaseSplits
-        value: $(Agent.TempDirectory)/azurebench/splits
-      - name: releaseLock
-        value: $(Agent.TempDirectory)/azurebench/sources.lock.json
-  - ${{ else }}:
-      - name: releaseDataset
-        value: ${{ parameters.dataset }}
-      - name: releaseSplits
-        value: ''
-      - name: releaseLock
-        value: ''
+  - name: metadata
+    value: benchmarks/azurebench/registry.json
+  # combine-sources.yml writes the merged release here.
+  - name: releaseDir
+    value: $(Agent.TempDirectory)/azurebench
 
 resources:
   repositories:
@@ -56,13 +41,12 @@ resources:
       type: git
       name: 1ESPipelineTemplates/1ESPipelineTemplates
       ref: refs/tags/release
-    - ${{ if eq(parameters.combine, true) }}:
-        # Existing GitHub App service connection in azure-sdk/internal.
-        - repository: azure_sdk
-          type: github
-          endpoint: Azure
-          name: Azure/azure-sdk-pr
-          ref: refs/heads/main
+    # Existing GitHub App service connection in azure-sdk/internal.
+    - repository: azure_sdk
+      type: github
+      endpoint: Azure
+      name: Azure/azure-sdk-pr
+      ref: refs/heads/skaluvak-azurebench-setup
 
 # The azure-sdk org fails pipelines that do not extend the 1ES Official template.
 extends:
@@ -95,8 +79,7 @@ extends:
               - task: UsePythonVersion@0
                 inputs:
                   versionSpec: '3.12'
-              - ${{ if eq(parameters.combine, true) }}:
-                  - template: /pipelines/azurebench/combine-sources.yml@self
+              - template: /pipelines/azurebench/combine-sources.yml@self
               - task: PipAuthenticate@1
                 displayName: Authenticate pip with MicrosoftSweBench feed
                 inputs:
@@ -108,10 +91,10 @@ extends:
                 env:
                   BENCHMARK: ${{ variables.benchmark }}
                   VERSION: ${{ parameters.version }}
-                  METADATA: ${{ parameters.metadata }}
-                  DATASET: $(releaseDataset)
-                  SPLITS_DIR: $(releaseSplits)
-                  SOURCES_LOCK: $(releaseLock)
+                  METADATA: ${{ variables.metadata }}
+                  DATASET: $(releaseDir)/dataset.jsonl
+                  SPLITS_DIR: $(releaseDir)/splits
+                  SOURCES_LOCK: $(releaseDir)/sources.lock.json
                   PRIVATE: "True"
                   BACKEND: ${{ variables.backend }}
                   SOURCE_REPOSITORY: $(Build.Repository.Uri)
@@ -128,7 +111,7 @@ extends:
             dependsOn: Validate
             jobs:
               - deployment: Publish
-                displayName: Publish ${{ variables.benchmark }}@${{ parameters.version }}
+                displayName: Publish ${{ variables.benchmark }}
                 # Add an approval check to this environment in Azure DevOps.
                 environment: azurebench-release
                 pool:
@@ -145,8 +128,7 @@ extends:
                         - task: UsePythonVersion@0
                           inputs:
                             versionSpec: '3.12'
-                        - ${{ if eq(parameters.combine, true) }}:
-                            - template: /pipelines/azurebench/combine-sources.yml@self
+                        - template: /pipelines/azurebench/combine-sources.yml@self
                         - task: PipAuthenticate@1
                           displayName: Authenticate pip with MicrosoftSweBench feed
                           inputs:
@@ -158,10 +140,10 @@ extends:
                           env:
                             BENCHMARK: ${{ variables.benchmark }}
                             VERSION: ${{ parameters.version }}
-                            METADATA: ${{ parameters.metadata }}
-                            DATASET: $(releaseDataset)
-                            SPLITS_DIR: $(releaseSplits)
-                            SOURCES_LOCK: $(releaseLock)
+                            METADATA: ${{ variables.metadata }}
+                            DATASET: $(releaseDir)/dataset.jsonl
+                            SPLITS_DIR: $(releaseDir)/splits
+                            SOURCES_LOCK: $(releaseDir)/sources.lock.json
                             PRIVATE: "True"
                             BACKEND: ${{ variables.backend }}
                             SOURCE_REPOSITORY: $(Build.Repository.Uri)

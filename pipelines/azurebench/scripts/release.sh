@@ -3,7 +3,7 @@
 #
 # Usage: release.sh validate|publish
 # Run from the repository root, signed in to Azure as the publisher.
-# Environment: BENCHMARK, VERSION, METADATA, DATASET, PRIVATE (True/False),
+# Environment: BENCHMARK, VERSION (auto = 1.0.$BUILD_BUILDID), METADATA, DATASET, PRIVATE (True/False),
 #   BACKEND, SOURCE_REPOSITORY, SOURCE_COMMIT. For a combined dataset from
 #   combine.py, also SPLITS_DIR (one --split per <name>.txt) and SOURCES_LOCK.
 # Exit codes: 0 success, 1 a check or msbench-cli failed, 2 usage error.
@@ -20,6 +20,16 @@ for name in BENCHMARK VERSION METADATA DATASET PRIVATE BACKEND SOURCE_REPOSITORY
     exit 2
   fi
 done
+
+# Registry versions are immutable; the Azure Pipelines build ID never repeats and keeps increasing.
+if [ "$VERSION" = "auto" ]; then
+  if [ -z "${BUILD_BUILDID:-}" ]; then
+    echo "VERSION=auto needs BUILD_BUILDID (set by Azure Pipelines)." >&2
+    exit 2
+  fi
+  VERSION="1.0.$BUILD_BUILDID"
+fi
+echo "Release: $BENCHMARK@$VERSION"
 
 here="$(cd "$(dirname "$0")" && pwd)"
 python3 "$here/check-release.py" "$BENCHMARK" "$METADATA" "$DATASET" ${SOURCES_LOCK:+"$SOURCES_LOCK"}

@@ -191,6 +191,14 @@ class ReleaseTests(ScriptTestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("--validate-only", args)
         self.assertEqual(args[args.index("--management-mode") + 1], "self")
+        result, args, _ = self.run_script(
+            "release.sh", "validate", BENCHMARK="azurebench", VERSION="auto", BUILD_BUILDID="4242",
+            METADATA="benchmarks/azurebench/registry.json", DATASET="benchmarks/azurebench/dataset.jsonl",
+            PRIVATE="True", BACKEND="ces-dev1", SOURCE_REPOSITORY="https://github.com/microsoft/GitHub-Copilot-for-Azure",
+            SOURCE_COMMIT="a" * 40,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(args[3], "azurebench@1.0.4242")
         result, args, _ = self.release("upload")
         self.assertEqual(result.returncode, 2)
         self.assertIsNone(args)
@@ -227,8 +235,8 @@ class CombineTests(ScriptTestCase):
         commit = subprocess.run([*git, "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
         return folder, commit
 
-    def combine(self, folder, commit, **override):
-        external = {"split": "azure-sdk", "repository": self.REPO, "commit": commit, "checkout": "azure-sdk-pr",
+    def combine(self, folder, **override):
+        external = {"split": "azure-sdk", "repository": self.REPO, "branch": "main", "checkout": "azure-sdk-pr",
                     "dataset": "dataset.jsonl", **override}
         config = {"benchmark": "azurebench", "sources": [
             {"split": "azure-skills", "dataset": "benchmarks/azurebench/dataset.jsonl"}, external]}
@@ -251,8 +259,10 @@ class CombineTests(ScriptTestCase):
 
     def test_merges_pins_and_publishes_one_split_per_source(self):
         folder, commit = self.make_source()
-        result, output = self.combine(folder, commit)
+        result, output = self.combine(folder)
         self.assertEqual(result.returncode, 0, result.stdout)
+        lock = json.loads((output / "sources.lock.json").read_text(encoding="utf-8"))
+        self.assertEqual((lock["sources"][1]["branch"], lock["sources"][1]["commit"]), ("main", commit))
         rows = [json.loads(line) for line in (output / "dataset.jsonl").read_text(encoding="utf-8").splitlines()]
         self.assertEqual([r["instance_id"] for r in rows], ["function_deployment_skill", "storage"])
         self.assertEqual({r["benchmark"] for r in rows}, {"azurebench"})
@@ -267,41 +277,44 @@ class CombineTests(ScriptTestCase):
         self.assertTrue(all("=@" in s for s in splits))
 
     def test_missing_external_task_stops_before_msbench(self):
-        folder, commit = self.make_source(task_toml=False)
-        result, output = self.combine(folder, commit)
+        folder, _ = self.make_source(task_toml=False)
+        result, output = self.combine(folder)
         self.assertEqual(result.returncode, 0, result.stdout)
         result, args, _ = self.release(output)
         self.assertEqual(result.returncode, 1)
         self.assertIn("task.toml not found", result.stdout)
         self.assertIsNone(args)
 
-    def test_rejects_unpinned_mismatched_or_duplicate_sources(self):
-        folder, commit = self.make_source()
+    def test_rejects_invalid_or_duplicate_sources(self):
+        folder, _ = self.make_source()
         for override, message in (
-            ({"commit": "PLACEHOLDER"}, "full lowercase commit SHA"),
-            ({"commit": "0" * 40}, "is not checked out at"),
+            ({"branch": ""}, "branch is required"),
+            ({"checkout": "missing"}, "is not a git checkout"),
             ({"dataset": "../dataset.jsonl"}, "relative path"),
             ({"split": "azure-skills"}, "split names must be unique"),
         ):
-            result, output = self.combine(folder, override.pop("commit", commit), **override)
+            result, output = self.combine(folder, **override)
             self.assertEqual(result.returncode, 1, override)
             self.assertIn(message, result.stdout)
             self.assertFalse((output / "dataset.jsonl").exists())
         dataset = folder / "azure-sdk-pr/dataset.jsonl"
         dataset.write_text(dataset.read_text(encoding="utf-8").replace('"storage"', '"function_deployment_skill"', 1), encoding="utf-8")
-        result, _ = self.combine(folder, commit)
+        result, _ = self.combine(folder)
         self.assertIn("is in both azure-skills and azure-sdk", result.stdout)
 
-    def test_checked_in_sources_are_pinned_and_combine_is_opt_in(self):
+    def test_release_always_combines_the_checked_in_sources(self):
         config = json.loads((ROOT / "benchmarks/azurebench/sources.json").read_text(encoding="utf-8"))
         self.assertEqual([s["split"] for s in config["sources"]], ["azure-skills", "azure-sdk"])
         sdk_source = config["sources"][1]
-        self.assertRegex(sdk_source["commit"], r"^[0-9a-f]{40}$")
         self.assertEqual(sdk_source["dataset"], "sdk-agentic-evaluations/Evaluations/azurebench/dataset.jsonl")
-        release_pipeline = (ROOT / "pipelines/azurebench-release.yml").read_text(encoding="utf-8")
-        self.assertIn("endpoint: Azure", release_pipeline)
-        params = {p["name"]: p for p in load("azurebench-release.yml")["parameters"]}
-        self.assertFalse(params["combine"]["default"])
+        pipeline = load("azurebench-release.yml")
+        resource = next(r for r in pipeline["resources"]["repositories"] if r["repository"] == "azure_sdk")
+        self.assertEqual(resource["endpoint"], "Azure")
+        self.assertEqual(resource["ref"], "refs/heads/" + sdk_source["branch"])
+        params = {p["name"]: p for p in pipeline["parameters"]}
+        self.assertEqual(sorted(params), ["publish", "version"])
+        self.assertEqual(params["version"]["default"], "auto")
+        self.assertFalse(params["publish"]["default"])
 
 
 class RunnerTests(unittest.TestCase):

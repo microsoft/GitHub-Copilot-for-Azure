@@ -1,9 +1,10 @@
-"""Merge AzureBench datasets from this repository and pinned external repositories into one release.
+"""Merge AzureBench datasets from this repository and external repositories into one release.
 
 Usage: python3 combine.py <sources.json> <checkouts-dir> <output-dir>
-Run from the repository root. Check out each external source at <checkouts-dir>/<checkout>
-on its pinned commit first. Writes dataset.jsonl, splits/<split>.txt (one per source) and
-sources.lock.json to <output-dir>.
+Run from the repository root. Check out each external source's branch (normally its latest
+commit) at <checkouts-dir>/<checkout> first; its tasks are pinned to the checked-out commit.
+Writes dataset.jsonl, splits/<split>.txt (one per source) and sources.lock.json, which records
+the commit used for each source, to <output-dir>.
 Exit codes: 0 success, 1 a check failed, 2 usage error.
 """
 import json
@@ -45,18 +46,19 @@ def load_source(source, benchmark, checkouts, errors):
     repo = source.get("repository")
     root, commit = Path("."), None
     if repo is not None:
-        commit, checkout = source.get("commit", ""), source.get("checkout", "")
+        branch, checkout = source.get("branch", ""), source.get("checkout", "")
         if not REPO.fullmatch(repo):
             errors.append(f"{where}: repository must be https://github.com/<owner>/<repo>")
-        if not SHA.fullmatch(commit):
-            errors.append(f"{where}: commit must be a full lowercase commit SHA")
+        if not branch:
+            errors.append(f"{where}: branch is required")
         if not NAME.fullmatch(checkout):
             errors.append(f"{where}: checkout must be a simple folder name")
         if len(errors) > before:
             return None
         root = checkouts / checkout
-        if head(root) != commit:
-            errors.append(f"{where}: {root} is not checked out at {commit}")
+        commit = head(root)
+        if not commit or not SHA.fullmatch(commit):
+            errors.append(f"{where}: {root} is not a git checkout")
             return None
     path = root / dataset
     if not path.is_file():
@@ -84,7 +86,7 @@ def load_source(source, benchmark, checkouts, errors):
     if not rows:
         errors.append(f"{where}: {dataset} has no tasks")
     lock = {
-        "split": split, "repository": repo, "commit": commit, "dataset": dataset, "count": len(rows),
+        "split": split, "repository": repo, "branch": source.get("branch"), "commit": commit, "dataset": dataset, "count": len(rows),
         "checkout": root.resolve().as_posix() if repo is not None else None,
     }
     return rows, lock

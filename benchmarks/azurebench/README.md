@@ -15,8 +15,8 @@ Harbor-native tasks published to the MSBench Registry as `azurebench`.
 A commit can't contain its own ID, so:
 
 1. Commit and push the task files.
-2. Set `task_repo_commit` in `dataset.jsonl` to that commit's full SHA, bump
-   the version you will publish, then commit and push again.
+2. Set `task_repo_commit` in `dataset.jsonl` to that commit's full SHA, then commit and
+   push again.
 
 MSBench checks out tasks from GitHub with the CES App, which must be installed
 on this repository. The pinned commit must be pushed to this repository.
