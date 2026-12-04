@@ -186,6 +186,8 @@ extends:
                 inputs:
                   artifactName: azurebench-release
                   targetPath: $(releaseDir)
+                  # Keep the SBOM, but scan only the release, not the azure-sdk-pr checkout.
+                  sbomBuildComponentPath: $(releaseDir)
 
       # Publishes exactly the release Validate checked, after validating it again.
       - stage: Publish
