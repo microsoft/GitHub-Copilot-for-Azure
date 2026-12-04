@@ -106,6 +106,8 @@ extends:
                 inputs:
                   artifactName: azure-sdk-split
                   targetPath: $(azureSdkSplitDir)
+                  # Internal handoff of dataset.jsonl only; the SBOM scan would walk the whole azure-sdk-pr checkout.
+                  sbomEnabled: false
 
       # Builds the release once, checks it, and saves it for Publish.
       - stage: Validate
