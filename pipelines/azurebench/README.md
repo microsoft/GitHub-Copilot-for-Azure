@@ -3,8 +3,8 @@
 Two manual Azure DevOps pipelines:
 
 - [`../azurebench-release.yml`](../azurebench-release.yml) validates a
-  benchmark release and, only when **Publish** is checked and the environment
-  approval passes, publishes it to the MSBench Registry.
+  benchmark release and, for runs of `main` after the environment approval,
+  publishes it to the MSBench Registry. It has no run options.
 - [`../azurebench-eval.yml`](../azurebench-eval.yml) runs a published release
   with the GitHub Copilot CLI agent plus the Azure skills plugin, waits, and
   passes only if every requested task is resolved.
@@ -83,15 +83,16 @@ holds exactly one dataset and can never be changed.
 
 1. Change the tasks and datasets and push (see
    [`benchmarks/azurebench`](../../benchmarks/azurebench/README.md)).
-2. Queue `azurebench-release` with **Publish** unchecked. It merges the
-   sources, checks the dataset and pins, then runs `--validate-only`
-   (writes nothing).
-3. Queue again with **Publish** checked and approve the environment.
+2. Queue `azurebench-release` on your branch. It merges the sources, checks
+   the dataset and pins, then runs `--validate-only` (writes nothing). The
+   Publish stage is skipped on every branch except `main`.
+3. Merge to `main`, queue `azurebench-release` on `main` and approve the
+   `azurebench-release` environment to publish.
 
-**Version** defaults to `auto`, which publishes `1.0.<build id>`. Registry
-versions are immutable and never reused; build IDs never repeat and keep
-increasing, so the newest release is also the highest version, which a bare
-`azurebench` selector resolves to. Type an explicit version only to override.
+The version is always `1.0.<build id>`. Registry versions are immutable and
+never reused; build IDs never repeat and keep increasing, so the newest
+release is also the highest version, which a bare `azurebench` selector
+resolves to.
 
 Run a single source with `--benchmark azurebench.azure-sdk`, or everything with
 `--benchmark azurebench@<version>`.

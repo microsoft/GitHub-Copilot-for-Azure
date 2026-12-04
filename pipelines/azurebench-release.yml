@@ -1,17 +1,10 @@
-# Manually validate, then (optionally) publish a benchmark release to the MSBench Registry.
+# Validate, then publish, the combined AzureBench release to the MSBench Registry.
+# No run options: every run combines the sources below and uses version 1.0.<build id>.
+# A run of main publishes after the azurebench-release environment approval; a run of any
+# other branch only validates (nothing is written).
 # How to set up and run: pipelines/azurebench/README.md
 trigger: none
 pr: none
-
-parameters:
-  - name: version
-    displayName: Version (auto = 1.0.<build id>; a published version can never be reused)
-    type: string
-    default: auto
-  - name: publish
-    displayName: Publish (unchecked = validate only, nothing is written)
-    type: boolean
-    default: false
 
 # Every release combines the latest dataset.jsonl of each source in
 # benchmarks/azurebench/sources.json into one dataset with one split per source:
@@ -90,7 +83,7 @@ extends:
                 displayName: Check and validate release (writes nothing)
                 env:
                   BENCHMARK: ${{ variables.benchmark }}
-                  VERSION: ${{ parameters.version }}
+                  VERSION: auto
                   METADATA: ${{ variables.metadata }}
                   DATASET: $(releaseDir)/dataset.jsonl
                   SPLITS_DIR: $(releaseDir)/splits
@@ -106,51 +99,52 @@ extends:
                   scriptPath: pipelines/azurebench/scripts/release.sh
                   arguments: validate
 
-      - ${{ if eq(parameters.publish, true) }}:
-          - stage: Publish
-            dependsOn: Validate
-            jobs:
-              - deployment: Publish
-                displayName: Publish ${{ variables.benchmark }}
-                # Add an approval check to this environment in Azure DevOps.
-                environment: azurebench-release
-                pool:
-                  name: $(LINUXPOOL)
-                  image: $(LINUXVMIMAGE)
-                  os: linux
-                strategy:
-                  runOnce:
-                    deploy:
-                      steps:
-                        - checkout: self
-                          path: s
-                          fetchDepth: 0
-                        - task: UsePythonVersion@0
-                          inputs:
-                            versionSpec: '3.12'
-                        - template: /pipelines/azurebench/combine-sources.yml@self
-                        - task: PipAuthenticate@1
-                          displayName: Authenticate pip with MicrosoftSweBench feed
-                          inputs:
-                            artifactFeeds: internal/MicrosoftSweBench
-                        - script: python -m pip install --no-input msbench-cli==0.3.70
-                          displayName: Install MSBench CLI
-                        - task: AzureCLI@2
-                          displayName: Check and publish release
-                          env:
-                            BENCHMARK: ${{ variables.benchmark }}
-                            VERSION: ${{ parameters.version }}
-                            METADATA: ${{ variables.metadata }}
-                            DATASET: $(releaseDir)/dataset.jsonl
-                            SPLITS_DIR: $(releaseDir)/splits
-                            SOURCES_LOCK: $(releaseDir)/sources.lock.json
-                            PRIVATE: "True"
-                            BACKEND: ${{ variables.backend }}
-                            SOURCE_REPOSITORY: $(Build.Repository.Uri)
-                            SOURCE_COMMIT: $(Build.SourceVersion)
-                          inputs:
-                            azureSubscription: ${{ variables.serviceConnection }}
-                            scriptType: bash
-                            scriptLocation: scriptPath
-                            scriptPath: pipelines/azurebench/scripts/release.sh
-                            arguments: publish
+      - stage: Publish
+        dependsOn: Validate
+        # Only a run of main publishes; other branches stop after validation.
+        condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+        jobs:
+          - deployment: Publish
+            displayName: Publish ${{ variables.benchmark }}
+            # Add an approval check to this environment in Azure DevOps.
+            environment: azurebench-release
+            pool:
+              name: $(LINUXPOOL)
+              image: $(LINUXVMIMAGE)
+              os: linux
+            strategy:
+              runOnce:
+                deploy:
+                  steps:
+                    - checkout: self
+                      path: s
+                      fetchDepth: 0
+                    - task: UsePythonVersion@0
+                      inputs:
+                        versionSpec: '3.12'
+                    - template: /pipelines/azurebench/combine-sources.yml@self
+                    - task: PipAuthenticate@1
+                      displayName: Authenticate pip with MicrosoftSweBench feed
+                      inputs:
+                        artifactFeeds: internal/MicrosoftSweBench
+                    - script: python -m pip install --no-input msbench-cli==0.3.70
+                      displayName: Install MSBench CLI
+                    - task: AzureCLI@2
+                      displayName: Check and publish release
+                      env:
+                        BENCHMARK: ${{ variables.benchmark }}
+                        VERSION: auto
+                        METADATA: ${{ variables.metadata }}
+                        DATASET: $(releaseDir)/dataset.jsonl
+                        SPLITS_DIR: $(releaseDir)/splits
+                        SOURCES_LOCK: $(releaseDir)/sources.lock.json
+                        PRIVATE: "True"
+                        BACKEND: ${{ variables.backend }}
+                        SOURCE_REPOSITORY: $(Build.Repository.Uri)
+                        SOURCE_COMMIT: $(Build.SourceVersion)
+                      inputs:
+                        azureSubscription: ${{ variables.serviceConnection }}
+                        scriptType: bash
+                        scriptLocation: scriptPath
+                        scriptPath: pipelines/azurebench/scripts/release.sh
+                        arguments: publish

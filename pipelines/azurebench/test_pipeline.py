@@ -176,9 +176,18 @@ class ReleaseTests(ScriptTestCase):
 
     def test_yaml_uses_our_service_connection(self):
         pipeline = load("azurebench-release.yml")
-        self.assertNotIn("serviceConnection", {p["name"] for p in pipeline["parameters"]})
+        self.assertNotIn("parameters", pipeline)
         variables = {v["name"]: v["value"] for v in pipeline["variables"] if "name" in v}
         self.assertEqual(variables["serviceConnection"], "azurebench_sc")
+
+    def test_only_main_publishes_with_auto_version(self):
+        stages = load("azurebench-release.yml")["extends"]["parameters"]["stages"]
+        publish = next(s for s in stages if s["stage"] == "Publish")
+        self.assertIn("eq(variables['Build.SourceBranch'], 'refs/heads/main')", publish["condition"])
+        self.assertEqual(publish["jobs"][0]["environment"], "azurebench-release")
+        steps = [stages[0]["jobs"][0]["steps"], publish["jobs"][0]["strategy"]["runOnce"]["deploy"]["steps"]]
+        self.assertEqual([s[-1]["env"]["VERSION"] for s in steps], ["auto", "auto"])
+        self.assertEqual([s[-1]["inputs"]["arguments"] for s in steps], ["validate", "publish"])
 
     def test_validate_and_publish_arguments(self):
         result, args, _ = self.release("validate")
@@ -311,10 +320,6 @@ class CombineTests(ScriptTestCase):
         resource = next(r for r in pipeline["resources"]["repositories"] if r["repository"] == "azure_sdk")
         self.assertEqual(resource["endpoint"], "Azure")
         self.assertEqual(resource["ref"], "refs/heads/" + sdk_source["branch"])
-        params = {p["name"]: p for p in pipeline["parameters"]}
-        self.assertEqual(sorted(params), ["publish", "version"])
-        self.assertEqual(params["version"]["default"], "auto")
-        self.assertFalse(params["publish"]["default"])
 
 
 class RunnerTests(unittest.TestCase):
