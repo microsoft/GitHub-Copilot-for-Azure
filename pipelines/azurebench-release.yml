@@ -25,10 +25,12 @@ parameters:
 # Registry metadata: benchmarks/azurebench/registry.json. Each run logs the commit used per source.
 variables:
   - template: /pipelines/templates/variables/image.yml@self
-  # Registry Editor/Owner identity that validates and publishes. Also uploads the
-  # azure-sdk task ZIPs (Storage Blob Data Contributor on its task_storage container).
+  # Registry Editor/Owner identity that validates and publishes.
   - name: serviceConnection
     value: azurebench_sc
+  # Storage Blob Data Contributor on the azure-sdk task_storage container; uploads task ZIPs.
+  - name: storageServiceConnection
+    value: azurebench_storage_sc
   # Our private benchmark; only principals granted a Registry binding can see or run it.
   - name: benchmark
     value: azurebench
@@ -97,7 +99,7 @@ extends:
                 parameters:
                   repoRoot: $(Agent.BuildDirectory)/sources/azure-sdk-pr
                   outputDirectory: $(Agent.BuildDirectory)/sources/azure-sdk-pr/sdk-agentic-evaluations/Evaluations/azurebench/output
-                  storageServiceConnection: ${{ variables.serviceConnection }}
+                  storageServiceConnection: ${{ variables.storageServiceConnection }}
               - task: NodeTool@0
                 inputs:
                   versionSpec: '24.x'
