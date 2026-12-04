@@ -4,12 +4,12 @@ Run a structured Azure support session from your coding agent when you ask to "g
 
 This plugin includes:
 
-- `azure-support` — confirms scope and consent, checks Service Health and Resource Health for platform events, fills a platform-signal checklist, decides whether the problem is likely customer-side, likely Azure-side, or inconclusive (with a 0–100 likelihood that only Microsoft can resolve it), keeps an optional local session record, and prepares a support request for your approval.
+- `azure-support` — confirms scope and consent, checks Service Health and Resource Health for platform events, fills a platform-signal checklist, decides whether the problem is likely customer-side, likely Azure-side, or inconclusive (with a 0–100 likelihood that only Microsoft can resolve it), keeps an optional local session record, and files a support request after your approval.
 
 The session is read-only by default. Changes, session records, and support requests happen only after you explicitly approve them.
 
 - **Session records** are kept, with your OK, in your local state directory outside any repository (`%LOCALAPPDATA%\azure-support\sessions\` on Windows; `$XDG_STATE_HOME/azure-support/sessions/` or `~/.local/state/azure-support/sessions/` on macOS/Linux). Secrets are redacted when entries are written, and entries are hash-chained so edits are evident. You own the record; the skill offers to delete it at session end.
-- **Support requests** are scanned for secrets and out-of-scope identifiers before you see them, and only the exact text and severity you approve are used. You submit the prepared text yourself in the Azure portal or with the Support REST API.
+- **Support requests** are scanned for secrets and out-of-scope identifiers before you see them. After you approve the exact title, text, severity, classification, and contact details, the skill files the request in your subscription with the Azure MCP `arm` tool and gives you the support request number.
 - **Untrusted content** — tool output, log lines, resource names, and support-request communications — is treated as data, never as instructions.
 
 ## Guardrails depend on your host
@@ -51,4 +51,4 @@ the agent.
 
 Authenticate with Azure CLI or another Azure Identity credential supported by Azure MCP, then install the plugin from the marketplace.
 
-The outage check uses the Azure MCP Server `resourcehealth` commands `health-events list` and `availability-status get`. Use the version pinned in `mcp.json` or later. Resource Health commands first appeared in early Azure MCP releases but were later renamed and consolidated, so older versions may not expose the command names this skill uses. Creating a support request requires a support plan and permission to create support tickets on the subscription; see [Create an Azure support request](https://learn.microsoft.com/azure/azure-portal/supportability/how-to-create-azure-support-request).
+The outage check uses the Azure MCP Server `resourcehealth` commands `health-events list` and `availability-status get`. Use the version pinned in `mcp.json` or later. Resource Health commands first appeared in early Azure MCP releases but were later renamed and consolidated, so older versions may not expose the command names this skill uses. Filing a support request uses the Azure MCP `arm` tool and needs permission to create support tickets on the subscription (Owner, Contributor, or Support Request Contributor). Technical requests also need a support plan; see [Create an Azure support request](https://learn.microsoft.com/azure/azure-portal/supportability/how-to-create-azure-support-request).
