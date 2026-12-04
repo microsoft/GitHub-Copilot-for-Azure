@@ -1,7 +1,7 @@
 # Validate, then publish, the combined AzureBench release to the MSBench Registry.
 # No run options: every run combines the sources below and uses version 1.0.<build id>.
-# A run of main publishes after the azurebench-release environment approval; a run of any
-# other branch only validates (nothing is written).
+# Runs from every branch publish after successful validation and the checks configured
+# on the azurebench-release environment.
 # How to set up and run: pipelines/azurebench/README.md
 trigger: none
 pr: none
@@ -105,53 +105,51 @@ extends:
                   scriptPath: pipelines/azurebench/scripts/release.sh
                   arguments: validate
 
-      # Only a run of main includes Publish; other branches stop after validation,
-      # so they need neither the azurebench-release environment nor its approval.
-      - ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/main') }}:
-        - stage: Publish
-          dependsOn: Validate
-          jobs:
-            - deployment: Publish
-              displayName: Publish ${{ variables.benchmark }}
-              # Add an approval check to this environment in Azure DevOps.
-              environment: azurebench-release
-              pool:
-                name: $(LINUXPOOL)
-                image: $(LINUXVMIMAGE)
-                os: linux
-              strategy:
-                runOnce:
-                  deploy:
-                    steps:
-                      - checkout: self
-                        path: s
-                        fetchDepth: 0
-                      - task: UsePythonVersion@0
-                        inputs:
-                          versionSpec: '3.12'
-                      - template: /pipelines/azurebench/combine-sources.yml@self
-                      - task: PipAuthenticate@1
-                        displayName: Authenticate pip with MicrosoftSweBench feed
-                        inputs:
-                          artifactFeeds: internal/MicrosoftSweBench
-                      - script: python -m pip install --no-input msbench-cli==0.3.70
-                        displayName: Install MSBench CLI
-                      - task: AzureCLI@2
-                        displayName: Check and publish release
-                        env:
-                          BENCHMARK: ${{ variables.benchmark }}
-                          VERSION: auto
-                          METADATA: ${{ variables.metadata }}
-                          DATASET: $(releaseDir)/dataset.jsonl
-                          SPLITS_DIR: $(releaseDir)/splits
-                          SOURCES_LOCK: $(releaseDir)/sources.lock.json
-                          PRIVATE: "True"
-                          BACKEND: ${{ variables.backend }}
-                          SOURCE_REPOSITORY: $(Build.Repository.Uri)
-                          SOURCE_COMMIT: $(Build.SourceVersion)
-                        inputs:
-                          azureSubscription: ${{ variables.serviceConnection }}
-                          scriptType: bash
-                          scriptLocation: scriptPath
-                          scriptPath: pipelines/azurebench/scripts/release.sh
-                          arguments: publish
+      - stage: Publish
+        dependsOn: Validate
+        condition: succeeded()
+        jobs:
+          - deployment: Publish
+            displayName: Publish ${{ variables.benchmark }}
+            # Add an approval check to this environment in Azure DevOps.
+            environment: azurebench-release
+            pool:
+              name: $(LINUXPOOL)
+              image: $(LINUXVMIMAGE)
+              os: linux
+            strategy:
+              runOnce:
+                deploy:
+                  steps:
+                    - checkout: self
+                      path: s
+                      fetchDepth: 0
+                    - task: UsePythonVersion@0
+                      inputs:
+                        versionSpec: '3.12'
+                    - template: /pipelines/azurebench/combine-sources.yml@self
+                    - task: PipAuthenticate@1
+                      displayName: Authenticate pip with MicrosoftSweBench feed
+                      inputs:
+                        artifactFeeds: internal/MicrosoftSweBench
+                    - script: python -m pip install --no-input msbench-cli==0.3.70
+                      displayName: Install MSBench CLI
+                    - task: AzureCLI@2
+                      displayName: Check and publish release
+                      env:
+                        BENCHMARK: ${{ variables.benchmark }}
+                        VERSION: auto
+                        METADATA: ${{ variables.metadata }}
+                        DATASET: $(releaseDir)/dataset.jsonl
+                        SPLITS_DIR: $(releaseDir)/splits
+                        SOURCES_LOCK: $(releaseDir)/sources.lock.json
+                        PRIVATE: "True"
+                        BACKEND: ${{ variables.backend }}
+                        SOURCE_REPOSITORY: $(Build.Repository.Uri)
+                        SOURCE_COMMIT: $(Build.SourceVersion)
+                      inputs:
+                        azureSubscription: ${{ variables.serviceConnection }}
+                        scriptType: bash
+                        scriptLocation: scriptPath
+                        scriptPath: pipelines/azurebench/scripts/release.sh
+                        arguments: publish

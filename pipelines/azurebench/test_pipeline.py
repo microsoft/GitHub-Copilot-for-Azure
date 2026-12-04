@@ -180,14 +180,16 @@ class ReleaseTests(ScriptTestCase):
         variables = {v["name"]: v["value"] for v in pipeline["variables"] if "name" in v}
         self.assertEqual(variables["serviceConnection"], "azurebench_sc")
 
-    def test_only_main_publishes_with_auto_version(self):
+    def test_every_branch_publishes_after_successful_validation_with_auto_version(self):
         stages = load("azurebench-release.yml")["extends"]["parameters"]["stages"]
-        # Compile-time: branch runs never reference the approval environment.
-        [(guard, [publish])] = stages[1].items()
-        self.assertEqual(guard, "${{ if eq(variables['Build.SourceBranch'], 'refs/heads/main') }}")
-        self.assertEqual(publish["stage"], "Publish")
+        self.assertEqual([stage["stage"] for stage in stages], ["Validate", "Publish"])
+        publish = stages[1]
+        self.assertEqual(publish["dependsOn"], "Validate")
+        self.assertEqual(publish["condition"], "succeeded()")
         self.assertEqual(publish["jobs"][0]["environment"], "azurebench-release")
         steps = [stages[0]["jobs"][0]["steps"], publish["jobs"][0]["strategy"]["runOnce"]["deploy"]["steps"]]
+        for stage_steps in steps:
+            self.assertIn({"template": "/pipelines/azurebench/combine-sources.yml@self"}, stage_steps)
         self.assertEqual([s[-1]["env"]["VERSION"] for s in steps], ["auto", "auto"])
         self.assertEqual([s[-1]["inputs"]["arguments"] for s in steps], ["validate", "publish"])
 

@@ -3,8 +3,8 @@
 Two manual Azure DevOps pipelines:
 
 - [`../azurebench-release.yml`](../azurebench-release.yml) validates a
-  benchmark release and, for runs of `main` after the environment approval,
-  publishes it to the MSBench Registry. It has no run options.
+  benchmark release from any branch, then publishes it to the MSBench Registry
+  after the configured environment checks pass. It has no run options.
 - [`../azurebench-eval.yml`](../azurebench-eval.yml) runs a published release
   with the GitHub Copilot CLI agent plus the Azure skills plugin, waits, and
   passes only if every requested task is resolved.
@@ -41,6 +41,8 @@ Each script documents its inputs and exit codes at the top.
 
 1. Create a YAML pipeline for each file.
 2. Create the environment `azurebench-release` and add an approval check to it.
+   The YAML environment reference does not configure approvals; add the check
+   under **Approvals and checks** in Azure DevOps.
 3. Both pipelines use the Azure service connection `azurebench_sc` (workload
    identity federation, managed identity `azurebench-ado-sc-wif`). Authorize it
    for both pipelines. Its identity needs CES access to submit runs, Registry
@@ -84,10 +86,10 @@ holds exactly one dataset and can never be changed.
 1. Change the tasks and datasets and push (see
    [`benchmarks/azurebench`](../../benchmarks/azurebench/README.md)).
 2. Queue `azurebench-release` on your branch. It merges the sources, checks
-   the dataset and pins, then runs `--validate-only` (writes nothing). The
-   Publish stage is skipped on every branch except `main`.
-3. Merge to `main`, queue `azurebench-release` on `main` and approve the
-   `azurebench-release` environment to publish.
+   the dataset and pins, then runs `--validate-only` (writes nothing).
+3. After validation succeeds, approve the `azurebench-release` environment
+   to let the same run publish. Publish is included for every branch, but
+   failed or canceled validation prevents it from running.
 
 The version is always `1.0.<build id>`. Registry versions are immutable and
 never reused; build IDs never repeat and keep increasing, so the newest
