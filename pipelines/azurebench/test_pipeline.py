@@ -182,8 +182,10 @@ class ReleaseTests(ScriptTestCase):
 
     def test_only_main_publishes_with_auto_version(self):
         stages = load("azurebench-release.yml")["extends"]["parameters"]["stages"]
-        publish = next(s for s in stages if s["stage"] == "Publish")
-        self.assertIn("eq(variables['Build.SourceBranch'], 'refs/heads/main')", publish["condition"])
+        # Compile-time: branch runs never reference the approval environment.
+        [(guard, [publish])] = stages[1].items()
+        self.assertEqual(guard, "${{ if eq(variables['Build.SourceBranch'], 'refs/heads/main') }}")
+        self.assertEqual(publish["stage"], "Publish")
         self.assertEqual(publish["jobs"][0]["environment"], "azurebench-release")
         steps = [stages[0]["jobs"][0]["steps"], publish["jobs"][0]["strategy"]["runOnce"]["deploy"]["steps"]]
         self.assertEqual([s[-1]["env"]["VERSION"] for s in steps], ["auto", "auto"])
