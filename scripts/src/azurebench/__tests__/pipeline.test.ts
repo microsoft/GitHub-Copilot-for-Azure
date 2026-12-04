@@ -258,12 +258,20 @@ describe("release", () => {
     assert.match(yaml, /- name: serviceConnection\n\s+value: azurebench_sc\n/);
   });
 
-  test("validate builds the release once; publish re-validates that artifact", () => {
+  test("export, validate and publish run as separate stages", () => {
     const yaml = pipeline("azurebench-release.yml");
-    assert.deepEqual([...yaml.matchAll(/^ {6}- stage: (\w+)/gm)].map((m) => m[1]), ["Validate", "Publish"]);
-    const [validate, publish] = yaml.split(/^ {6}- stage: Publish\n/m);
+    assert.deepEqual([...yaml.matchAll(/^ {6}- stage: (\w+)/gm)].map((m) => m[1]), ["ExportAzureSdk", "Validate", "Publish"]);
+    const [exportSdk, rest] = yaml.split(/^ {6}- stage: Validate\n/m);
+    const [validate, publish] = rest.split(/^ {6}- stage: Publish\n/m);
+    assert.match(validate, /^ {8}dependsOn: ExportAzureSdk\n {8}condition: succeeded\(\)\n/);
     assert.match(publish, /^ {8}dependsOn: Validate\n {8}condition: succeeded\(\)\n/);
     assert.match(publish, /environment: azurebench-release\n/);
+    // azure-sdk-pr code runs only in the export stage, which never sees the Registry connection.
+    const exportStage = exportSdk.slice(exportSdk.indexOf("- stage: ExportAzureSdk"));
+    assert.doesNotMatch(exportStage, /variables\.serviceConnection|checkout: self/);
+    assert.match(exportStage, /artifactName: azure-sdk-split\n\s+targetPath: \$\(azureSdkSplitDir\)\n/);
+    assert.doesNotMatch(validate + publish, /azurebench-export\.yml|storageServiceConnection/);
+    assert.match(validate, /input: pipelineArtifact\n\s+artifactName: azure-sdk-split\n\s+targetPath: \$\(azureSdkSplitDir\)\n/);
     assert.match(validate, /- checkout: azure_sdk\n/);
     assert.match(validate, /npm --prefix scripts run azurebench:combine -- benchmarks\/azurebench\/sources\.json /);
     assert.match(validate, /1ES\.PublishPipelineArtifact@1[\s\S]*artifactName: azurebench-release\n\s+targetPath: \$\(releaseDir\)\n/);
@@ -425,13 +433,15 @@ describe("combine", () => {
     assert.match(resource, /endpoint: Azure\n/);
     assert.match(resource, new RegExp(`ref: refs/heads/${sdk.branch}\n`));
     assert.match(yaml, new RegExp(`- checkout: azure_sdk\\n\\s+path: sources/${sdk.checkout}\\n`));
-    // The export writes the dataset combine reads, before combine runs.
+    // The export stage writes the dataset; Validate places it where combine reads it.
     const exported = yaml.match(/- template: eng\/pipelines\/templates\/steps\/azurebench-export\.yml@azure_sdk\n\s+parameters:\n((?:\s+\w+: .*\n)+)/)?.[1] ?? "";
     assert.match(exported, new RegExp(`repoRoot: \\$\\(Agent\\.BuildDirectory\\)/sources/${sdk.checkout}\\n`));
-    assert.ok(exported.includes(`outputDirectory: $(Agent.BuildDirectory)/sources/${sdk.checkout}/${path.posix.dirname(sdk.dataset)}\n`), exported);
+    assert.match(exported, /outputDirectory: \$\(azureSdkSplitDir\)\n/);
     assert.match(exported, /storageServiceConnection: \$\{\{ variables\.storageServiceConnection \}\}\n/);
     assert.match(yaml, /- name: storageServiceConnection\n\s+value: azurebench_storage_sc\n/);
-    assert.ok(yaml.indexOf("azurebench-export.yml@azure_sdk") < yaml.indexOf("azurebench:combine"));
+    assert.ok(yaml.includes(`cp "$(azureSdkSplitDir)/dataset.jsonl" "$output/dataset.jsonl"`));
+    assert.ok(yaml.includes(`output="$(Agent.BuildDirectory)/sources/${sdk.checkout}/${path.posix.dirname(sdk.dataset)}"`));
+    assert.ok(yaml.indexOf("Place exported azure-sdk dataset") < yaml.indexOf("azurebench:combine"));
     const row = JSON.parse(read(path.join(ROOT, "benchmarks/azurebench/dataset.jsonl")).split("\n")[0]);
     assert.equal(row.task_repo_commit, undefined);
   });
