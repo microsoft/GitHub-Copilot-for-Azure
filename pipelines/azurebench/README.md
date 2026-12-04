@@ -23,17 +23,19 @@ Azure Functions deployment test in
 ## What's in this folder
 
 The YAML only installs tools and calls these scripts, so each step can be
-read, tested and run on its own:
+read, tested and run on its own. The helpers are TypeScript (`.mts`) run
+directly with Node 22.18 or later, with no npm dependencies; Python is only
+used to install `msbench-cli`.
 
 | Script | What it does |
 | --- | --- |
-| [`scripts/release.sh`](scripts/release.sh) | `validate` or `publish`: runs `check-release.py`, then `msbench-cli registry add benchmark` |
-| [`scripts/check-release.py`](scripts/check-release.py) | Checks the metadata and dataset agree and every task pin is a pushed commit containing the task |
-| [`scripts/combine.py`](scripts/combine.py) | Merges this repository's dataset with the latest external sources into one dataset, one split per source |
+| [`scripts/combine.mts`](scripts/combine.mts) | Merges this repository's dataset with the latest external sources into one dataset, one split per source, and pins every row to its source's commit |
+| [`scripts/release.sh`](scripts/release.sh) | `validate` or `publish`: runs `check-release.mts`, then `msbench-cli registry add benchmark --validate-only`, and when publishing, the real add |
+| [`scripts/check-release.mts`](scripts/check-release.mts) | Checks the metadata and dataset agree and every task pin is a pushed commit containing the task |
 | [`scripts/eval.sh`](scripts/eval.sh) | The eval pipeline's only step: picks the model, installs the CLIs, runs `build-agent.sh`, and, when submitting, reads Key Vault secrets (`capi=ours`) and runs `run-eval.sh` |
 | [`scripts/build-agent.sh`](scripts/build-agent.sh) | Builds the agent package: the official Copilot CLI agent files plus [`agent/`](agent) |
-| [`scripts/run-eval.sh`](scripts/run-eval.sh) | Picks the CAPI credentials and run identity, runs `msbench-cli run`, then `check-results.py` |
-| [`scripts/check-results.py`](scripts/check-results.py) | Prints the run ID (in ADO also tags the build `msbench-run-<id>` and sets `RunEval.RUN_ID` for the "Display run ID" step) and passes only if every requested task is resolved |
+| [`scripts/run-eval.sh`](scripts/run-eval.sh) | Picks the CAPI credentials and run identity, runs `msbench-cli run`, then `check-results.mts` |
+| [`scripts/check-results.mts`](scripts/check-results.mts) | Prints the run ID (in ADO also tags the build `msbench-run-<id>` and sets `RunEval.RUN_ID` for the "Display run ID" step) and passes only if every requested task is resolved |
 
 Each script documents its inputs and exit codes at the top.
 
@@ -85,11 +87,14 @@ holds exactly one dataset and can never be changed.
 
 1. Change the tasks and datasets and push (see
    [`benchmarks/azurebench`](../../benchmarks/azurebench/README.md)).
-2. Queue `azurebench-release` on your branch. It merges the sources, checks
-   the dataset and pins, then runs `--validate-only` (writes nothing).
+2. Queue `azurebench-release` on your branch. The **Validate** stage merges
+   the sources, checks the dataset and pins, runs `--validate-only` (writes
+   nothing) and saves the release files as the `azurebench-release` artifact.
 3. After validation succeeds, approve the `azurebench-release` environment
-   to let the same run publish. Publish is included for every branch, but
-   failed or canceled validation prevents it from running.
+   to let the same run publish. **Publish** downloads that artifact, so it
+   publishes exactly what was validated; it checks it again and runs
+   `--validate-only` once more before the real add. Publish is included for
+   every branch, but failed or canceled validation prevents it from running.
 
 The version is always `1.0.<build id>`. Registry versions are immutable and
 never reused; build IDs never repeat and keep increasing, so the newest
@@ -108,20 +113,25 @@ currently private: only principals with a Registry binding
 
 ### How the sources are merged
 
-1. [`combine-sources.yml`](combine-sources.yml) checks out each external
-   source at the latest commit of its branch.
-2. `combine.py` writes the merged `dataset.jsonl`, one `splits/<split>.txt`
+1. The Validate stage checks out this repository and each external source at
+   the latest commit of its branch.
+2. `combine.mts` writes the merged `dataset.jsonl`, one `splits/<split>.txt`
    per source and `sources.lock.json`, which the log prints and which records
-   the commit used per source. It sets `benchmark` on every row and pins tasks
-   in an external source to the checked-out commit. It fails on any of these:
+   the commit used per source. Source datasets name their repository
+   (`task_repo`, `task_repo_type`) but not a commit; `combine.mts` sets
+   `benchmark` and pins `task_repo_commit` on every row to the checked-out
+   commit of its source. It fails on any of these:
    - a missing checkout;
    - a missing or empty dataset;
-   - a row without `instance_id` or `image_tag`;
+   - a row without `instance_id`, `image_tag` or a relative `task_path`;
+   - a row whose `task_repo` is not its source's `repository`;
    - a duplicate `instance_id` across sources;
    - a task pinned to a commit other than its source's.
-3. `release.sh` runs on the merged dataset. `check-release.py` looks for each
-   external task's `task.toml` in its checkout, and `msbench-cli` publishes
-   one `--split <split>=@<file>` per source.
+3. `release.sh` runs on the merged dataset. `check-release.mts` checks that
+   this repository's commit is pushed and finds each task's `task.toml` at its
+   pinned commit, and `msbench-cli` publishes one `--split <split>=@<file>`
+   per source. The `.txt` files only pass instance IDs to `msbench-cli`; the
+   Registry stores just the split names and IDs.
 
 The `azure-sdk` source currently tracks the `skaluvak-azurebench-setup`
 branch, which holds a one-row dummy Harbor task used only to exercise the
@@ -138,8 +148,8 @@ to read `Azure/azure-sdk-pr`.
   It is already installed on `Azure/azure-sdk-pr`.
 
 To add a source, add an entry to `sources.json` and a matching repository
-resource and `checkout` (path `sources/<checkout>`) in `combine-sources.yml`
-and `azurebench-release.yml`. With several checkouts, `self` is pinned to
+resource, `checkout` (path `sources/<checkout>`) and SDL
+`sourceRepositoriesToScan` entry in `azurebench-release.yml`. With several checkouts, `self` is pinned to
 `path: s` so the scripts keep running from the repository root.
 
 ## Run
@@ -233,7 +243,7 @@ With the pinned MSBench CLI installed and bash on `PATH`, run from the
 repository root:
 
 ```bash
-python -m unittest discover -s pipelines/azurebench -p test_pipeline.py -v
+node --test pipelines/azurebench/pipeline.test.mts
 ```
 
 The tests run the real scripts against a stub `msbench-cli` with dummy values;

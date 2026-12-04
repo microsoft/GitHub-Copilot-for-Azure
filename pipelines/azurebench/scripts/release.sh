@@ -3,9 +3,11 @@
 #
 # Usage: release.sh validate|publish
 # Run from the repository root, signed in to Azure as the publisher.
+# validate checks every task pin in git, then asks the Registry to validate the release.
+# publish repeats the offline checks and the Registry validation, then publishes.
 # Environment: BENCHMARK, VERSION (auto = 1.0.$BUILD_BUILDID), METADATA, DATASET, PRIVATE (True/False),
 #   BACKEND, SOURCE_REPOSITORY, SOURCE_COMMIT. For a combined dataset from
-#   combine.py, also SPLITS_DIR (one --split per <name>.txt) and SOURCES_LOCK.
+#   combine.mts, also SPLITS_DIR (one --split per <name>.txt) and SOURCES_LOCK.
 # Exit codes: 0 success, 1 a check or msbench-cli failed, 2 usage error.
 set -euo pipefail
 
@@ -32,7 +34,11 @@ fi
 echo "Release: $BENCHMARK@$VERSION"
 
 here="$(cd "$(dirname "$0")" && pwd)"
-python3 "$here/check-release.py" "$BENCHMARK" "$METADATA" "$DATASET" ${SOURCES_LOCK:+"$SOURCES_LOCK"}
+if [ "$mode" = "validate" ]; then
+  node "$here/check-release.mts" "$BENCHMARK" "$METADATA" "$DATASET" ${SOURCES_LOCK:+"$SOURCES_LOCK"}
+else
+  node "$here/check-release.mts" --offline "$BENCHMARK" "$METADATA" "$DATASET"
+fi
 
 args=(
   --metadata "$METADATA"
@@ -55,8 +61,7 @@ if [ "$PRIVATE" = "True" ]; then
 fi
 # No --management-mode: changing it needs a Registry mode-admin role, and
 # azurebench is already in self mode.
-if [ "$mode" = "validate" ]; then
-  args+=(--validate-only)
+msbench-cli registry add benchmark "$BENCHMARK@$VERSION" "${args[@]}" --validate-only
+if [ "$mode" = "publish" ]; then
+  msbench-cli registry add benchmark "$BENCHMARK@$VERSION" "${args[@]}"
 fi
-
-msbench-cli registry add benchmark "$BENCHMARK@$VERSION" "${args[@]}"

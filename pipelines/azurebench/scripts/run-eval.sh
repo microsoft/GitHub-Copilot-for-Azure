@@ -73,4 +73,4 @@ status=0
 msbench-cli run "${args[@]}" || status=$?
 
 here="$(cd "$(dirname "$0")" && pwd)"
-python3 "$here/check-results.py" "$RESULTS_DIR" "$status"
+node "$here/check-results.mts" "$RESULTS_DIR" "$status"

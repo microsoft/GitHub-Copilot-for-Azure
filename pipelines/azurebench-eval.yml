@@ -76,6 +76,10 @@ extends:
             displayName: Run ${{ parameters.benchmark }}
             timeoutInMinutes: 360
             steps:
+              - task: NodeTool@0
+                inputs:
+                  versionSpec: '24.x'
+
               - task: UsePythonVersion@0
                 inputs:
                   versionSpec: '3.12'

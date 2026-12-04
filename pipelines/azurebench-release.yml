@@ -33,7 +33,7 @@ variables:
     value: ces-dev1
   - name: metadata
     value: benchmarks/azurebench/registry.json
-  # combine-sources.yml writes the merged release here.
+  # Validate writes the merged release here; Publish downloads it to the same path.
   - name: releaseDir
     value: $(Agent.TempDirectory)/azurebench
 
@@ -72,6 +72,7 @@ extends:
         break: true
       policy: M365
     stages:
+      # Builds the release once, checks it, and saves it for Publish.
       - stage: Validate
         jobs:
           - job: Validate
@@ -80,14 +81,28 @@ extends:
               image: $(LINUXVMIMAGE)
               os: linux
             steps:
-              # Full history so release.sh can confirm each task pin is pushed.
+              # Full history so check-release.mts can confirm each task pin is pushed.
               - checkout: self
                 path: s
                 fetchDepth: 0
+              # One checkout per external entry in benchmarks/azurebench/sources.json.
+              - checkout: azure_sdk
+                path: sources/azure-sdk-pr
+                fetchDepth: 1
+              - task: NodeTool@0
+                inputs:
+                  versionSpec: '24.x'
+              - script: |
+                  set -euo pipefail
+                  node pipelines/azurebench/scripts/combine.mts benchmarks/azurebench/sources.json \
+                    "$(Agent.BuildDirectory)/sources" "$(releaseDir)"
+                  cp ${{ variables.metadata }} "$(releaseDir)/registry.json"
+                  cat "$(releaseDir)/sources.lock.json"
+                displayName: Merge latest sources into one dataset
+              # msbench-cli is a Python package; the release scripts are Node.
               - task: UsePythonVersion@0
                 inputs:
                   versionSpec: '3.12'
-              - template: /pipelines/azurebench/combine-sources.yml@self
               - task: PipAuthenticate@1
                 displayName: Authenticate pip with MicrosoftSweBench feed
                 inputs:
@@ -99,7 +114,7 @@ extends:
                 env:
                   BENCHMARK: ${{ variables.benchmark }}
                   VERSION: auto
-                  METADATA: ${{ variables.metadata }}
+                  METADATA: $(releaseDir)/registry.json
                   DATASET: $(releaseDir)/dataset.jsonl
                   SPLITS_DIR: $(releaseDir)/splits
                   SOURCES_LOCK: $(releaseDir)/sources.lock.json
@@ -113,7 +128,13 @@ extends:
                   scriptLocation: scriptPath
                   scriptPath: pipelines/azurebench/scripts/release.sh
                   arguments: validate
+              - task: 1ES.PublishPipelineArtifact@1
+                displayName: Save validated release
+                inputs:
+                  artifactName: azurebench-release
+                  targetPath: $(releaseDir)
 
+      # Publishes exactly the release Validate checked, after validating it again.
       - stage: Publish
         dependsOn: Validate
         condition: succeeded()
@@ -122,6 +143,11 @@ extends:
             displayName: Publish ${{ variables.benchmark }}
             # Add an approval check to this environment in Azure DevOps.
             environment: azurebench-release
+            templateContext:
+              inputs:
+                - input: pipelineArtifact
+                  artifactName: azurebench-release
+                  targetPath: $(releaseDir)
             pool:
               name: $(LINUXPOOL)
               image: $(LINUXVMIMAGE)
@@ -130,13 +156,16 @@ extends:
               runOnce:
                 deploy:
                   steps:
+                    # Only for the release scripts; the release itself comes from Validate.
                     - checkout: self
                       path: s
-                      fetchDepth: 0
+                      fetchDepth: 1
+                    - task: NodeTool@0
+                      inputs:
+                        versionSpec: '24.x'
                     - task: UsePythonVersion@0
                       inputs:
                         versionSpec: '3.12'
-                    - template: /pipelines/azurebench/combine-sources.yml@self
                     - task: PipAuthenticate@1
                       displayName: Authenticate pip with MicrosoftSweBench feed
                       inputs:
@@ -144,14 +173,13 @@ extends:
                     - script: python -m pip install --no-input msbench-cli==0.3.70
                       displayName: Install MSBench CLI
                     - task: AzureCLI@2
-                      displayName: Check and publish release
+                      displayName: Validate and publish release
                       env:
                         BENCHMARK: ${{ variables.benchmark }}
                         VERSION: auto
-                        METADATA: ${{ variables.metadata }}
+                        METADATA: $(releaseDir)/registry.json
                         DATASET: $(releaseDir)/dataset.jsonl
                         SPLITS_DIR: $(releaseDir)/splits
-                        SOURCES_LOCK: $(releaseDir)/sources.lock.json
                         PRIVATE: "True"
                         BACKEND: ${{ variables.backend }}
                         SOURCE_REPOSITORY: $(Build.Repository.Uri)

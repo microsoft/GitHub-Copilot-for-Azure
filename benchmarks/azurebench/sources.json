@@ -3,6 +3,7 @@
   "sources": [
     {
       "split": "azure-skills",
+      "repository": "https://github.com/microsoft/GitHub-Copilot-for-Azure",
       "dataset": "benchmarks/azurebench/dataset.jsonl"
     },
     {
