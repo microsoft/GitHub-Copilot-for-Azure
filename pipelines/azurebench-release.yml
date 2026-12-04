@@ -52,6 +52,12 @@ extends:
         name: azsdk-pool
         image: windows-2022
         os: windows
+      # 1ES PT requires every checked-out repository to be included or
+      # excluded (https://aka.ms/1espt/multi-repo-sdl). azure_sdk is read only
+      # for its AzureBench dataset and tasks; azure-sdk-pr runs its own SDL.
+      sourceRepositoriesToScan:
+        exclude:
+          - repository: azure_sdk
       psscriptanalyzer:
         compiled: true
         break: true

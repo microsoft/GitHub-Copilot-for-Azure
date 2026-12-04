@@ -321,6 +321,13 @@ class CombineTests(ScriptTestCase):
         self.assertEqual(resource["endpoint"], "Azure")
         self.assertEqual(resource["ref"], "refs/heads/" + sdk_source["branch"])
 
+    def test_every_checked_out_repository_is_declared_for_1es_sdl(self):
+        pipeline = load("azurebench-release.yml")
+        checked_out = {r["repository"] for r in pipeline["resources"]["repositories"]} - {"1ESPipelineTemplates"}
+        scan = pipeline["extends"]["parameters"]["sdl"]["sourceRepositoriesToScan"]
+        declared = {r["repository"] for key in ("include", "exclude") for r in scan.get(key, [])}
+        self.assertEqual(checked_out, declared)
+
 
 class RunnerTests(unittest.TestCase):
     """Run agent/runner.sh with stub agent files and a stub az."""
