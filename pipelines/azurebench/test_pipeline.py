@@ -204,7 +204,7 @@ class ReleaseTests(ScriptTestCase):
         result, args, _ = self.release("publish")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("--validate-only", args)
-        self.assertEqual(args[args.index("--management-mode") + 1], "self")
+        self.assertNotIn("--management-mode", args)
         result, args, _ = self.run_script(
             "release.sh", "validate", BENCHMARK="azurebench", VERSION="auto", BUILD_BUILDID="4242",
             METADATA="benchmarks/azurebench/registry.json", DATASET="benchmarks/azurebench/dataset.jsonl",

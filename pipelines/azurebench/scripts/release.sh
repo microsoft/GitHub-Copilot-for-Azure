@@ -53,11 +53,10 @@ fi
 if [ "$PRIVATE" = "True" ]; then
   args+=(--private)
 fi
-# The CLI rejects --management-mode together with --validate-only.
+# No --management-mode: changing it needs a Registry mode-admin role, and
+# azurebench is already in self mode.
 if [ "$mode" = "validate" ]; then
   args+=(--validate-only)
-else
-  args+=(--management-mode self)
 fi
 
 msbench-cli registry add benchmark "$BENCHMARK@$VERSION" "${args[@]}"
