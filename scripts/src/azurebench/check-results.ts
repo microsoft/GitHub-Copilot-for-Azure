@@ -1,11 +1,13 @@
 /**
  * Print the run ID and pass only if msbench-cli succeeded and every requested task is resolved.
  *
- * Usage: node check-results.mts <results-dir> <msbench-cli-exit-code>
+ * Usage: npm --prefix scripts run azurebench:check-results -- <results-dir> <msbench-cli-exit-code>
+ * Paths are relative to the repository root.
  * Exit codes: 0 all tasks resolved, 1 the run failed or a task is not resolved, 2 usage error.
  */
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { getRepoRoot } from "../shared/skill-helper.js";
 
 interface Report {
   requested_instance_count: number;
@@ -14,10 +16,11 @@ interface Report {
 
 function main(args: string[]): number {
   if (args.length !== 2) {
-    console.error("Usage: node check-results.mts <results-dir> <msbench-cli-exit-code>");
+    console.error("Usage: npm --prefix scripts run azurebench:check-results -- <results-dir> <msbench-cli-exit-code>");
     return 2;
   }
-  const [folder, statusText] = args;
+  const [resultsDir, statusText] = args;
+  const folder = path.resolve(getRepoRoot(), resultsDir);
   const status = Number(statusText);
 
   const events = path.join(folder, "events.jsonl");

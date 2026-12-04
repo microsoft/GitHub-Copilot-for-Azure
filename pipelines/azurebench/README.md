@@ -23,21 +23,27 @@ Azure Functions deployment test in
 ## What's in this folder
 
 The YAML only installs tools and calls these scripts, so each step can be
-read, tested and run on its own. The helpers are TypeScript (`.mts`) run
-directly with Node 22.18 or later, with no npm dependencies; Python is only
-used to install `msbench-cli`.
+read, tested and run on its own. The TypeScript helpers live under
+[`scripts/src/azurebench/`](../../scripts/src/azurebench) and use the existing
+`scripts` package's `node --import tsx` runtime and Vitest tests. Both pipelines
+install that package with `npm ci --prefix scripts`; Python is only used to
+install `msbench-cli`.
 
 | Script | What it does |
 | --- | --- |
-| [`scripts/combine.mts`](scripts/combine.mts) | Merges this repository's dataset with the latest external sources into one dataset, one split per source, and pins every row to its source's commit |
-| [`scripts/release.sh`](scripts/release.sh) | `validate` or `publish`: runs `check-release.mts`, then `msbench-cli registry add benchmark --validate-only`, and when publishing, the real add |
-| [`scripts/check-release.mts`](scripts/check-release.mts) | Checks the metadata and dataset agree and every task pin is a pushed commit containing the task |
+| [`combine.ts`](../../scripts/src/azurebench/combine.ts) | Merges this repository's dataset with the latest external sources into one dataset, one split per source, and pins every row to its source's commit |
+| [`scripts/release.sh`](scripts/release.sh) | `validate` or `publish`: runs `check-release.ts`, then `msbench-cli registry add benchmark --validate-only`, and when publishing, the real add |
+| [`check-release.ts`](../../scripts/src/azurebench/check-release.ts) | Checks the metadata and dataset agree and every task pin is a pushed commit containing the task |
 | [`scripts/eval.sh`](scripts/eval.sh) | The eval pipeline's only step: picks the model, installs the CLIs, runs `build-agent.sh`, and, when submitting, reads Key Vault secrets (`capi=ours`) and runs `run-eval.sh` |
 | [`scripts/build-agent.sh`](scripts/build-agent.sh) | Builds the agent package: the official Copilot CLI agent files plus [`agent/`](agent) |
-| [`scripts/run-eval.sh`](scripts/run-eval.sh) | Picks the CAPI credentials and run identity, runs `msbench-cli run`, then `check-results.mts` |
-| [`scripts/check-results.mts`](scripts/check-results.mts) | Prints the run ID (in ADO also tags the build `msbench-run-<id>` and sets `RunEval.RUN_ID` for the "Display run ID" step) and passes only if every requested task is resolved |
+| [`scripts/run-eval.sh`](scripts/run-eval.sh) | Picks the CAPI credentials and run identity, runs `msbench-cli run`, then `check-results.ts` |
+| [`check-results.ts`](../../scripts/src/azurebench/check-results.ts) | Prints the run ID (in ADO also tags the build `msbench-run-<id>` and sets `RunEval.RUN_ID` for the "Display run ID" step) and passes only if every requested task is resolved |
 
-Each script documents its inputs and exit codes at the top.
+Each script documents its inputs and exit codes at the top. Run the shell
+scripts from the repository root. Invoke the helpers with
+`npm --prefix scripts run azurebench:combine -- <sources.json> <checkouts-dir> <output-dir>`,
+`azurebench:check-release`, or `azurebench:check-results`; path arguments are
+relative to the repository root, even though npm runs the helpers in `scripts/`.
 
 ## Set up in Azure DevOps (once)
 
@@ -115,10 +121,10 @@ currently private: only principals with a Registry binding
 
 1. The Validate stage checks out this repository and each external source at
    the latest commit of its branch.
-2. `combine.mts` writes the merged `dataset.jsonl`, one `splits/<split>.txt`
+2. `combine.ts` writes the merged `dataset.jsonl`, one `splits/<split>.txt`
    per source and `sources.lock.json`, which the log prints and which records
    the commit used per source. Source datasets name their repository
-   (`task_repo`, `task_repo_type`) but not a commit; `combine.mts` sets
+   (`task_repo`, `task_repo_type`) but not a commit; `combine.ts` sets
    `benchmark` and pins `task_repo_commit` on every row to the checked-out
    commit of its source. It fails on any of these:
    - a missing checkout;
@@ -127,7 +133,7 @@ currently private: only principals with a Registry binding
    - a row whose `task_repo` is not its source's `repository`;
    - a duplicate `instance_id` across sources;
    - a task pinned to a commit other than its source's.
-3. `release.sh` runs on the merged dataset. `check-release.mts` checks that
+3. `release.sh` runs on the merged dataset. `check-release.ts` checks that
    this repository's commit is pushed and finds each task's `task.toml` at its
    pinned commit, and `msbench-cli` publishes one `--split <split>=@<file>`
    per source. The `.txt` files only pass instance IDs to `msbench-cli`; the
@@ -239,12 +245,16 @@ release section above when the benchmark becomes public.
 
 ## Test the scripts locally
 
-With the pinned MSBench CLI installed and bash on `PATH`, run from the
-repository root:
+With Node supported by [`scripts/package.json`](../../scripts/package.json)
+and bash on `PATH`, run from the repository root (the commands also work in
+PowerShell):
 
 ```bash
-node --test pipelines/azurebench/pipeline.test.mts
+npm ci --prefix scripts
+npm --prefix scripts test -- src/azurebench/__tests__/pipeline.test.ts
+npm --prefix scripts run typecheck
+npm --prefix scripts run lint -- src/azurebench
 ```
 
 The tests run the real scripts against a stub `msbench-cli` with dummy values;
-nothing is submitted or published.
+the real MSBench CLI is not needed, and nothing is submitted or published.

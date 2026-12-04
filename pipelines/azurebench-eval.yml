@@ -80,6 +80,9 @@ extends:
                 inputs:
                   versionSpec: '24.x'
 
+              - script: npm ci --prefix scripts
+                displayName: Install TypeScript tooling
+
               - task: UsePythonVersion@0
                 inputs:
                   versionSpec: '3.12'

@@ -1,8 +1,8 @@
 /**
  * Merge AzureBench datasets from this repository and external repositories into one release.
  *
- * Usage: node combine.mts <sources.json> <checkouts-dir> <output-dir>
- * Run from the repository root. Check out each external source's branch (normally its latest
+ * Usage: npm --prefix scripts run azurebench:combine -- <sources.json> <checkouts-dir> <output-dir>
+ * Paths are relative to the repository root. Check out each external source's branch (normally its latest
  * commit) at <checkouts-dir>/<checkout> first. Every task is pinned to the commit checked out for
  * its source: this repository's tasks to its HEAD, external tasks to their checkout's HEAD.
  * Writes dataset.jsonl, splits/<split>.txt (one per source) and sources.lock.json, which records
@@ -12,6 +12,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { getRepoRoot } from "../shared/skill-helper.js";
 
 const SHA = /^[0-9a-f]{40}$/;
 const NAME = /^[a-z0-9][a-z0-9-]*$/;
@@ -71,7 +72,7 @@ function loadSource(source: Source, benchmark: string, checkouts: string, errors
   }
   if (errors.length > before) return undefined;
 
-  const root = path.resolve(external ? path.join(checkouts, source.checkout!) : ".");
+  const root = path.resolve(external ? path.join(checkouts, source.checkout!) : getRepoRoot());
   const commit = head(root);
   if (!commit || !SHA.test(commit)) {
     errors.push(`${where}: ${root} is not a git checkout`);
@@ -123,10 +124,10 @@ function loadSource(source: Source, benchmark: string, checkouts: string, errors
 
 function main(args: string[]): number {
   if (args.length !== 3) {
-    console.error("Usage: node combine.mts <sources.json> <checkouts-dir> <output-dir>");
+    console.error("Usage: npm --prefix scripts run azurebench:combine -- <sources.json> <checkouts-dir> <output-dir>");
     return 2;
   }
-  const [configPath, checkouts, output] = args;
+  const [configPath, checkouts, output] = args.map(arg => path.resolve(getRepoRoot(), arg));
   const config = JSON.parse(readFileSync(configPath, "utf8")) as { benchmark: string; sources: Source[] };
   const { benchmark, sources } = config;
   const errors: string[] = [];

@@ -81,7 +81,7 @@ extends:
               image: $(LINUXVMIMAGE)
               os: linux
             steps:
-              # Full history so check-release.mts can confirm each task pin is pushed.
+              # Full history so check-release.ts can confirm each task pin is pushed.
               - checkout: self
                 path: s
                 fetchDepth: 0
@@ -92,14 +92,16 @@ extends:
               - task: NodeTool@0
                 inputs:
                   versionSpec: '24.x'
+              - script: npm ci --prefix scripts
+                displayName: Install TypeScript tooling
               - script: |
                   set -euo pipefail
-                  node pipelines/azurebench/scripts/combine.mts benchmarks/azurebench/sources.json \
+                  npm --prefix scripts run azurebench:combine -- benchmarks/azurebench/sources.json \
                     "$(Agent.BuildDirectory)/sources" "$(releaseDir)"
                   cp ${{ variables.metadata }} "$(releaseDir)/registry.json"
                   cat "$(releaseDir)/sources.lock.json"
                 displayName: Merge latest sources into one dataset
-              # msbench-cli is a Python package; the release scripts are Node.
+              # msbench-cli is a Python package; the release helpers use the scripts TypeScript tooling.
               - task: UsePythonVersion@0
                 inputs:
                   versionSpec: '3.12'
@@ -163,6 +165,8 @@ extends:
                     - task: NodeTool@0
                       inputs:
                         versionSpec: '24.x'
+                    - script: npm ci --prefix scripts
+                      displayName: Install TypeScript tooling
                     - task: UsePythonVersion@0
                       inputs:
                         versionSpec: '3.12'

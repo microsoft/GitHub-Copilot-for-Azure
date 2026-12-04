@@ -72,5 +72,4 @@ mkdir -p "$RESULTS_DIR"
 status=0
 msbench-cli run "${args[@]}" || status=$?
 
-here="$(cd "$(dirname "$0")" && pwd)"
-node "$here/check-results.mts" "$RESULTS_DIR" "$status"
+npm --prefix scripts run azurebench:check-results -- "$RESULTS_DIR" "$status"

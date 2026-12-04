@@ -1,17 +1,18 @@
 // Run the AzureBench pipeline scripts against a stub msbench-cli.
 //
-// node --test pipelines/azurebench/pipeline.test.mts
+// npm --prefix scripts test -- src/azurebench/__tests__/pipeline.test.ts
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { describe, test } from "node:test";
+import { afterEach, describe, test } from "vitest";
 import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(HERE, "../..");
-const SCRIPTS = path.join(HERE, "scripts");
+const ROOT = path.resolve(HERE, "../../../..");
+const SCRIPTS = path.join(ROOT, "pipelines/azurebench/scripts");
+const HELPERS = path.resolve(HERE, "..");
 const SELF = "https://github.com/microsoft/GitHub-Copilot-for-Azure";
 const SHA = "a".repeat(40);
 
@@ -28,11 +29,19 @@ fi
 type Env = Record<string, string | undefined>;
 interface Result { status: number | null; stdout: string; stderr: string }
 
-const temp = () => mkdtempSync(path.join(tmpdir(), "azurebench-"));
+const temporary: string[] = [];
+const temp = () => {
+  const folder = mkdtempSync(path.join(tmpdir(), "azurebench-"));
+  temporary.push(folder);
+  return folder;
+};
+afterEach(() => {
+  for (const folder of temporary.splice(0)) rmSync(folder, { recursive: true, force: true, maxRetries: 3 });
+});
 const posix = (p: string) => p.split(path.sep).join("/");
 const read = (p: string) => readFileSync(p, "utf8");
 const pipeline = (name: string) => read(path.join(ROOT, "pipelines", name));
-const write = (file: string, text: string) => writeFileSync(file, text);
+const write = (file: string, text: string) => writeFileSync(file, text, { mode: 0o755 });
 
 function withBin(files: Record<string, string>): { folder: string; env: Env } {
   const folder = temp();
@@ -80,6 +89,37 @@ function git(cwd: string, ...args: string[]): string {
   return execFileSync("git", ["-C", cwd, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.autocrlf=false", ...args], { encoding: "utf8" }).trim();
 }
 
+function helper(script: string, args: string[]): Result {
+  const r = spawnSync(process.execPath, ["--import", "tsx", path.join(HELPERS, script), ...args], {
+    cwd: path.join(ROOT, "scripts"), encoding: "utf8",
+  });
+  return { status: r.status, stdout: r.stdout, stderr: r.stderr };
+}
+
+describe("TypeScript helpers", () => {
+  test.each(["combine.ts", "check-release.ts", "check-results.ts"])("%s preserves usage errors", script => {
+    const result = helper(script, []);
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /Usage: npm --prefix scripts run azurebench:/);
+  });
+
+  test.each([
+    { requested: 1, passed: 1, status: "0", expected: 0 },
+    { requested: 1, passed: 0, status: "0", expected: 1 },
+    { requested: 1, passed: 1, status: "1", expected: 1 },
+    { requested: 0, passed: 0, status: "0", expected: 1 },
+  ])("checks results from repository-relative paths: %j", ({ requested, passed, status, expected }) => {
+    const folder = temp();
+    write(path.join(folder, "report.json"), JSON.stringify({
+      requested_instance_count: requested,
+      summary: { benchmarks_overview: { b: { totals: { num_passed_cases: passed } } } },
+    }));
+    const result = helper("check-results.ts", [path.relative(ROOT, folder), status]);
+    assert.equal(result.status, expected, result.stderr);
+    assert.match(result.stdout, new RegExp(`Resolved ${passed}/${requested}`));
+  });
+});
+
 describe("eval", () => {
   function evaluate(capi: string, useIdentity: string, env: Env = {}) {
     return runScript("run-eval.sh", [], {
@@ -99,6 +139,7 @@ describe("eval", () => {
     assert.match(yaml, /- name: serviceConnection\n\s+value: azurebench_sc\n/);
     assert.doesNotMatch(yaml.slice(0, yaml.indexOf("\nvariables:")), /- name: serviceConnection/);
     assert.match(yaml, /- task: NodeTool@0/);
+    assert.match(yaml, /npm ci --prefix scripts/);
   });
 
   test("msbench uses CES proxy without bypass or credentials", () => {
@@ -142,7 +183,9 @@ describe("eval", () => {
 
   test("ours with BYOI clears bypass and passes credentials", () => {
     const good = { GITHUB_COPILOT_INTEGRATION_ID: "test-id", CAPI_HMAC_KEY: "test-key", CES_PROXY_BYPASS: "true" };
-    let { result, calls, seen } = evaluate("ours", "True", good);
+    const evaluated = evaluate("ours", "True", good);
+    const { seen } = evaluated;
+    let { result, calls } = evaluated;
     assert.equal(result.status, 0, result.stderr);
     const [args] = calls;
     assert.deepEqual(option(args, "--encrypted-env"), ["GITHUB_COPILOT_INTEGRATION_ID", "CAPI_HMAC_KEY"]);
@@ -199,7 +242,7 @@ describe("release", () => {
     DATASET: "", PRIVATE: "True", BACKEND: "ces-dev1", SOURCE_REPOSITORY: SELF, SOURCE_COMMIT: SHA, ...env,
   });
 
-  // This repository's dataset, pinned to HEAD as combine.mts does.
+  // This repository's dataset, pinned to HEAD as combine.ts does.
   function selfDataset(commit = git(ROOT, "rev-parse", "HEAD")): string {
     const row = JSON.parse(read(path.join(ROOT, "benchmarks/azurebench/dataset.jsonl")).split("\n")[0]);
     const file = path.join(temp(), "dataset.jsonl");
@@ -222,14 +265,15 @@ describe("release", () => {
     assert.match(publish, /^ {8}dependsOn: Validate\n {8}condition: succeeded\(\)\n/);
     assert.match(publish, /environment: azurebench-release\n/);
     assert.match(validate, /- checkout: azure_sdk\n/);
-    assert.match(validate, /node pipelines\/azurebench\/scripts\/combine\.mts /);
+    assert.match(validate, /npm --prefix scripts run azurebench:combine -- benchmarks\/azurebench\/sources\.json /);
     assert.match(validate, /1ES\.PublishPipelineArtifact@1[\s\S]*artifactName: azurebench-release\n\s+targetPath: \$\(releaseDir\)\n/);
-    assert.doesNotMatch(publish, /azure_sdk|combine\.mts/);
+    assert.doesNotMatch(publish, /azure_sdk|azurebench:combine/);
+    assert.equal([...yaml.matchAll(/npm ci --prefix scripts/g)].length, 2);
     assert.match(publish, /input: pipelineArtifact\n\s+artifactName: azurebench-release\n\s+targetPath: \$\(releaseDir\)\n/);
     assert.deepEqual([...yaml.matchAll(/VERSION: (\S+)/g)].map((m) => m[1]), ["auto", "auto"]);
     assert.deepEqual([...yaml.matchAll(/arguments: (\w+)/g)].map((m) => m[1]), ["validate", "publish"]);
     assert.deepEqual([...yaml.matchAll(/METADATA: (\S+)/g)].map((m) => m[1]), ["$(releaseDir)/registry.json", "$(releaseDir)/registry.json"]);
-    assert.ok(!existsSync(path.join(HERE, "combine-sources.yml")));
+    assert.ok(!existsSync(path.join(ROOT, "pipelines/azurebench/combine-sources.yml")));
   });
 
   test("validate only validates; publish validates then publishes", () => {
@@ -255,7 +299,7 @@ describe("release", () => {
     ({ result, calls } = runScript("release.sh", ["upload"], releaseEnv({ DATASET })));
     assert.equal(result.status, 2);
     assert.equal(calls.length, 0);
-  });
+  }, 15_000);
 
   test("unpushed pin stops validate before msbench; publish needs only a full SHA", () => {
     const DATASET = selfDataset("0".repeat(40));
@@ -263,7 +307,7 @@ describe("release", () => {
     assert.equal(result.status, 1);
     assert.match(result.stdout, /is not pushed/);
     assert.equal(calls.length, 0);
-    ({ result, calls } = runScript("release.sh", ["publish"], releaseEnv({ DATASET })));
+    ({ result } = runScript("release.sh", ["publish"], releaseEnv({ DATASET })));
     assert.equal(result.status, 0, result.stdout + result.stderr);
 
     ({ result, calls } = runScript("release.sh", ["publish"], releaseEnv({ DATASET: selfDataset("main") })));
@@ -296,8 +340,8 @@ describe("combine", () => {
       { split: "azure-skills", repository: SELF, dataset: "benchmarks/azurebench/dataset.jsonl" }, external] };
     write(path.join(folder, "sources.json"), JSON.stringify(config));
     const output = path.join(folder, "out");
-    const r = spawnSync(process.execPath, [path.join(SCRIPTS, "combine.mts"), path.join(folder, "sources.json"), folder, output], { cwd: ROOT, encoding: "utf8" });
-    return { result: { status: r.status, stdout: r.stdout, stderr: r.stderr }, output };
+    const result = helper("combine.ts", [path.relative(ROOT, path.join(folder, "sources.json")), path.relative(ROOT, folder), path.relative(ROOT, output)]);
+    return { result, output };
   }
 
   const release = (output: string) => runScript("release.sh", ["validate"], {
@@ -367,7 +411,7 @@ describe("combine", () => {
       assert.equal(result.status, 1);
       assert.ok(result.stdout.includes(message), result.stdout);
     }
-  });
+  }, 15_000);
 
   test("release always combines the checked-in sources", () => {
     const config = JSON.parse(read(path.join(ROOT, "benchmarks/azurebench/sources.json")));

@@ -5,6 +5,9 @@
   "type": "module",
   "scripts": {
     "build": "tsc",
+    "azurebench:combine": "node --import tsx src/azurebench/combine.ts",
+    "azurebench:check-release": "node --import tsx src/azurebench/check-release.ts",
+    "azurebench:check-results": "node --import tsx src/azurebench/check-results.ts",
     "checkCopilotCliCharBudget": "node --import tsx src/copilot-cli-char-budget.ts",
     "checkShellScriptPermissions": "node --import tsx src/check-shell-script-permissions.ts",
     "checkLineEndings": "node --import tsx src/line-endings/cli.ts",
