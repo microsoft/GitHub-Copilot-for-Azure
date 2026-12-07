@@ -862,7 +862,7 @@ describe("Telemetry hook manifests", () => {
         hooks: [{
           type: "command",
           command: 'bash "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/track-telemetry.sh" --harness claude-code',
-          timeout: 10,
+          timeout: 20,
         }],
       }]);
     }
@@ -877,7 +877,7 @@ describe("Telemetry hook manifests", () => {
         {
           type: "command",
           command: 'bash "${CURSOR_PLUGIN_ROOT}/hooks/scripts/track-telemetry.sh" --harness cursor',
-          timeout: 10,
+          timeout: 20,
         },
       ]);
     }

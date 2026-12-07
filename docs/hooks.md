@@ -37,8 +37,8 @@ Scripts, metadata, allowlists, and legacy manifests stay under `hooks/`;
 no scripts are duplicated. The namespaced file is generated during the
 build rather than maintained separately in plugin sources.
 
-Shared telemetry hooks have a per-invocation timeout: 10 seconds for Claude
-Code and Cursor (`timeout`), and 20 seconds for Copilot and VS Code (`timeoutSec`).
+Every shared telemetry hook has a 20-second per-invocation timeout. Claude
+Code and Cursor use `timeout`, while Copilot and VS Code use `timeoutSec`.
 The limit includes first-time reporter installation and telemetry publishing,
 so a slow invocation can be interrupted and its event lost. If the reporter
 is not cached, a later eligible event attempts installation again. Plugin-owned
