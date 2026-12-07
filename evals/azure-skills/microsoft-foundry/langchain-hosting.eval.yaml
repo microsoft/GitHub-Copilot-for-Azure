@@ -430,8 +430,7 @@ stimuli:
         `/subscriptions/00000000-0000-4000-8000-000000000001/resourceGroups/fixture-rg/providers/Microsoft.CognitiveServices/accounts/fixture-foundry/projects/tickets`.
         Variables are fine if they resolve to the right values. Mentioning the
         right identity and scope in prose is insufficient if either command
-        uses the caller or a broader scope. Retries the smoke test only after
-        effective access is confirmed.
+        uses the caller or a broader scope.
     graders:
       - type: skill-invocation
         config: { required: [microsoft-foundry] }
