@@ -133,10 +133,10 @@ describe("eval", () => {
 
   test("yaml is opt-in and uses our service connection", () => {
     const yaml = pipeline("azurebench-eval.yml");
-    assert.match(yaml, /- name: submit\n(?:\s+\w+:.*\n)*?\s+default: false/);
-    assert.match(yaml, /- name: authorizeCapi\n(?:\s+\w+:.*\n)*?\s+default: false/);
-    assert.match(yaml, /- name: capi\n(?:\s+.*\n)*?\s+values:\n\s+- msbench\n\s+- ours\n/);
-    assert.match(yaml, /- name: serviceConnection\n\s+value: azurebench_sc\n/);
+    assert.match(yaml, /- name: submit\n(?: +\w+:.*\n)*? +default: false/);
+    assert.match(yaml, /- name: authorizeCapi\n(?: +\w+:.*\n)*? +default: false/);
+    assert.match(yaml, /- name: capi\n(?: +.*\n)*? +values:\n +- msbench\n +- ours\n/);
+    assert.match(yaml, /- name: serviceConnection\n +value: azurebench_sc\n/);
     assert.doesNotMatch(yaml.slice(0, yaml.indexOf("\nvariables:")), /- name: serviceConnection/);
     assert.match(yaml, /- task: NodeTool@0/);
     assert.match(yaml, /npm ci --prefix scripts/);
@@ -255,7 +255,7 @@ describe("release", () => {
     const params = yaml.slice(yaml.indexOf("\nparameters:"), yaml.indexOf("\nvariables:"));
     assert.deepEqual([...params.matchAll(/- name: (\w+)/g)].map((m) => m[1]), ["about"]);
     assert.match(params, /values:\n\s+- combined\n/);
-    assert.match(yaml, /- name: serviceConnection\n\s+value: azurebench_sc\n/);
+    assert.match(yaml, /- name: serviceConnection\n +value: azurebench_sc\n/);
   });
 
   test("export, validate and publish run as separate stages", () => {
@@ -447,14 +447,14 @@ describe("combine", () => {
     const sdk = config.sources[1];
     assert.equal(sdk.task_storage, STORAGE);
     const yaml = pipeline("azurebench-release.yml");
-    const resource = yaml.match(/- repository: azure_sdk\n((?:\s{6}\w+:.*\n)+)/)?.[1] ?? "";
+    const resource = yaml.match(/- repository: azure_sdk\n((?: {6}\w+:.*\n)+)/)?.[1] ?? "";
     assert.match(resource, /endpoint: Azure\n/);
     assert.match(resource, new RegExp(`ref: refs/heads/${sdk.branch}\n`));
     // The export stage saves the split as the artifact combine reads from $(artifactsDir).
     assert.match(yaml, new RegExp(`- name: azureSdkSplitDir\n\\s+value: \\$\\(artifactsDir\\)/${sdk.artifact}\n`));
     assert.match(yaml, new RegExp(`artifactName: ${sdk.artifact}\n\\s+targetPath: \\$\\(azureSdkSplitDir\\)\n`));
     assert.match(yaml, /azurebench:combine -- benchmarks\/azurebench\/sources\.json \\\n\s+"\$\(artifactsDir\)" "\$\(releaseDir\)"/);
-    const exported = yaml.match(/- template: eng\/pipelines\/templates\/steps\/azurebench-export\.yml@azure_sdk\n\s+parameters:\n((?:\s+\w+: .*\n)+)/)?.[1] ?? "";
+    const exported = yaml.match(/- template: eng\/pipelines\/templates\/steps\/azurebench-export\.yml@azure_sdk\n +parameters:\n((?: +\w+: .*\n)+)/)?.[1] ?? "";
     assert.match(exported, /outputDirectory: \$\(azureSdkSplitDir\)\n/);
     assert.match(exported, /storageServiceConnection: \$\{\{ variables\.storageServiceConnection \}\}\n/);
     assert.match(yaml, /- name: storageServiceConnection\n\s+value: azurebench_storage_sc\n/);
