@@ -202,7 +202,7 @@ This step runs automatically after deploy. Ask the user which source to use and 
 
 | Choice | Command | What's next |
 |---|---|---|
-| (a) Agent instructions | `azd ai eval generate --from agent --agent-instruction '<agent purpose>' --no-wait --no-prompt` (use the service's `description:` in `azure.yaml`; to prevent shell injection, do not interpolate the text into shell source; pass via an argument array or read it as data into a variable and pass `"$desc"` in Bash or `$desc` in PowerShell). | Generation runs server-side. Tell the user: *"Suite submitted. Collect the artifacts, configure and create the eval, then run `azd ai eval run start` whenever you're ready."* |
+| (a) Agent instructions | `azd ai eval generate --from agent --agent-instruction "$desc" --no-wait --no-prompt` (to prevent shell injection, read the service's `description:` from `azure.yaml` into a variable `desc` and pass `"$desc"` in Bash or `$desc` in PowerShell instead of pasting raw text into the command). | Generation runs server-side. Tell the user: *"Suite submitted. Collect the artifacts, configure and create the eval, then run `azd ai eval run start` whenever you're ready."* |
 | (b) Historical traces | `azd ai eval generate --from traces --trace-days 3 --max-samples 50 --no-wait --no-prompt` | Same as (a). |
 | (c) Existing `azure.eval.yaml` | Skip `generate`. | Tell the user: *"Using existing `azure.eval.yaml`. Create the eval with `azd ai eval create` if needed, then run `azd ai eval run start` when ready."* |
 | (d) No / later | Skip. | Tell the user: *"You can run `azd ai eval generate` (and then `eval run start` after setup) anytime."* |
@@ -261,7 +261,7 @@ Each env has its own `AGENT_<SVC>_*` vars.
 | `subscription quota exceeded` | Ask user to request quota; do not auto-retry. |
 | Bicep deploy errors | Forward `error.details[]` verbatim to the user. |
 | `RoleAssignmentUpdateNotPermitted` during provision | A role assignment already exists but conflicts. Check for existing role assignments with `az role assignment list --scope <resource-scope>`. The provision may have succeeded for all resources except RBAC — verify with `azd ai project show` and manually assign the `Cognitive Services User` role to the agent identity if needed. |
-| `eval generate` needs agent instructions | Retry with `--agent-instruction '<agent purpose>'` (to prevent shell injection, pass as data via an argument array or variable as in Step 6 option (a)). |
+| `eval generate` needs agent instructions | Retry with `--agent-instruction "$desc"` (pass via a variable as in Step 6 option (a) to prevent shell injection). |
 
 For deeper logs, see [troubleshoot](../troubleshoot/troubleshoot.md).
 
@@ -386,7 +386,7 @@ This step runs automatically after deploy. Ask the user which source to use and 
 
 | Choice | Command | What's next |
 |---|---|---|
-| (a) Agent instructions | `azd ai eval generate --from agent --agent-instruction '<agent purpose>' --no-wait --no-prompt` (to prevent shell injection, do not interpolate the text into shell source; pass via an argument array or read it as data into a variable and pass `"$desc"` in Bash or `$desc` in PowerShell). | Generation runs server-side. Tell the user: *"Suite submitted. Collect the artifacts, configure and create the eval, then run `azd ai eval run start` whenever you're ready."* |
+| (a) Agent instructions | `azd ai eval generate --from agent --agent-instruction "$desc" --no-wait --no-prompt` (to prevent shell injection, read the agent purpose into a variable `desc` and pass `"$desc"` in Bash or `$desc` in PowerShell instead of pasting raw text into the command). | Generation runs server-side. Tell the user: *"Suite submitted. Collect the artifacts, configure and create the eval, then run `azd ai eval run start` whenever you're ready."* |
 | (b) Historical traces | `azd ai eval generate --from traces --trace-days 3 --max-samples 50 --no-wait --no-prompt` | Same as (a). |
 | (c) Existing `azure.eval.yaml` | Skip `generate`. | Tell the user: *"Using existing `azure.eval.yaml`. Create the eval with `azd ai eval create` if needed, then run `azd ai eval run start` when ready."* |
 | (d) No / later | Skip. | Tell the user: *"You can run `azd ai eval generate` (and then `eval run start` after setup) anytime."* |

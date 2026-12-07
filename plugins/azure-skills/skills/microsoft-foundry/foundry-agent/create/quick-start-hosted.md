@@ -311,7 +311,7 @@ Run the smoke invocation only as part of the requested deployment or test. If th
 
 Directly submit the eval suite generation asynchronously, do not ask the user for confirmation.
 
-Read the agent service's `description:` from `azure.yaml` (the value you set in Step 5) and pass it literally as `--agent-instruction` to prevent shell injection (do not interpolate the text into shell source; pass via an argument array or read it as data into a variable and pass `"$desc"` in Bash or `$desc` in PowerShell):
+Read the agent service's `description:` from `azure.yaml` (the value you set in Step 5) and pass it as `--agent-instruction` (to prevent shell injection, read it into a variable `desc` and pass `"$desc"` in Bash or `$desc` in PowerShell instead of pasting raw text into the command):
 
 ```bash
 azd ai eval generate --from agent --agent-instruction "$desc" --no-wait --no-prompt
