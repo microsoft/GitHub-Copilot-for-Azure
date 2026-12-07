@@ -374,7 +374,8 @@ describe("generated hook metadata", () => {
         .flatMap(entries => entries.flatMap(entry => entry.hooks ?? [entry]));
       expect(registrations.length).toBeGreaterThan(0);
       for (const registration of registrations) {
-        expect(registration[name === "copilot-hooks.json" ? "timeoutSec" : "timeout"]).toBe(10);
+        expect(registration[name === "copilot-hooks.json" ? "timeoutSec" : "timeout"])
+          .toBe(name === "copilot-hooks.json" ? 20 : 10);
       }
     }
 

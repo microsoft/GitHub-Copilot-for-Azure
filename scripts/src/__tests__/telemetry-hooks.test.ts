@@ -838,7 +838,7 @@ describe("Telemetry hook manifests", () => {
       expect(entries).toHaveLength(1);
       const entry = entries[0];
       expect(entry.env).toBeUndefined();
-      expect(entry.timeoutSec).toBe(10);
+      expect(entry.timeoutSec).toBe(20);
       // Preserve the host-expanded token rather than substituting the fixture's PLUGIN_ROOT.
       expect(entry.windows).toBe(
         'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "${PLUGIN_ROOT}/hooks/scripts/track-telemetry.ps1" -Harness copilot-vscode',
