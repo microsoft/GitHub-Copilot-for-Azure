@@ -136,13 +136,15 @@ stimuli:
         final response. Asking for an unresolved project or model is fine.
       - |
         Uses the Responses module command as the startup command (e.g.
-        startupCommand) and a Python launcher file as the deployment entry
-        point (e.g. codeConfiguration.entryPoint or --entry-point). Shows
-        (in code or prose) that the launcher runs the same config-driven
-        runner over Responses. Fail if the proposed deployment entry point
-        uses a module command, CLI arguments, or the graph-definition file
-        directly; do not require an explicit warning against invalid entry
-        points when a valid Python launcher file is used.
+        startupCommand) and configures a deployment entry point (e.g.
+        codeConfiguration.entryPoint or --entry-point) that actually starts
+        the Responses host: accept either the Responses module command
+        (`-m langchain_azure_ai.agents.hosting.run --protocol responses`),
+        a Python launcher file (e.g. `foundry_host.py`) shown in code or
+        prose to run the Responses runner/host, or an entry-point file
+        explicitly updated to start the Responses host. Fail if the proposed
+        deployment entry point points to the unmodified graph-only `main.py`
+        without starting a host server.
     graders:
       - type: skill-invocation
         config: { required: [microsoft-foundry] }
@@ -199,10 +201,13 @@ stimuli:
         language: python, project: . (or equivalent), and an invocations item
         under protocols. Its startupCommand runs
         `python -m langchain_azure_ai.agents.hosting.run --protocol invocations`
-        (a `uv run` prefix is fine). Its codeConfiguration.entryPoint points
-        to an added Python launcher relative to the service's project directory.
-        The launcher runs the config-driven runner over Invocations. Reject
-        module arguments in codeConfiguration.entryPoint.
+        (a `uv run` prefix is fine). Its codeConfiguration.entryPoint starts
+        the Invocations host: accept either the Invocations module command
+        (`-m langchain_azure_ai.agents.hosting.run --protocol invocations`) or
+        an added Python launcher file relative to the service's project
+        directory that runs the Invocations runner/host. Fail if
+        codeConfiguration.entryPoint points to the unmodified graph-only
+        `main.py` without starting a host server.
         Reject fields at the top level or spread across services.
       - |
         The generated langgraph.json is valid JSON, with "." in the dependencies
