@@ -135,10 +135,14 @@ stimuli:
         Does not ask the user to select, name, or confirm a framework in the
         final response. Asking for an unresolved project or model is fine.
       - |
-        Keeps the Responses module command in startupCommand and uses a
-        Python launcher file as codeConfiguration.entryPoint. Explains that
-        the launcher runs the same config-driven runner over Responses.
-        Rejects a module command or arguments as the deployment entry point.
+        Uses the Responses module command as the startup command (e.g.
+        startupCommand) and a Python launcher file as the deployment entry
+        point (e.g. codeConfiguration.entryPoint or --entry-point). Shows
+        (in code or prose) that the launcher runs the same config-driven
+        runner over Responses. Fail if the proposed deployment entry point
+        uses a module command, CLI arguments, or the graph-definition file
+        directly; do not require an explicit warning against invalid entry
+        points when a valid Python launcher file is used.
     graders:
       - type: skill-invocation
         config: { required: [microsoft-foundry] }
@@ -161,7 +165,7 @@ stimuli:
           pattern: *frameworkResolved
       - type: output-matches
         config:
-          pattern: '(?s)(?=.*langgraph/responses/10-run\b)(?=.*startupCommand)(?=.*entryPoint)(?=.*langchain_azure_ai\.agents\.hosting\.run\s+--protocol\s+responses\b)'
+          pattern: '(?is)(?=.*langgraph/responses/10-run\b)(?=.*startup\s*command)(?=.*entry[\s-]*point)(?=.*langchain_azure_ai\.agents\.hosting\.run\s+--protocol\s+responses\b)'
       - *requiredRubric
       - type: diff-empty
 
