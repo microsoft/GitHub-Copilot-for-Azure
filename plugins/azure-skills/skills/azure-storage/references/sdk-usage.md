@@ -98,17 +98,17 @@ func main() {
 
 **Rust** - Upload Blob:
 ```rust
+use azure_core::http::{RequestContent, Url};
 use azure_identity::DeveloperToolsCredential;
-use azure_storage_blob::{BlobClient, BlobClientOptions};
+use azure_storage_blob::BlobServiceClient;
 
 let credential = DeveloperToolsCredential::new(None)?;
-let blob_client = BlobClient::new(
-    "https://ACCOUNT.blob.core.windows.net/",
-    "my-container",
-    "my-blob.txt",
+let service_client = BlobServiceClient::new(
+    Url::parse("https://ACCOUNT.blob.core.windows.net/")?,
     Some(credential),
-    Some(BlobClientOptions::default()),
+    None,
 )?;
+let blob_client = service_client.blob_client("my-container", "my-blob.txt");
 let data = b"Hello, Azure Storage!";
-blob_client.upload(None, data.to_vec().into()).await?;
+blob_client.upload(RequestContent::from(data.to_vec()), None).await?;
 ```
