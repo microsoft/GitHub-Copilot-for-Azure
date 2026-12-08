@@ -5,7 +5,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "@azure/mcp@3.0.1",
+        "@azure/mcp@3.0.2",
         "server",
         "start"
       ]
