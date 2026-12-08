@@ -1,11 +1,11 @@
 # Reference Token Splitting
 
-References exceeding the 1000-token recommended target may be split into smaller files. The configured limit is 5000 tokens.
+References exceeding the recommended and configured 5000-token limit should be split into smaller files.
 
 ## Procedure
 
 1. Calculate tokens for each reference file
-2. For files over the 1000-token recommended target, consider splitting into logical sections
+2. Split files exceeding 5000 tokens into logical sections
 3. Keep each file within the configured 5000-token limit
 
 ## Splitting Pattern
@@ -13,7 +13,7 @@ References exceeding the 1000-token recommended target may be split into smaller
 ```
 # Before
 references/
-└── large-guide.md          # 1500 tokens
+└── large-guide.md          # 6500 tokens
 
 # After
 references/

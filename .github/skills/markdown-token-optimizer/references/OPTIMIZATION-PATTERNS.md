@@ -124,14 +124,14 @@ List resources: `az resource list -g mygroup`
 ### Progressive Disclosure Structure
 
 ```
-SKILL.md (< 500 tokens)
+SKILL.md (up to 5000 tokens)
 ├── Overview (what + when)
 ├── Quick workflow (numbered steps)
 ├── Key commands/tools table
 └── Links to references
 
 references/
-├── DETAILED-GUIDE.md (< 1000 tokens each)
+├── DETAILED-GUIDE.md (up to 5000 tokens)
 ├── TROUBLESHOOTING.md
 └── EXAMPLES.md
 ```

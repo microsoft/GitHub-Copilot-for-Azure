@@ -30,7 +30,7 @@ See [ANTI-PATTERNS.md](references/ANTI-PATTERNS.md) for detection patterns and [
 
 - Suggest only (no auto-modification)  
 - Preserve clarity in all optimizations
-- Recommended targets: SKILL.md <500 tokens, references <1000 tokens. These are authoring goals; the configured limit is 5000 tokens for each markdown pattern in `.token-limits.json`.
+- The recommended and configured limit is 5000 tokens for each markdown pattern in `.token-limits.json`.
 
 ## References
 
