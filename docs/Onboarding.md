@@ -156,10 +156,12 @@ AI agents load skill content into their context window, which has finite capacit
 
 We recommend skills to respect these token limits.
 
-| File Type | Limit | Action if Exceeded |
-|-----------|------------|-------------------|
-| SKILL.md | <5000 tokens | Move content to `references/` |
-| references/*.md | <2000 tokens | Split into multiple files |
+| File Type | Configured Limit | Recommended Target | Action if Exceeded |
+|-----------|------------------|--------------------|---------------------|
+| SKILL.md | 5000 tokens | 500 tokens | Move content to `references/` |
+| references/*.md | 5000 tokens | 1000 tokens | Split into multiple files |
+
+The automated check enforces the configured limits in `.token-limits.json`; recommended targets are authoring guidance.
 
 Token estimation: **~4 characters = 1 token**
 

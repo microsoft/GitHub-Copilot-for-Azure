@@ -8,8 +8,8 @@ Best practices for writing Agent Skills per the [Agent Skills Specification](htt
 |------------|-------|-------|
 | `name` field | 1-64 chars | Lowercase, hyphens only, no consecutive hyphens |
 | `description` field | 1-1024 chars | Describe what AND when to use |
-| SKILL.md body | < 5000 tokens | ~500 lines max |
-| Reference files | < 1000 tokens | Load on demand |
+| SKILL.md body | 5000-token configured limit; 500-token recommended target | ~500 lines max |
+| Reference files | 5000-token configured limit; 1000-token recommended target | Load on demand |
 
 ## Sections
 

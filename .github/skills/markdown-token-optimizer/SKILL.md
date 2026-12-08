@@ -4,7 +4,7 @@ description: "Analyzes markdown files for token efficiency. TRIGGERS: optimize m
 license: MIT
 metadata:
   author: Microsoft
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # Markdown Token Optimizer
@@ -30,7 +30,7 @@ See [ANTI-PATTERNS.md](references/ANTI-PATTERNS.md) for detection patterns and [
 
 - Suggest only (no auto-modification)  
 - Preserve clarity in all optimizations
-- SKILL.md target: <500 tokens, references: <1000 tokens
+- Recommended targets: SKILL.md <500 tokens, references <1000 tokens. These are authoring goals; the configured limit is 5000 tokens for each markdown pattern in `.token-limits.json`.
 
 ## References
 
