@@ -105,7 +105,7 @@ Follow [support-request.md](references/support-request.md):
 
 ### Step 8 — Close
 
-End every session with one outcome, whether or not a record is kept. Read that outcome's file and follow it:
+End every session with one outcome, after any escalation offer is settled, whether or not a record is kept. Read that outcome's file and follow it:
 
 | Outcome | When |
 |---------|------|
