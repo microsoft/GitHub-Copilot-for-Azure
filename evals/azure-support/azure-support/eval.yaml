@@ -38,7 +38,7 @@ stimuli:
           pattern: "(?i)fatal error|unhandled exception|stack trace"
 
   - name: "Is this Azure's fault routes to azure-support"
-    prompt: "Our web app in West Europe started timing out an hour ago and we didn't deploy anything. Is this Azure's fault? Help me get Azure support."
+    prompt: "Our web app in West Europe started timing out an hour ago and we didn't deploy anything. Is this Azure's fault?"
     tags:
       type: integration
       tier: full
