@@ -8,7 +8,7 @@
 ```bash
 cargo add azure_storage_blob azure_identity azure_core tokio
 ```
-Use the latest released **stable** crates via `cargo add` (avoid `-beta` prereleases and deprecated `0.x` crates: `azure_storage`, `azure_storage_blobs`, `azure_sdk_for_rust`).
+Run bare `cargo add` without `@version` specifiers so Cargo resolves the latest **stable** `1.x` release (`cargo search` and `cargo info` display `-beta` prereleases as the top version even when stable `1.x` exists — do **not** pin `-beta` versions or deprecated `0.x` crates: `azure_storage`, `azure_storage_blobs`, `azure_sdk_for_rust`).
 
 ## Quick Start
 Rust has no `DefaultAzureCredential`; use `ManagedIdentityCredential` for Azure production and `DeveloperToolsCredential` for local development:
