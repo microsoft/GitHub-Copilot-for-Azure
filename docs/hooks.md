@@ -37,6 +37,13 @@ Scripts, metadata, allowlists, and legacy manifests stay under `hooks/`;
 no scripts are duplicated. The namespaced file is generated during the
 build rather than maintained separately in plugin sources.
 
+Every shared telemetry hook has a 20-second per-invocation timeout. Claude
+Code and Cursor use `timeout`, while Copilot and VS Code use `timeoutSec`.
+The limit includes first-time reporter installation and telemetry publishing,
+so a slow invocation can be interrupted and its event lost. If the reporter
+is not cached, a later eligible event attempts installation again. Plugin-owned
+registrations retain their own timeout settings.
+
 After assembling hooks, the build generates `hooks/allowlists/allowed-skills.txt`
 and `hooks/allowlists/allowed-references.txt` in each plugin package. These
 plugin-specific, newline-separated lists describe the packaged skills and their

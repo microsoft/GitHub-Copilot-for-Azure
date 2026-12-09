@@ -343,6 +343,46 @@ describe("generated hook metadata", () => {
     expectAssemblySuccess();
   });
 
+  it("preserves shared hook timeouts in assembled plugin manifests", () => {
+    const manifestNames = [
+      "claude-hooks.json",
+      "copilot-hooks.json",
+      "cursor-hooks.json",
+    ];
+    for (const name of manifestNames) {
+      write(
+        join(fixtureRoot, "hooks", name),
+        readFileSync(join(repoRoot, "hooks", name), "utf8"),
+      );
+    }
+
+    expectAssemblySuccess();
+
+    type HookRegistration = {
+      timeout?: number;
+      timeoutSec?: number;
+      hooks?: HookRegistration[];
+    };
+    for (const name of manifestNames) {
+      const source = JSON.parse(readFileSync(join(repoRoot, "hooks", name), "utf8"));
+      const compiled = JSON.parse(
+        readFileSync(join(outputRoot, pluginName, "hooks", name), "utf8"),
+      ) as { hooks: Record<string, HookRegistration[]> };
+      expect(compiled).toEqual(source);
+
+      const registrations = Object.values(compiled.hooks)
+        .flatMap(entries => entries.flatMap(entry => entry.hooks ?? [entry]));
+      expect(registrations.length).toBeGreaterThan(0);
+      for (const registration of registrations) {
+        expect(registration[name === "copilot-hooks.json" ? "timeoutSec" : "timeout"])
+          .toBe(20);
+      }
+    }
+
+    expect(readFileSync(join(outputRoot, pluginName, "com.github.copilot", "hooks", "hooks.json")))
+      .toEqual(readFileSync(join(outputRoot, pluginName, "hooks", "copilot-hooks.json")));
+  });
+
   it("copies only compiled copilot-hooks.json into the namespace and refreshes it", () => {
     const shared = { type: "command", bash: "${PLUGIN_ROOT}/hooks/scripts/shared.sh" };
     const local = { type: "command", bash: "${PLUGIN_ROOT}/hooks/scripts/local.sh" };
