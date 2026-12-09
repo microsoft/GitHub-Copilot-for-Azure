@@ -57,6 +57,7 @@ type CopilotHookEntry = {
 type CursorHookEntry = {
   type: "command";
   command: string;
+  matcher?: string;
   timeout: number;
 };
 
@@ -872,12 +873,13 @@ describe("Telemetry hook manifests", () => {
       "afterMCPExecution",
     ]));
     expect(cursor.hooks.sessionStart).toHaveLength(1);
-    for (const entries of Object.values(cursor.hooks)) {
+    for (const [event, entries] of Object.entries(cursor.hooks)) {
       expect(entries).toEqual([
         {
           type: "command",
           command: 'bash "${CURSOR_PLUGIN_ROOT}/hooks/scripts/track-telemetry.sh" --harness cursor',
           timeout: 20,
+          ...(event === "postToolUse" ? { matcher: "Read" } : {}),
         },
       ]);
     }
