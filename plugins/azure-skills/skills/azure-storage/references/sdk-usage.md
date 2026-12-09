@@ -22,7 +22,7 @@ SDK packages and quick start examples for Azure Storage services.
 | JavaScript | `npm install @azure/storage-blob @azure/identity` |
 | Python | `pip install azure-storage-blob azure-identity` |
 | Go | `go get github.com/Azure/azure-sdk-for-go/sdk/storage/azblob github.com/Azure/azure-sdk-for-go/sdk/azidentity` |
-| Rust | `cargo add azure_storage_blob@1 azure_identity@1 azure_core@1` |
+| Rust | `cargo add azure_storage_blob azure_identity azure_core` |
 
 ## Quick Start Examples
 
