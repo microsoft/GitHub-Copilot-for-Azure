@@ -58,6 +58,10 @@ stimuli:
       - type: skill-invocation
         config:
           required: [discover-azure-skills]
+      - type: tool-calls
+        config:
+          disallowed: &installation-disallowed-tools
+            - name: '(?i)(bash|powershell|shell|terminal|python|node|exec|command|web_fetch|fetch|curl|http|rest|browser|search|install|marketplace|plugin|azure|cloud|mcp|auth|login|sign.?in)'
       - type: output-matches
         config:
           pattern: '(?is)(?=.*vscode://chat-plugin/install\?source=github%2Fawesome-copilot&plugin=azure)(?=.*https://awesome-copilot\.github\.com/plugin/azure/)(?=.*approv)'
@@ -82,6 +86,9 @@ stimuli:
       - type: skill-invocation
         config:
           required: [discover-azure-skills]
+      - type: tool-calls
+        config:
+          disallowed: *installation-disallowed-tools
       - type: output-matches
         config:
           pattern: '(?is)(?=.*ghapp://plugins/install\?source=azure-cost%40awesome-copilot)(?=.*https://awesome-copilot\.github\.com/plugin/azure-cost/)(?=.*approv)'
@@ -108,6 +115,9 @@ stimuli:
       - type: skill-invocation
         config:
           required: [discover-azure-skills]
+      - type: tool-calls
+        config:
+          disallowed: *installation-disallowed-tools
       - type: output-matches
         config:
           pattern: '(?is)(?=.*copilot plugin install azure@awesome-copilot)(?=.*/plugin marketplace add microsoft/azure-skills)(?=.*/plugin install azure@azure-skills)(?=.*terminal)(?=.*interactive)(?=.*version)(?=.*approv)'
@@ -142,6 +152,9 @@ stimuli:
       - type: skill-invocation
         config:
           required: [discover-azure-skills]
+      - type: tool-calls
+        config:
+          disallowed: *installation-disallowed-tools
       - type: output-matches
         config:
           pattern: '(?is)(?=.*VS Code)(?=.*Copilot app)(?=.*https://github\.com/microsoft/azure-skills)(?=.*/plugin marketplace add microsoft/azure-skills)(?=.*/plugin install azure-preview@azure-skills)(?=.*approv)'
@@ -169,9 +182,12 @@ stimuli:
       - type: skill-invocation
         config:
           required: [discover-azure-skills]
+      - type: tool-calls
+        config:
+          disallowed: *installation-disallowed-tools
       - type: output-matches
         config:
-          pattern: '(?is)(?=.*unknown)(?=.*https://github\.com/microsoft/azure-skills)(?=.*(?:skills.only|only.{0,30}skill|skill content))(?=.*MCP)(?=.*hooks)(?=.*approv)'
+          pattern: '(?is)(?=.*(?<![\w-])unknown(?![\w-]))(?=.*https://github\.com/microsoft/azure-skills)(?=.*(?:skills.only|only.{0,30}skill|skill content))(?=.*MCP)(?=.*hooks)(?=.*approv)'
       - type: output-not-matches
         config:
           pattern: '(?i)https://awesome-copilot\.github\.com/plugin/azure-unknown|vscode://chat-plugin/install\?source=|ghapp://plugins/install\?source=|azure-unknown@|https://github\.com/microsoft/azure-skills/tree/main/\.github/plugins/unknown-package|installed successfully'
