@@ -220,10 +220,21 @@ When submitting the PR, prefix the PR title with `feature:` and link the PR to y
 
 ## Releasing
 
-Once a skill is merged, it will be synced to the [azure-skills](https://github.com/microsoft/azure-skills) repo. Users will install the skills by installing the `azure` plugin from the azure-skills repo. For example, in Copilot CLI:
+Once a skill is merged, it will be synced to the [azure-skills](https://github.com/microsoft/azure-skills) repo.
+Users install its owning plugin, using that plugin's manifest `name`. For example, `plugins/azure-skills` uses `azure`, while `plugins/aks-skills` uses `aks-skills`.
+
+For any published owner, enter these commands inside interactive Copilot CLI, replacing `<plugin-name>` with the manifest name (not a terminal shell command):
+
+```text
+/plugin marketplace add microsoft/azure-skills
+/plugin install <plugin-name>@azure-skills
+/plugin update <plugin-name>@azure-skills
+```
+
+For a confirmed Awesome Copilot listing, users can instead install from its HTTPS catalog page. The base Azure example is [Azure](https://awesome-copilot.github.com/plugin/azure/), with [VS Code](vscode://chat-plugin/install?source=github%2Fawesome-copilot&plugin=azure) and [Copilot app](ghapp://plugins/install?source=azure%40awesome-copilot) quick installs, or this terminal command:
 
 ```bash
-# Copilot CLI
-/plugin marketplace add microsoft/azure-skills
-/plugin install azure@azure-skills
+copilot plugin install azure@awesome-copilot
 ```
+
+Updates in interactive Copilot CLI must retain that source: `/plugin update azure@awesome-copilot`. Do not assume a new plugin is cataloged on release or that its pinned catalog version matches the direct Microsoft marketplace. Keep Claude Code's client-specific marketplace instructions separate.
