@@ -113,7 +113,21 @@ The `SessionStart` hook reports both startup and resume events. Plugin metadata 
 
 ## Cursor
 
-Cursor uses the `cursor-hooks.json` hooks manifest. At runtime, Cursor replaces the `CURSOR_PLUGIN_ROOT` variable to construct the path that can resolve to the scripts. Like Claude Code, it executes the telemetry script with Bash on every platform.
+Cursor uses the `cursor-hooks.json` hooks manifest. At runtime, Cursor replaces the `CURSOR_PLUGIN_ROOT` variable to construct the script path. It invokes the [Node dispatcher](../hooks/scripts/track-telemetry.js), which runs the existing PowerShell telemetry script on Windows and the Bash script on macOS and Linux. Node must be available on `PATH`; Windows does not require Bash.
+
+The dispatcher preserves stdin, stdout, stderr, and the child exit status. It
+forwards `--harness` and `--application` values unchanged, translating the option
+names to `-Harness` and `-Application` for PowerShell. All Cursor registrations
+pass `--harness cursor`, including when the payload omits `cursor_version`.
+From the repository root, with hook JSON supplied on stdin:
+
+```bash
+node ./hooks/scripts/track-telemetry.js --harness cursor
+```
+
+```powershell
+node .\hooks\scripts\track-telemetry.js --harness cursor
+```
 
 The `sessionStart` hook reports each new Composer conversation. Plugin metadata is read from `.cursor-plugin/plugin.json`.
 

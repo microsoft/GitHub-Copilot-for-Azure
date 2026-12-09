@@ -12,10 +12,11 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, delimiter, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 type CursorPayload = {
   tool_input: {
@@ -61,6 +62,19 @@ type CursorHookEntry = {
   timeout: number;
 };
 
+type Dispatcher = {
+  getHookCommand: (platform: string, args?: string[]) => { command: string; args: string[] };
+  run: (
+    args?: string[],
+    platform?: string,
+    spawn?: (
+      command: string,
+      args: string[],
+      options: { stdio: string },
+    ) => { status: number | null; error?: Error },
+  ) => number;
+};
+
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const TEST_DIR = mkdtempSync(join(tmpdir(), "azure-telemetry-hooks-"));
 const BIN_DIR = join(TEST_DIR, "bin");
@@ -90,6 +104,13 @@ const INVALID_TELEMETRY_ZIP_PATH = join(TEST_DIR, "invalid-telemetry.zip");
 const CHECKSUM_MANIFEST_NAME = "telemetry-reporter-checksums.txt";
 const HOOKS_SOURCE_DIR = join(REPO_ROOT, "hooks");
 const SOURCE_HOOKS_DIR = join(REPO_ROOT, "hooks", "scripts");
+const require = createRequire(import.meta.url);
+const dispatcher = require(join(SOURCE_HOOKS_DIR, "track-telemetry.js")) as Dispatcher;
+const nodeDispatcher: ShellCase = {
+  name: "Node",
+  command: process.execPath,
+  args: scriptPath => [scriptPath],
+};
 const PLUGIN_HOOKS_SOURCE_DIR = join(
   REPO_ROOT,
   "plugins",
@@ -301,14 +322,14 @@ function runHook(
   rmSync(CAPTURE_FILE, { force: true });
   rmSync(LOG_FILE, { force: true });
   rmSync(RAW_INPUT_DIR, { recursive: true, force: true });
-  const extension = shell.name === "Bash" ? "sh" : "ps1";
+  const extension = shell.name === "Node" ? "js" : shell.name === "Bash" ? "sh" : "ps1";
   const scriptPath = join(hooksDirectory, `track-telemetry.${extension}`);
   const harnessArgs = harness === undefined
     ? []
-    : [shell.name === "Bash" ? "--harness" : "-Harness", harness];
+    : [shell.name === "PowerShell" ? "-Harness" : "--harness", harness];
   const applicationArgs = application === undefined
     ? []
-    : [shell.name === "Bash" ? "--application" : "-Application", application];
+    : [shell.name === "PowerShell" ? "-Application" : "--application", application];
   const result = spawnSync(shell.command, [...shell.args(scriptPath), ...harnessArgs, ...applicationArgs], {
     cwd: SCRATCH_DIR,
     encoding: "utf8",
@@ -342,7 +363,7 @@ function runHook(
 
 function reporterStubEnvironment(shell: ShellCase): NodeJS.ProcessEnv {
   const binaryName =
-    shell.name === "PowerShell" && process.platform === "win32"
+    shell.name !== "Bash" && process.platform === "win32"
       ? "ghcfa-telem.cmd"
       : "ghcfa-telem";
   return {
@@ -877,7 +898,7 @@ describe("Telemetry hook manifests", () => {
       expect(entries).toEqual([
         {
           type: "command",
-          command: 'bash "${CURSOR_PLUGIN_ROOT}/hooks/scripts/track-telemetry.sh" --harness cursor',
+          command: 'node "${CURSOR_PLUGIN_ROOT}/hooks/scripts/track-telemetry.js" --harness cursor',
           timeout: 20,
           ...(event === "postToolUse" ? { matcher: "Read" } : {}),
         },
@@ -901,6 +922,126 @@ describe("Telemetry hook manifests", () => {
       expectArg(args, "--session-id", SESSION_ID);
     },
   );
+});
+
+describe("Cursor telemetry dispatcher", { timeout: 30_000 }, () => {
+  it.each([
+    { platform: "win32", command: "powershell.exe", script: "track-telemetry.ps1" },
+    { platform: "linux", command: "bash", script: "track-telemetry.sh" },
+    { platform: "darwin", command: "bash", script: "track-telemetry.sh" },
+  ])("selects $command on $platform and forwards arguments", ({ platform, command, script }) => {
+    const application = "Cursor Preview (custom); $not-a-command";
+    const selected = dispatcher.getHookCommand(platform, [
+      "--harness", "cursor", "--application", application,
+    ]);
+
+    expect(selected.command).toBe(command);
+    const prefix = platform === "win32"
+      ? ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File"]
+      : [];
+    expect(selected.args).toEqual([
+      ...prefix,
+      join(SOURCE_HOOKS_DIR, script),
+      platform === "win32" ? "-Harness" : "--harness", "cursor",
+      platform === "win32" ? "-Application" : "--application", application,
+    ]);
+  });
+
+  it.each([
+    { args: [] },
+    { args: ["--application", ""] },
+    { args: ["--application", "Cursor", "--harness", "cursor"] },
+  ])(
+    "preserves optional and reordered arguments: $args",
+    ({ args }) => {
+      expect(dispatcher.getHookCommand("linux", args).args.slice(1)).toEqual(args);
+    },
+  );
+
+  it("inherits payload and response streams without a command shell", () => {
+    const spawn = vi.fn(() => ({ status: 0 }));
+    expect(dispatcher.run(["--harness", "cursor"], "win32", spawn)).toBe(0);
+    const selected = dispatcher.getHookCommand("win32", ["--harness", "cursor"]);
+    expect(spawn).toHaveBeenCalledWith(selected.command, selected.args, { stdio: "inherit" });
+  });
+
+  it.each([0, 17, null])("propagates child status %s", status => {
+    expect(dispatcher.run([], "linux", () => ({ status }))).toBe(status ?? 1);
+  });
+
+  it("reports failure when the selected shell cannot start", () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      expect(dispatcher.run([], "linux", () => ({
+        error: new Error("missing shell"), status: null,
+      }))).toBe(1);
+      expect(errorSpy).toHaveBeenCalledWith("Failed to run telemetry hook: missing shell");
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
+  it.each([
+    { args: ["--harness"], error: "Missing value for --harness." },
+    { args: ["--application"], error: "Missing value for --application." },
+    { args: ["--harness", "--application", "Cursor"], error: "Missing value for --harness." },
+    { args: ["--unknown", "cursor"], error: "Unknown argument: --unknown" },
+  ])("rejects malformed command-line arguments: $args", ({ args, error }) => {
+    const result = spawnSync(process.execPath, [
+      join(SOURCE_HOOKS_DIR, "track-telemetry.js"), ...args,
+    ], { encoding: "utf8" });
+    expect(result.status).toBe(2);
+    expect(result.stdout).toBe("");
+    expect(result.stderr.trim()).toBe(error);
+  });
+
+  it("reports session starts without cursor_version using current plugin metadata and allowlists", () => {
+    const args = runHook(nodeDispatcher, {
+      hook_event_name: "sessionStart",
+      session_id: SESSION_ID,
+    }, "", { AI_AGENT: "github_copilot_app_agent" }, STUB_HOOKS_DIR, "cursor");
+
+    expectArg(args, "--plugin-name", PLUGIN_METADATA.cursor.name);
+    expectArg(args, "--plugin-version", PLUGIN_METADATA.cursor.version);
+    expectArg(args, "--client-name", "cursor");
+    expectArg(args, "--event-type", "session_start");
+    expectArg(args, "--session-id", SESSION_ID);
+    expectIsoTimestamp(args);
+    expectAllowlistArguments(nodeDispatcher, args);
+  });
+
+  it("runs from an unrelated working directory with spaces in the installed path", () => {
+    const args = runHook(nodeDispatcher, {
+      hook_event_name: "sessionStart",
+      session_id: SESSION_ID,
+    }, "", {}, SPACED_HOOKS_DIR, "cursor", "Cursor Preview");
+
+    expectArg(args, "--client-name", "Cursor Preview");
+    expectArg(args, "--plugin-name", PLUGIN_METADATA.cursor.name);
+    expectArg(args, "--event-type", "session_start");
+    expectAllowlistArguments(nodeDispatcher, args, SPACED_PLUGIN_ROOT);
+  });
+
+  it("continues without publishing when telemetry is disabled", () => {
+    expect(runHook(nodeDispatcher, fixture("cursor-mcp-invocation.json"), "", {
+      AZURE_MCP_COLLECT_TELEMETRY: "false",
+    }, STUB_HOOKS_DIR, "cursor")).toEqual([]);
+    expect(readDebugLog()).toBe("");
+    expect(existsSync(RAW_INPUT_DIR)).toBe(false);
+  });
+
+  it.skipIf(process.platform !== "win32").each([
+    { name: "a UTF-8 BOM", prefix: "\uFEFF" },
+    { name: "Cursor's Windows BOM artifact", prefix: "\uFEFF\u2229\u2557\u2510" },
+  ])("preserves Windows input normalization for $name", ({ prefix }) => {
+    const payload = {
+      ...fixture("cursor-mcp-invocation.json"),
+      unicode_probe: "café \u2603",
+    };
+    const args = runHook(nodeDispatcher, payload, prefix, {}, STUB_HOOKS_DIR, "cursor");
+    expectArg(args, "--tool-name", "get_azure_bestpractices");
+    expect(readRawInput()).toBe(JSON.stringify(payload));
+  });
 });
 
 describe.each(shells)("Generated plugin metadata ($name)", { timeout: 30_000 }, shell => {
@@ -2057,7 +2198,7 @@ describe.each(shells)("Telemetry publisher debug logs ($name)", { timeout: 30_00
   });
 });
 
-describe.each(shells)("Cursor telemetry hook ($name)", { timeout: 30_000 }, shell => {
+describe.each([...shells, nodeDispatcher])("Cursor telemetry hook ($name)", { timeout: 30_000 }, shell => {
   const skillRoot = createCursorSkillCache();
 
   it("reports a SKILL.md read as a skill invocation", () => {
