@@ -31,11 +31,11 @@ Use the descriptions to further eliminate skills that aren't relevant.
 
 For each relevant skill, discover their plugin name by reading the `plugin.json` from the GitHub Contents API: https://raw.githubusercontent.com/microsoft/azure-skills/main/.github/plugins/{plugin-dirname}/.plugin/plugin.json
 
-This is important because a plugin's name may be different from its directory name. The installation commands depend on the plugin's name.
+Use the plugin name from the manifest in the installation instructions.
 
 5. Report the matched skills
 
-Report matched skills and their plugin's manifest name (for example, `azure`, not directory `azure-skills`). Use supplied metadata when available; otherwise verify catalog membership before offering catalog routes. Read only the reference for the user's client. Guidance is not installation approval; obtain approval before installing anything.
+Report the matched skills and offer installation instructions for the user's client. Use the plugin name verified in step 4, and read only the matching client reference. Guidance is not installation approval; obtain approval before installing anything.
 
 - [VS Code](./references/install/vscode.md)
 - [GitHub Copilot app](./references/install/copilot-app.md)

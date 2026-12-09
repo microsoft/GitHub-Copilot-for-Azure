@@ -1,6 +1,5 @@
 # Copilot CLI installation guidance
 
-Use `<plugin-name>` from the manifest, not the directory: `azure` lives in `azure-skills`.
 Guidance is not approval: obtain user approval before running any installation.
 
 Confirm the exact name in the [Awesome Copilot catalog](https://raw.githubusercontent.com/github/awesome-copilot/main/.github/plugin/marketplace.json) or a verified catalog detail page. Supplied verified metadata also suffices. Failed/unavailable lookup means **unknown**, not absent. Never invent a listing or emit an unverified install command, even as a negative example.

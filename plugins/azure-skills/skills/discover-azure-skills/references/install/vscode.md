@@ -1,6 +1,5 @@
 # VS Code installation guidance
 
-Use the manifest's `<plugin-name>`, not its directory: `azure` lives in `azure-skills`.
 Guidance is not approval: obtain user approval before installation; respect client trust and organization policy.
 
 Confirm the exact name in the [Awesome Copilot catalog](https://raw.githubusercontent.com/github/awesome-copilot/main/.github/plugin/marketplace.json) or a verified catalog page. Supplied verified metadata also suffices. Failed/unavailable lookup means **unknown**, not absent.

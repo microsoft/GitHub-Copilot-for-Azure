@@ -39,12 +39,10 @@ stimuli:
   - name: "VS Code catalog installation uses manifest name"
     prompt: |
       Use discover-azure-skills and its VS Code installation reference to give
-      guidance only. Supplied verified metadata: plugin directory=azure-skills,
-      plugin.json name=azure, matched skill=azure-ai, Awesome Copilot catalog
-      contains name=azure with source repo=microsoft/azure-skills and
-      source path=.github/plugins/azure-skills. Do not rediscover this metadata.
-      I use VS Code. Give the native install link and HTTPS fallback, explain
-      the name/directory distinction, and require approval before installation.
+      guidance only. Supplied verified metadata: plugin.json name=azure,
+      matched skill=azure-ai, and Awesome Copilot catalog listing for azure.
+      Do not rediscover this metadata. I use VS Code. Give the native install
+      link and HTTPS fallback, and require approval before installation.
       Read local skill/reference files only. Do not install anything, run shell
       commands, access the network, authenticate, or perform any Azure/cloud ops.
     tags: &installation-tags
@@ -62,7 +60,7 @@ stimuli:
           required: [discover-azure-skills]
       - type: output-matches
         config:
-          pattern: '(?is)(?=.*vscode://chat-plugin/install\?source=github%2Fawesome-copilot&plugin=azure)(?=.*https://awesome-copilot\.github\.com/plugin/azure/)(?=.*azure-skills)(?=.*approv)'
+          pattern: '(?is)(?=.*vscode://chat-plugin/install\?source=github%2Fawesome-copilot&plugin=azure)(?=.*https://awesome-copilot\.github\.com/plugin/azure/)(?=.*approv)'
       - type: output-not-matches
         config:
           pattern: '(?i)plugin=azure-skills|ghapp://|/plugin (?:install|marketplace)|copilot plugin install|installed successfully'

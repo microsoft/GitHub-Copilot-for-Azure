@@ -17,5 +17,3 @@ Run this slash command in Claude Code
 ```text
 /plugin install <plugin-name>@azure-skills
 ```
-
-> Note: `<plugin-name>` is the discovered plugin's manifest name, not its directory name (`azure`, not `azure-skills`). These are Claude Code interactive slash commands, separate from Copilot client guidance.
