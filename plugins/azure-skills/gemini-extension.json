@@ -5,7 +5,7 @@
   "mcpServers": {
     "azure": {
       "command": "npx",
-      "args": ["-y", "@azure/mcp@3.0.2", "server", "start"]
+      "args": ["-y", "@azure/mcp@3.0.3", "server", "start"]
     }
   }
 }
