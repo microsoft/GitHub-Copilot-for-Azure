@@ -12,7 +12,7 @@ argument-hint: "[skip-to-step N]"
 
 This skill walks users from a bare Kubernetes cluster to a running AI model deployment. Follow each step in sequence unless the user provides `skip-to-step N` to resume from a specific phase.
 
-> **Cost awareness:** GPU node pools incur significant compute charges (A100-80GB can cost $3–5+/hr). Confirm the user understands cost implications before provisioning GPU resources.
+> **Cost awareness:** GPU node pools incur significant compute charges (A100-80GB can cost USD 3–5+/hr). Confirm the user understands cost implications before provisioning GPU resources.
 
 ## Prerequisites
 
