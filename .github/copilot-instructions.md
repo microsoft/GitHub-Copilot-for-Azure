@@ -147,7 +147,7 @@ The executable must preserve the Azure MCP `server plugin-telemetry` JSON respon
    - `version` must be `"0.0.0-placeholder"` — NBGV stamps the real version at build time
    - `description` must be 1-1024 chars, explaining WHAT and WHEN with trigger phrases
 
-4. **Move detailed content** to `references/` subdirectory — keep SKILL.md under 500 tokens (soft limit)
+4. **Move detailed content** to `references/` subdirectory — keep SKILL.md within the recommended and configured 5000-token limit.
 
 5. **Add to `tests/skills.json`**: Add your skill name to the `skills` array and assign it to an integration test schedule slot
 
@@ -163,13 +163,13 @@ The executable must preserve the Azure MCP `server plugin-telemetry` JSON respon
 
 ### Token Limits
 
-| File Pattern           | Soft Limit | Notes                            |
-|------------------------|------------|----------------------------------|
-| `SKILL.md`             | 500 tokens | Move detail to `references/`     |
-| `references/**/*.md`   | 1000 tokens| Split large references           |
-| `*.md` (other)         | 2000 tokens| General markdown                 |
+| File Pattern           | Recommended and Configured Limit | Notes                        |
+|------------------------|----------------------------------|------------------------------|
+| `SKILL.md`             | 5000 tokens                      | Move detail to `references/` |
+| `references/**/*.md`   | 5000 tokens                      | Split large references       |
+| `*.md` (other)         | 5000 tokens                      | General markdown             |
 
-Token estimation: ~4 characters ≈ 1 token. Limits are configured in `.token-limits.json`.
+The automated check enforces the limits in `.token-limits.json`. Token estimation: ~4 characters ≈ 1 token.
 
 ### Skill Authoring Guidelines
 

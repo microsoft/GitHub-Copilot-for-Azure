@@ -1,18 +1,19 @@
 # Reference Token Splitting
 
-References exceeding 1000 tokens should be split into smaller files.
+References exceeding the recommended and configured 5000-token limit should be split into smaller files.
 
 ## Procedure
 
 1. Calculate tokens for each reference file
-2. For files >1000 tokens, split into logical sections
+2. Split files exceeding 5000 tokens into logical sections
+3. Keep each file within the configured 5000-token limit
 
 ## Splitting Pattern
 
 ```
 # Before
 references/
-└── large-guide.md          # 1500 tokens
+└── large-guide.md          # 6500 tokens
 
 # After
 references/

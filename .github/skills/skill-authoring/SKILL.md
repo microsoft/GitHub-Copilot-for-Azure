@@ -4,7 +4,7 @@ description: "Guidelines for writing Agent Skills that comply with the agentskil
 license: MIT
 metadata:
   author: Microsoft
-  version: "1.0.2"
+  version: "1.0.3"
 ---
 
 # Skill Authoring Guide
@@ -25,8 +25,7 @@ This skill provides guidance for writing Agent Skills that comply with the [agen
 - Use `WHEN:` with quoted trigger phrases (preferred over `USE FOR:`)
 - Avoid `DO NOT USE FOR:` unless the skill has trigger overlap with a broader skill (see [frontmatter guidelines](references/guidelines/frontmatter.md))
 - Use inline double-quoted strings (not `>-` folded scalars)
-- SKILL.md: <500 tokens (soft), <5000 (hard)
-- references/*.md: <1000 tokens each
+- SKILL.md and references/*.md: 5000-token recommended and configured limit per file
 
 ## Structure
 
@@ -65,7 +64,7 @@ npm run tokens -- check         # Check token limits
 When reviewing or authoring skills, verify:
 1. **No broken links** - All referenced files exist
 2. **No orphaned references** - All reference files are linked
-3. **Token budgets** - References under 1000 tokens (split if exceeded)
+3. **Token budgets** - Keep each reference within the 5000-token limit; split if exceeded
 4. **No duplicates** - Consolidate repeated content
 5. **No out-of-place guidance** - Service-specific content belongs in service-specific references
 

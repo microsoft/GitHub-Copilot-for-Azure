@@ -1,28 +1,30 @@
 # Token Budget Guidelines
 
-Central reference for token limits across all skill files.
+Central reference for token limits across markdown files.
 
 ## Limits
 
-| File Type | Soft Limit | Hard Limit | Action if Exceeded |
-|-----------|------------|------------|-------------------|
-| SKILL.md | 500 tokens | 5000 tokens | Split into references |
-| references/*.md | 1000 tokens | 2000 tokens | Split into folder with README.md |
-| docs/*.md | 1500 tokens | 3000 tokens | Restructure |
+| File Type | Recommended and Configured Limit | Action if Limit Exceeded |
+|-----------|----------------------------------|--------------------------|
+| SKILL.md | 5000 tokens | Split into references |
+| references/*.md | 5000 tokens | Split into folder with README.md |
+| Other `*.md` files | 5000 tokens | Restructure |
+
+The automated token check enforces the limits in `.token-limits.json`.
 
 ## Splitting Large References
 
-When a reference exceeds 1000 tokens, convert to a folder structure:
+When a reference exceeds the 5000-token limit, convert it to a folder structure:
 
 ```
 # Before
-references/large-guide.md    # 1500 tokens
+references/large-guide.md    # 6500 tokens
 
 # After
 references/large-guide/
 ├── README.md                # Overview + links (~200 tokens)
-├── section-1.md             # First section (~400 tokens)
-└── section-2.md             # Second section (~400 tokens)
+├── section-1.md             # First section (~3200 tokens)
+└── section-2.md             # Second section (~3200 tokens)
 ```
 
 Update links: `[guide](references/large-guide.md)` → `[guide](references/large-guide/README.md)`

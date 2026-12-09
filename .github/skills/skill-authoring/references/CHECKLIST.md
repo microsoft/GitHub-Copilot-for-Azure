@@ -21,9 +21,8 @@ Use this checklist before submitting a new skill or updating an existing one.
 
 See [Token Budgets](token-budgets.md) for detailed limits.
 
-- [ ] SKILL.md is under 500 tokens (soft limit)
-- [ ] SKILL.md is under 5000 tokens (hard limit per spec)
-- [ ] Reference files are each under 1000 tokens
+- [ ] SKILL.md is within the recommended and configured 5000-token limit
+- [ ] Reference files are each within the recommended and configured 5000-token limit
 - [ ] Run `npm run tokens -- check` from `scripts/` directory
 
 ## Structure
@@ -39,7 +38,7 @@ See [Token Budgets](token-budgets.md) for detailed limits.
 
 - [ ] All markdown links point to existing files (no broken links)
 - [ ] All files in `references/` are linked from SKILL.md or other references (no orphans)
-- [ ] References >1000 tokens are split into folder with README.md
+- [ ] References exceeding the 5000-token limit are split into a folder with README.md
 - [ ] Duplicate content is consolidated into shared references
 - [ ] No out-of-place guidance (service-specific content in generic sections)
 
