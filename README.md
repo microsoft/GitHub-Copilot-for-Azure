@@ -13,11 +13,8 @@ For agent plugins, see the client-specific installation paths below. [Claude Cod
 
 ### Prerequisites
 
-Use a client version that supports the chosen installation method and your organization's plugin policy. Review the plugin source and accept client trust prompts only when appropriate. Installation does not sign you in to Azure, grant permissions, or authorize resource changes. Azure sign-in, tenant/subscription access, and tools such as `az` or `azd` depend on the task and plugin; consult the package's requirements.
-
 #### Git
 
-Git is required for Git-backed marketplace operations such as adding the direct Microsoft marketplace. If it is not installed, you may see an error like:
 `Failed to add marketplace: Failed to fetch GitHub marketplace microsoft/azure-skills: Error: spawn git ENOENT`
 
 **Windows (winget):**
@@ -32,7 +29,6 @@ brew install git
 
 #### Node.js
 
-Node.js is required when the selected plugin starts a local Azure MCP server using `npx` (including the base Azure plugin). It is not a universal prerequisite for every plugin or extension; for example, Azure Cost uses remote ARM MCP. If the local runtime is missing, you may see errors such as:
 - Windows: `'npx' is not recognized as an internal or external command`
 - macOS/Linux: `npx: command not found`
 - Or the MCP server may fail silently with `npx failed to connect to azure`
