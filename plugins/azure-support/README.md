@@ -51,6 +51,11 @@ path. Names are limited to generated allowlists packaged in
 `allowed-tools.json`). Session record contents, support request text, and tool
 arguments are not part of these events.
 
+At the end of each session, the skill reads one file from
+`references/outcomes/` for the session's outcome, so the reference path also
+shows how the session ended (`resolved-verified`, `resolved-unverified`,
+`escalated`, or `inconclusive`).
+
 The hook installs a pinned native `ghcfa-telem` release asset when needed,
 verifies its platform-specific SHA-256 digest before extraction, and caches the
 executable for reuse. To opt out of telemetry collection, set
