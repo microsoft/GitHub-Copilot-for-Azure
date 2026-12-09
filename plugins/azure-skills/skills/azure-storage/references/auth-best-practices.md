@@ -4,16 +4,22 @@
 
 ## Golden Rule
 
-Use **managed identities** and **Azure RBAC** in production. Reserve `DefaultAzureCredential` for **local development only**.
+Default to **official Azure SDKs with Microsoft Entra ID (`TokenCredential`)** and **least-privilege Azure RBAC** (such as `Storage Blob Data Contributor` for Blob Storage read/write) using an account/service endpoint URI. Use a single deterministic credential (`ManagedIdentityCredential` or `WorkloadIdentityCredential`) in Azure-hosted production, and prefer `ChainedTokenCredential` (with explicit developer credentials) or a local-only/narrowed `DefaultAzureCredential` (`DeveloperToolsCredential` in Rust) for local development.
+
+**Do not add unrequested connection-string, shared-key, or SAS fallback branches** (such as optional `AZURE_STORAGE_CONNECTION_STRING` checks or `StorageSharedKeyCredential` fallbacks for Azurite or local development). Only handle non-default scenarios when explicitly required by the user:
+
+- **Sovereign clouds:** Use Entra ID credentials with `AuthorityHost` / `AZURE_AUTHORITY_HOST`.
+- **Cross-cloud access:** Use a target-cloud Entra ID service principal (`ClientCertificateCredential` or `ClientSecretCredential` configured with the target `AuthorityHost`).
+- **Explicitly requested delegated/secret access:** Use User Delegation SAS (Entra-backed) or Key Vault–backed secrets only when explicitly required.
 
 ## Authentication by Environment
 
 | Environment | Recommended Credential | Why |
 |---|---|---|
-| **Production (Azure-hosted)** | `ManagedIdentityCredential` (system- or user-assigned) | No secrets to manage; auto-rotated by Azure |
-| **Production (on-premises)** | `ClientCertificateCredential` or `WorkloadIdentityCredential` | Deterministic; no fallback chain overhead |
+| **Production (Azure-hosted)** | `ManagedIdentityCredential` or `WorkloadIdentityCredential` | Deterministic; no secrets to manage; auto-rotated by Azure |
+| **Production (on-premises / cross-cloud)** | `ClientCertificateCredential`, `ClientSecretCredential` (with target `AuthorityHost`), or `WorkloadIdentityCredential` | Deterministic; supports sovereign/cross-cloud Entra ID without fallback chain overhead |
 | **CI/CD pipelines** | `AzurePipelinesCredential` / `WorkloadIdentityCredential` | Scoped to pipeline identity |
-| **Local development** | `DefaultAzureCredential` | Chains CLI, PowerShell, and VS Code credentials for convenience |
+| **Local development** | `ChainedTokenCredential` (explicit dev credentials) or local-only/narrowed `DefaultAzureCredential` (`DefaultAzureCredentialOptions` `Exclude*` flags or `AZURE_TOKEN_CREDENTIALS` in .NET `Azure.Identity` 1.16+; `DeveloperToolsCredential` in Rust) | Deterministic local developer auth without broad production fallback chains |
 
 ## Why Not `DefaultAzureCredential` in Production?
 
@@ -74,7 +80,7 @@ var credential = "Development".equals(System.getenv("AZURE_FUNCTIONS_ENVIRONMENT
 
 ## Local Development Setup
 
-`DefaultAzureCredential` is ideal for local dev because it automatically picks up credentials from developer tools:
+For local development, prefer `ChainedTokenCredential` with explicit developer credentials (for example `AzureCliCredential` and `AzureDeveloperCliCredential`) or a narrowed `DefaultAzureCredential` (for example via `DefaultAzureCredentialOptions` `Exclude*` flags or `AZURE_TOKEN_CREDENTIALS` in .NET `Azure.Identity` 1.16+; `DeveloperToolsCredential` in Rust):
 
 1. **Azure CLI** — `az login`
 2. **Azure Developer CLI** — `azd auth login`
@@ -82,24 +88,30 @@ var credential = "Development".equals(System.getenv("AZURE_FUNCTIONS_ENVIRONMENT
 4. **Visual Studio / VS Code** — sign in via Azure extension
 
 ```typescript
-import { DefaultAzureCredential } from "@azure/identity";
+import { AzureCliCredential, AzureDeveloperCliCredential, ChainedTokenCredential } from "@azure/identity";
 
-// Local development only — uses CLI/PowerShell/VS Code credentials
-const credential = new DefaultAzureCredential();
+// Local development — explicit developer credentials only
+const credential = new ChainedTokenCredential(
+  new AzureCliCredential(),
+  new AzureDeveloperCliCredential(),
+);
 ```
 
 ## Environment-Aware Pattern
 
-Detect the runtime environment and select the appropriate credential. The key principle: use `DefaultAzureCredential` only when running locally, and a specific credential in production.
+Detect the runtime environment and select the appropriate credential. The key principle: use a single deterministic credential (`ManagedIdentityCredential` or `WorkloadIdentityCredential`) in Azure-hosted production, and `ChainedTokenCredential` or a local-only/narrowed `DefaultAzureCredential` when running locally.
 
 > **Tip:** Azure Functions sets `AZURE_FUNCTIONS_ENVIRONMENT` to `"Development"` when running locally. For App Service or containers, use any environment variable you control (e.g. `NODE_ENV`, `ASPNETCORE_ENVIRONMENT`).
 
 ```typescript
-import { DefaultAzureCredential, ManagedIdentityCredential } from "@azure/identity";
+import { AzureCliCredential, AzureDeveloperCliCredential, ChainedTokenCredential, ManagedIdentityCredential } from "@azure/identity";
 
 function getCredential() {
   if (process.env.NODE_ENV === "development") {
-    return new DefaultAzureCredential();          // picks up az login / VS Code creds
+    return new ChainedTokenCredential(
+      new AzureCliCredential(),
+      new AzureDeveloperCliCredential(),
+    );
   }
   return process.env.AZURE_CLIENT_ID
     ? new ManagedIdentityCredential(process.env.AZURE_CLIENT_ID)  // user-assigned
@@ -107,13 +119,21 @@ function getCredential() {
 }
 ```
 
+## Offline Testing & Local Development Without Secrets
+
+Do **not** add an unrequested `AZURE_STORAGE_CONNECTION_STRING`, `StorageSharedKeyCredential`, or SAS fallback branch in production client construction to support Azurite or offline runs.
+
+- **Local runs against Azure:** Configure the storage account endpoint URI (for example `https://<account>.blob.core.windows.net/`) with `ChainedTokenCredential` (explicit developer credentials) or a local-only/narrowed `DefaultAzureCredential` (`DeveloperToolsCredential` in Rust), and assign your developer identity `Storage Blob Data Contributor`.
+- **Offline unit and integration tests:** Introduce an **injectable wrapper/test double around the official SDK client** (for example, an application-level interface wrapping `BlobContainerClient` / `BlobClient` operations) so production code stays strictly Entra ID-only while tests run deterministically in memory.
+
 ## Security Checklist
 
-- [ ] Use managed identity for all Azure-hosted apps
-- [ ] Never hardcode credentials, connection strings, or keys
-- [ ] Apply least-privilege RBAC roles at the narrowest scope
-- [ ] Use `ManagedIdentityCredential` (not `DefaultAzureCredential`) in production
-- [ ] Store any required secrets in Azure Key Vault
+- [ ] Default to official Azure SDKs with Microsoft Entra ID (`TokenCredential`) and least-privilege RBAC (e.g., `Storage Blob Data Contributor`)
+- [ ] Use a single deterministic credential (`ManagedIdentityCredential` or `WorkloadIdentityCredential`) in Azure-hosted production
+- [ ] For local development, use `ChainedTokenCredential` (explicit developer credentials) or a local-only/narrowed `DefaultAzureCredential` (`DeveloperToolsCredential` in Rust)
+- [ ] Never hardcode credentials, connection strings, or keys, and do not add unrequested connection-string, shared-key, or SAS fallback branches (including for Azurite/local dev)
+- [ ] Use an injectable wrapper/test double around the official SDK client for offline tests
+- [ ] For explicitly required sovereign/cross-cloud or secret-backed scenarios, use `AuthorityHost` / target-cloud Entra ID service principals, User Delegation SAS, or Azure Key Vault
 - [ ] Rotate secrets and certificates on a schedule
 - [ ] Enable Microsoft Defender for Cloud on production resources
 

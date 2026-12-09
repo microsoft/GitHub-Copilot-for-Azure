@@ -1,6 +1,6 @@
 ---
 name: azure-storage
-description: "Azure Storage Services including Blob Storage, File Shares, Queue Storage, Table Storage, and Data Lake. Answers questions about storage access tiers (hot, cool, cold, archive), when to use each tier, and tier comparison. Provides object storage, SMB file shares, async messaging, NoSQL key-value, and big data analytics. Includes lifecycle management. USE FOR: blob storage, file shares, queue storage, table storage, data lake, upload files, download blobs, storage accounts, access tiers, storage tiers, hot cool cold archive, storage tier comparison, when to use storage tiers, lifecycle management, Azure Storage concepts. DO NOT USE FOR: SQL databases, Cosmos DB (use azure-prepare), messaging with Event Hubs or Service Bus (use azure-messaging)."
+description: "Azure Storage Services: Blob Storage, File Shares, Queue Storage, Table Storage, and Data Lake — object storage, SMB shares, async queues, NoSQL tables, analytics, access tiers (hot, cool, cold, archive), lifecycle management, and Entra ID SDK auth. USE FOR: blob storage, file shares, queue storage, table storage, data lake, upload files, download blobs, storage accounts, Azure Storage SDK, Entra ID auth, managed identity, access tiers, storage tiers, hot cool cold archive, storage tier comparison, when to use storage tiers, lifecycle management, Azure Storage concepts. DO NOT USE FOR: SQL databases, Cosmos DB (use azure-prepare), Event Hubs or Service Bus (use azure-messaging)."
 license: MIT
 metadata:
   author: Microsoft
@@ -8,6 +8,20 @@ metadata:
 ---
 
 # Azure Storage Services
+
+## Authentication & SDK Best Practices
+
+When writing application code that connects to Azure Storage:
+
+- **Default to official Azure Storage SDKs + Microsoft Entra ID (`TokenCredential`) + least-privilege Azure RBAC** (such as `Storage Blob Data Contributor` for read/write blob access) with an account/service endpoint URI.
+- **Do not add unrequested connection-string, shared-key, or SAS fallback branches** (for example, optional `AZURE_STORAGE_CONNECTION_STRING` checks or `StorageSharedKeyCredential` fallbacks for Azurite/local development). Only use non-default authentication when explicitly required by the user:
+  - **Sovereign clouds:** Configure `AuthorityHost` / `AZURE_AUTHORITY_HOST` with Entra ID credentials.
+  - **Cross-cloud access:** Use a target-cloud Entra ID service principal (`ClientCertificateCredential` or `ClientSecretCredential` with the target `AuthorityHost`).
+  - **Explicitly requested delegated/secret access:** Use User Delegation SAS (Entra-backed) or Key Vault–backed secrets only when explicitly required.
+- **Production vs. local development credentials:** Use a single deterministic credential (`ManagedIdentityCredential` or `WorkloadIdentityCredential`) in Azure-hosted production. For local development, prefer `ChainedTokenCredential` (with explicit developer credentials) or a local-only/narrowed `DefaultAzureCredential` (for example, `DefaultAzureCredentialOptions` `Exclude*` flags or `AZURE_TOKEN_CREDENTIALS` in .NET `Azure.Identity` 1.16+; `DeveloperToolsCredential` in Rust).
+- **For offline unit/integration tests without Azure access**, use an **injectable wrapper/test double around the official SDK client** (for example, a small storage interface around `BlobContainerClient` / `BlobClient`) rather than adding connection-string or key-based fallback paths.
+
+See [Authentication Best Practices](references/auth-best-practices.md) for language-specific credential patterns and the security checklist.
 
 ## Services
 
