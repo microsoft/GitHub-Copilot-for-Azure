@@ -6,9 +6,9 @@
 
 ## Install
 ```bash
-cargo add azure_storage_blob azure_identity azure_core tokio
+cargo add azure_storage_blob@1 azure_identity@1 azure_core@1 tokio
 ```
-Run bare `cargo add` without `@version` specifiers so Cargo resolves the latest **stable** `1.x` release (`cargo search` and `cargo info` display `-beta` prereleases as the top version even when stable `1.x` exists — do **not** pin `-beta` versions or deprecated `0.x` crates: `azure_storage`, `azure_storage_blobs`, `azure_sdk_for_rust`).
+Use `@1` so Cargo resolves the latest **stable** `1.x` release (`cargo search` and `cargo info` display `-beta` prereleases as the top version even when stable `1.x` exists — do **not** pin `-beta` versions or deprecated `0.x` crates: `azure_storage`, `azure_storage_blobs`, `azure_sdk_for_rust`). Keep default features and verify `Cargo.toml` contains no `-beta` versions after `cargo add`.
 
 ## Quick Start
 Rust has no `DefaultAzureCredential`; use `ManagedIdentityCredential` for Azure production and `DeveloperToolsCredential` for local development:
