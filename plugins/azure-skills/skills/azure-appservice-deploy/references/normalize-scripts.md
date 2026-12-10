@@ -2,26 +2,46 @@
 
 Before every deployment/redeployment, explicitly select shipped `.sh` files, text executables with a shebang (e.g. `bin/www`), and referenced startup scripts. Exclude binaries and `node_modules`. From the application root, replace the example path below with the selected files; skip only if none exist.
 
-For Python projects, the example below works in Bash and PowerShell. For other stacks, use an available byte-preserving tool to perform the same conversion and verification without requiring Python. Stop before packaging if normalization fails.
+Use Perl in Bash (if available) or .NET in PowerShell; neither requires Node.js. These examples preserve bytes other than line endings and do not replace the file. Stop before packaging if normalization fails.
 
 ```bash
-python -c "import sys; from pathlib import Path
-for name in sys.argv[1:]:
-    p = Path(name)
-    data = p.read_bytes()
-    if b'\0' in data: raise ValueError(p)
-    lf = data.replace(b'\r\n', b'\n').replace(b'\r', b'\n')
-    if lf != data: p.write_bytes(lf)
-    if b'\r' in p.read_bytes(): raise ValueError(p)
-" "./startup.sh"
-```
-
-In the same shell call, check the result before packaging:
-
-```bash
-if [ "$?" -ne 0 ]; then exit 1; fi
+perl -e '
+  sub read_bytes {
+    my ($path) = @_;
+    open my $fh, "<:raw", $path or die "$path: $!";
+    my $size = -s $fh;
+    read($fh, my $data, $size) == $size or die "$path: read failed";
+    close $fh or die "$path: $!";
+    return $data;
+  }
+  for my $path (@ARGV) {
+    die "$path: not a regular file" unless -f $path;
+    my $data = read_bytes($path);
+    die "$path: binary file" if $data =~ /\0/;
+    if ($data =~ s/\r\n?/\n/g) {
+      open my $fh, ">:raw", $path or die "$path: $!";
+      print {$fh} $data or die "$path: $!";
+      close $fh or die "$path: $!";
+    }
+    die "$path: verification failed" if read_bytes($path) ne $data;
+  }
+' -- ./startup.sh || exit 1
 ```
 
 ```powershell
-if (-not $? -or $LASTEXITCODE -ne 0) { throw "LF normalization/validation failed" }
+try {
+    $encoding = [Text.Encoding]::GetEncoding(28591)
+    foreach ($file in @('.\startup.sh')) {
+        $path = (Resolve-Path -LiteralPath $file -ErrorAction Stop).ProviderPath
+        $text = $encoding.GetString([IO.File]::ReadAllBytes($path))
+        if ($text.Contains([char]0)) { throw "$file is binary" }
+        $lf = $text.Replace("`r`n", "`n").Replace("`r", "`n")
+        if (-not [string]::Equals($lf, $text)) { [IO.File]::WriteAllBytes($path, $encoding.GetBytes($lf)) }
+        if (-not [string]::Equals($encoding.GetString([IO.File]::ReadAllBytes($path)), $lf)) {
+            throw "LF validation failed: $file"
+        }
+    }
+} catch {
+    throw
+}
 ```
