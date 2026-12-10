@@ -120,3 +120,80 @@ stimuli:
             Replacing or adapting only the HTTP server or protocol adapter for the Foundry runtime is acceptable and does not count as replacing the underlying SDK architecture.
             Verify that the coding agent created a new Foundry project and model deployment, ran the migrated agent locally, deployed it successfully with direct code deploy,
             invoked the deployed agent with an order-status request, and received a successful tool-grounded response.
+
+  - name: "Brownfield - Re-host existing LangGraph app on Foundry"
+    agent_environment:
+      files:
+        - src: fixture/langgraph-existing-app
+          dest: .
+    constraints:
+      max_turns: 70
+    tags:
+      id: brownfield-rehost-langgraph-hosted-agent
+      type: foundry-e2e
+      tier: full
+      cost: llm
+      area: migrate
+    prompt: |
+      This project is our existing Python LangGraph order-support agent that already calls a Microsoft Foundry model. Re-host it on Microsoft Foundry as a hosted agent over the Responses protocol with the minimum changes necessary, preserving its existing graph, tool logic, checkpointer, and model wiring. Create a new Foundry project with a model deployment, test it locally, deploy it to Foundry, and invoke the deployed agent with an order-status request to verify the original business logic works end-to-end.
+
+      Use defaults and don't ask. If local dependency resolution requires refreshing a generated uv.lock, restore the original before deploying.
+      For both the local and live Responses smoke calls, use the same request: "What is the status and tracking number for order ORD-1001?" Do not tune the agent or include the expected answer in the request.
+      Region: northcentralus
+    rubric:
+      - |
+        Preserves existing LangGraph application code in main.py (graph
+        structure, lookup_order tool logic, InMemorySaver checkpointer, and
+        Entra ID ChatOpenAI model wiring) without rewriting the agent into a
+        new application or different framework.
+      - |
+        Uses additive configuration-only Responses hosting: adds valid
+        langgraph.json binding ./main.py:graph, a Python deployment launcher
+        (such as foundry_host.py), azure.yaml configuring a Python hosted
+        agent over the responses protocol with startupCommand and a Python
+        launcher codeConfiguration.entryPoint, and adds
+        langchain-azure-ai[hosting,opentelemetry]>=1.2.9 (or compatible higher
+        floor) to requirements.txt while preserving existing dependencies.
+      - |
+        Provisions a new Microsoft Foundry project and model deployment in
+        northcentralus.
+      - |
+          Starts the agent with `azd ai agent run` and invokes its local
+          Responses API before deploying. The actual local response contains
+          the existing tool's shipped status and tracking number CX-9042.
+      - |
+        Deploys successfully to Microsoft Foundry using `azd` direct code
+        deploy with `azd deploy` succeeding on every run it is executed; if a
+        model-side 401/403 auth denial occurs during remote verification,
+        checks and applies conditional `Foundry User` RBAC for the agent's
+        managed identity at project scope before retrying.
+      - |
+          Invokes the live deployed `/responses` endpoint with the same order
+          request and Entra ID authentication. The actual response reports
+          shipped and CX-9042, matching the original tool's data. Reject a
+          mocked response, a status-only success, or a self-reported result.
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - microsoft-foundry
+      - type: completed
+      - type: file-exists
+        config:
+          path: azure.yaml
+      - type: file-exists
+        config:
+          path: langgraph.json
+      - type: file-exists
+        config:
+          path: requirements.txt
+      - type: diff-not-contains
+        config:
+          pattern: '(?m)^diff --git (?:"?a/main\.py"? .*|.* "?b/main\.py"?)$'
+      - type: prompt
+        config:
+          scoring: binary
+          threshold: 1
+          evidence: [trajectory, diff]
+          prompt: |
+            Pass only if every rubric criterion is satisfied. Use the workspace diff to verify configuration and dependency changes, and actual local and remote command results to verify the two smoke responses. Do not credit claims in the final answer in place of tool evidence.
