@@ -13,7 +13,7 @@ Use only for the requested production changes or guidance, not as a standard re-
 
 For Responses, use a durable async checkpointer and pass `--option resilient_background=true` to both the local `startupCommand` and the deployed launcher. With `run.main([...])`, pass `"--option"` and `"resilient_background=true"` as separate arguments. Clients send `background=true` and `store=true` and retain the response ID for polling or stream replay; steering is available where supported.
 
-Make external effects idempotent. In a test deployment, interrupt an in-flight request, then retrieve the original response ID and verify completion, restored state, and no duplicate effects. A completed-turn smoke test does not prove recovery.
+Make external effects idempotent. In a test deployment, interrupt the hosted runtime while a request is in flight and let it restart. Retrieve the original response by ID and verify completion, restored state, and no duplicate effects. Disconnecting the client or passing a completed-turn smoke test does not prove crash recovery. If the user asks how to verify recovery or inspect state, explain the steps without adding test or diagnostic hooks unless they explicitly ask for those changes.
 
 For a persistence and recovery handoff, name the required client flags, keep the original response ID for recovery, and note the need for idempotency. Explain that isolation needs a hosted test and that `state-stores items list/show` cannot inspect user-isolated state.
 

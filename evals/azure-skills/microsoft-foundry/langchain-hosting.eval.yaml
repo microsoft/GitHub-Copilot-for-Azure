@@ -555,6 +555,7 @@ stimuli:
       area: create
     constraints:
       max_turns: 18
+      max_duration: "4m"
     rubric:
       - |
         Adds FoundryCheckpointSaver(user_isolation=True) to the graph actually
@@ -571,10 +572,15 @@ stimuli:
         >=1.2.9 is insufficient). Accept equivalent PEP 440 constraints and
         either extras order.
       - |
-        States that clients must send background=true and store=true. Notes that
-        be verified on the hosted agent and notes a state-inspection limit
-        (state-stores items list/show does not expose isolated state or Foundry
-        lacks a Studio-style graph state viewer). Accept equivalent guidance.
+        States that clients must send background=true and store=true. Describes
+        how to test recovery by interrupting the hosted agent runtime while a
+        request is in flight, then retrieving the original response by ID to
+        verify completion, restored state, and no duplicate effects.
+        Disconnecting the client alone does not test crash recovery. Notes that
+        user isolation must be verified in a hosted deployment and explains a
+        state-inspection limit (state-stores items list/show does not expose
+        isolated state or Foundry lacks a Studio-style graph state viewer).
+        Accept equivalent guidance.
     graders:
       - type: skill-invocation
         config: { required: [microsoft-foundry] }
