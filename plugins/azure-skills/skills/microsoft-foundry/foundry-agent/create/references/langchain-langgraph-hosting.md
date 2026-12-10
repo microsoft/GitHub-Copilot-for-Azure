@@ -6,9 +6,16 @@ Use this guidance when creating, migrating, or re-hosting a LangChain or LangGra
 
 Preserve the agent's existing framework behavior and minimize migration-specific code. Choose the least invasive hosting path that satisfies the requested behavior.
 
-Treat migration as additive. Do not delete or replace user-authored code, and do not remove existing dependencies. Add only the hosting configuration, files, and dependencies required to run the existing agent on Foundry.
+Keep the existing graph, tools, dependencies, model client, and compatible state backends. Add only the hosting configuration, launcher, upload exclusions, and dependencies needed. Make minimal application changes only when the user requests or confirms them. Default to Responses unless Invocations is explicitly required.
 
-Do not add, remove, or replace the agent's checkpointer unless the user explicitly requests a checkpointing change. Checkpointing belongs to the agent's application logic, not its hosting configuration.
+## Checkpointer and Store Inspection
+
+Before changing any files for a re-host, inspect the checkpointer and store independently.
+
+- Preserve explicit async-compatible backends, including `InMemorySaver`. A configured checkpointer does not satisfy a required `BaseStore`.
+- If the app uses a sync-only or local-file backend, explain the relevant limit (async graph execution or session-scoped storage) and confirm what to do before editing. Prefer a compatible equivalent of the existing backend when it meets the requirements; do not silently replace it.
+- **Missing checkpointer is a pre-edit confirmation gate.** If `compile()` supplies no effective checkpointer, ask before adding or editing even the hosting files. A request to host the app is not a persistence decision. Explain that Foundry does not supply the checkpointer available in `langgraph dev` or LangSmith Deployment. If the app can run without checkpoints, offer both options: keep only Responses message history or wire a saver for graph state. Otherwise confirm a compatible saver for the required state or interrupt/resume behavior.
+- If nodes require a store (for example via `get_store()` or `runtime.store`) but no effective `store=` is supplied, explain that Foundry does not inject a default store and pause for a compatible async store decision. Do not offer to run those nodes without a store. Do not ask again about decisions the user has already made.
 
 ## Hosting Decision
 
@@ -73,17 +80,23 @@ services:
     codeConfiguration:
       runtime: python_3_13
       entryPoint: foundry_host.py
-    env:
-      OTEL_AUTO_CONFIGURE_AZURE_MONITOR: "true"
 ```
 
 Keep the module command in `startupCommand` for local runs. `azd` passes `codeConfiguration.entryPoint` as one argument to Python, so use the launcher path relative to the service's `project`, not module arguments. When scaffolding, pass `--entry-point foundry_host.py` even if the sample shows inline module arguments. Before running or deploying, verify the launcher exists and the graph binding resolves to the existing code.
 
 For Invocations, use `invocations` in `protocols`, `startupCommand`, and the launcher's argument list. The entry-point filename stays the same.
 
+Add `.env*` and `.venv/` exclusions to `.agentignore` in the service source directory, preserving existing rules. Complete the state decisions above before scaffolding, including for a local-only re-host.
+
 ## Model wiring and tracing
 
-For a Foundry model, use the project's OpenAI-compatible base URL and a refreshable Entra token provider:
+Apply these rules per model client. In a mixed app, keep the required Foundry bindings and the external clients' own credential configuration.
+
+- **External models:** Preserve the original model and the variable names it reads. Omit `services.ai-project.deployments[]` and `AZURE_AI_MODEL_DEPLOYMENT_NAME` for external-only apps. Use the [local runtime environment](local-run.md) for local credentials; do not configure a project connection during local setup.
+  - Hosted deployment requires [secret-backed runtime references](https://learn.microsoft.com/azure/foundry/agents/how-to/deploy-hosted-agent#reference-project-connections-in-environment-variables) under the original variable names. Never hardcode secrets in `azure.yaml` or use plain `${VAR}` substitution to put them in the deployment definition. Confirm before creating or wiring a project connection.
+- **Foundry or Azure OpenAI models:** Keep existing Entra ID clients untouched. Confirm before replacing an existing API-key client with Entra ID. Bind or provision a Foundry model deployment only when the app uses one.
+
+For a new or explicitly migrated Foundry model client, use the project's OpenAI-compatible base URL and a refreshable Entra token provider:
 
 ```python
 import os
@@ -105,7 +118,10 @@ model = ChatOpenAI(
 )
 ```
 
-`use_responses_api=True` is mandatory: otherwise model spans lack `gen_ai.response.id` and Foundry Portal Traces renders empty. When monitoring is enabled, call `enable_auto_tracing()` from `langchain_azure_ai.callbacks.tracers` inside the graph factory and set `OTEL_AUTO_CONFIGURE_AZURE_MONITOR: "true"` in the service `env` as above. Verify correlated spans in the portal after a smoke invocation.
+Do not add code-level tracing during a standard re-host. For requested tracing setup, call `enable_auto_tracing()` from `langchain_azure_ai.callbacks.tracers` inside the graph factory and set `OTEL_AUTO_CONFIGURE_AZURE_MONITOR: "true"` in the service `env`.
+
+- **OpenAI Responses correlation:** For `ChatOpenAI` with a Responses-capable endpoint, use `use_responses_api=True` and `output_version="responses/v1"` for spans with `gen_ai.response.id`. Confirm any change to existing model calling, then verify correlation in the portal after a smoke invocation.
+- **Other model clients:** Do not apply these flags to clients such as `ChatAnthropic` or require an OpenAI response ID to verify their spans. Preserve their API wiring and verify available provider spans against the smoke invocation's trace in Application Insights.
 
 ## Toolbox
 
@@ -127,3 +143,5 @@ If absent, check whether an inherited or alternative role grants model-inference
 ```bash
 az role assignment create --assignee-object-id "<agent-principal-id>" --assignee-principal-type ServicePrincipal --scope "<project-arm-id>" --role "Foundry User"
 ```
+
+For requested persistence, user isolation, unfinished-request recovery, or post-migration support, see [LangGraph production readiness](langchain-langgraph-production.md).

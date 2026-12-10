@@ -2,7 +2,9 @@
 
 Use this when iterating on a hosted agent before deploying.
 
-> **Prerequisite:** Local run does NOT require `azd provision` or any deployed Azure infrastructure. The agent runs on your machine and calls the Foundry model endpoint directly using your local credentials (`DefaultAzureCredential` — falls back to `az login` / VS Code identity). You only need a `.env` file in the agent directory with:
+**External models in LangGraph:** Supply the existing provider variables in the shell that starts `azd ai agent run`. Use a source `.env` only if the app or launch command loads it; the LangGraph runner does not. Check presence without printing values. If the app uses only external models, skip the Foundry model prerequisites and go to [Prepare the local environment](#prepare-the-local-environment).
+
+> **Prerequisite for Foundry model calls:** Local run does NOT require `azd provision` or any deployed agent infrastructure. The agent runs on your machine and calls the Foundry model endpoint directly using your local credentials (`DefaultAzureCredential` — falls back to `az login` / VS Code identity). You only need a `.env` file in the agent directory with:
 > ```env
 > FOUNDRY_PROJECT_ENDPOINT=https://<account>.services.ai.azure.com/api/projects/<project>
 > AZURE_AI_MODEL_DEPLOYMENT_NAME=<model-deployment-name>

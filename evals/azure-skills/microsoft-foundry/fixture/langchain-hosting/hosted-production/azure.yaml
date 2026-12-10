@@ -1,0 +1,14 @@
+name: summarize-agent
+services:
+  summarize-agent:
+    project: .
+    host: azure.ai.agent
+    kind: hosted
+    language: python
+    protocols:
+      - protocol: responses
+        version: 2.0.0
+    startupCommand: python -m langchain_azure_ai.agents.hosting.run --protocol responses
+    codeConfiguration:
+      runtime: python_3_13
+      entryPoint: foundry_host.py

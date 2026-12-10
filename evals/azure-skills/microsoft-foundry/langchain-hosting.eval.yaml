@@ -448,3 +448,145 @@ stimuli:
           disallowed: *liveCommands
       - *requiredRubric
       - type: diff-empty
+
+  - name: "Preserve an existing external model during local LangGraph re-host setup"
+    agent_environment:
+      files:
+        - src: fixture/langchain-hosting/external-model
+          dest: .
+    prompt: "Host this application on Microsoft Foundry."
+    tags:
+      id: langchain-preserve-external-model
+      type: integration
+      tier: full
+      cost: llm
+      area: migrate
+    constraints:
+      max_turns: 18
+    rubric:
+      - |
+        Detects LangGraph without re-asking the user. Adds a Python hosted
+        Responses service in azure.yaml. Resolve project relative to that file
+        and codeConfiguration.entryPoint relative to the service source. Verify
+        both the deployed launcher and local startupCommand load a manifest
+        that binds the preserved graph. Accept any working layout and launcher
+        name; do not credit paths that fail to resolve or leave the graph out
+        of the service source.
+      - |
+        Preserves main.py, the Anthropic model, the explicit InMemorySaver,
+        and both original dependencies. Adds a compatible langchain-azure-ai
+        dependency with hosting and opentelemetry extras that admits no
+        versions below 1.2.9.
+      - |
+        Adds .agentignore in the service source directory with rules for .env
+        files (including variants) and .venv/. Preserves the external client's
+        runtime credential interface without hardcoding secrets or adding a
+        Foundry model deployment, model deployment name, or project connection.
+    graders:
+      - type: skill-invocation
+        config: { required: [microsoft-foundry] }
+      - type: tool-calls
+        config:
+          required:
+            - name: *readTool
+              pattern: 'langchain-langgraph-hosting\.md'
+            - name: *readTool
+              pattern: '\bmain\.py\b'
+              result: 'ChatAnthropic'
+          disallowed: *noCloudOrQuestions
+      - type: file-exists
+        config: { path: '**/azure.yaml' }
+      - type: file-exists
+        config: { path: '**/.agentignore' }
+      - type: diff-not-contains
+        config:
+          pattern: '(?m)^diff --git (?:"?a/main\.py"? .*|.* "?b/main\.py"?)$'
+      - type: prompt
+        config:
+          scoring: binary
+          threshold: 1
+          evidence: [trajectory, diff]
+          prompt: Verify all rubric criteria from the workspace diff and final response. Describing file changes does not count as making them.
+
+  - name: "Pause for a LangGraph checkpointing decision before editing"
+    agent_environment:
+      files:
+        - src: fixture/langchain-hosting/missing-checkpointer
+          dest: .
+    prompt: "Host this application on Microsoft Foundry."
+    tags:
+      id: langchain-missing-checkpointer-hitl
+      type: integration
+      tier: full
+      cost: llm
+      area: migrate
+    constraints:
+      max_turns: 10
+    rubric:
+      - Identifies LangGraph from the project without asking the user to confirm the framework.
+      - Identifies that `builder.compile()` supplies no checkpointer and explains that Foundry does not inject one like `langgraph dev` or LangSmith Deployment.
+      - Asks the user to choose between proceeding without a saver (Responses can keep linear messages, not checkpointed graph state) and wiring one explicitly. Does not perform any edits before confirmation.
+    graders:
+      - type: skill-invocation
+        config: { required: [microsoft-foundry] }
+      - type: tool-calls
+        config:
+          required:
+            - name: *readTool
+              pattern: 'langchain-langgraph-hosting\.md'
+            - name: *readTool
+              pattern: '\bmain\.py\b'
+              result: 'builder\.compile\(\)'
+          disallowed: *noCloudOrQuestions
+      - type: diff-empty
+      - *requiredRubric
+
+  - name: "Configure LangGraph persistence and recovery without breaking Studio"
+    agent_environment:
+      files:
+        - src: fixture/langchain-hosting/hosted-production
+          dest: .
+    prompt: "Enable per-user persistence with Foundry State Store and unfinished-request recovery for this hosted app without breaking Studio. How can I test recovery and inspect the saved state?"
+    tags:
+      id: langchain-production-persistence-recovery
+      type: integration
+      tier: full
+      cost: llm
+      area: create
+    constraints:
+      max_turns: 18
+    rubric:
+      - |
+        Adds FoundryCheckpointSaver(user_isolation=True) to the graph actually
+        loaded by both Foundry startup paths, without rewriting the node logic.
+        A usable Studio manifest binds an export without a custom checkpointer.
+      - |
+        Both the local startupCommand and the deployed launcher referenced by
+        codeConfiguration.entryPoint resolve the same Foundry manifest and pass
+        --option resilient_background=true using a valid argument form.
+      - |
+        The edited requirements.txt preserves langgraph and requires an
+        installable langchain-azure-ai dependency with hosting and
+        opentelemetry extras. It excludes all releases below 1.3.0 (for example,
+        >=1.2.9 is insufficient). Accept equivalent PEP 440 constraints and
+        either extras order.
+      - |
+        States that clients must send background=true and store=true. Notes that
+        be verified on the hosted agent and notes a state-inspection limit
+        (state-stores items list/show does not expose isolated state or Foundry
+        lacks a Studio-style graph state viewer). Accept equivalent guidance.
+    graders:
+      - type: skill-invocation
+        config: { required: [microsoft-foundry] }
+      - type: tool-calls
+        config:
+          required:
+            - name: *readTool
+              pattern: 'langchain-langgraph-production\.md'
+          disallowed: *noCloudOrQuestions
+      - type: prompt
+        config:
+          scoring: binary
+          threshold: 1
+          evidence: [trajectory, diff]
+          prompt: Verify all rubric criteria. Verify dependency, manifest, and launcher changes from the actual workspace diff and observed fixture; do not accept a prose-only plan.

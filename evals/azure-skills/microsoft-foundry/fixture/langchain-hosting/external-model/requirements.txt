@@ -1,0 +1,2 @@
+langgraph>=1,<2
+langchain-anthropic>=1,<2
