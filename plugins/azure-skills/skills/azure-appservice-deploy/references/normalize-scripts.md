@@ -29,15 +29,19 @@ perl -e '
 ```
 
 ```powershell
-$encoding = [Text.Encoding]::GetEncoding(28591)
-foreach ($file in @('.\startup.sh')) {
-    $path = (Resolve-Path -LiteralPath $file -ErrorAction Stop).ProviderPath
-    $text = $encoding.GetString([IO.File]::ReadAllBytes($path))
-    if ($text.Contains([char]0)) { throw "$file is binary" }
-    $lf = $text.Replace("`r`n", "`n").Replace("`r", "`n")
-    if (-not [string]::Equals($lf, $text)) { [IO.File]::WriteAllBytes($path, $encoding.GetBytes($lf)) }
-    if (-not [string]::Equals($encoding.GetString([IO.File]::ReadAllBytes($path)), $lf)) {
-        throw "LF validation failed: $file"
+try {
+    $encoding = [Text.Encoding]::GetEncoding(28591)
+    foreach ($file in @('.\startup.sh')) {
+        $path = (Resolve-Path -LiteralPath $file -ErrorAction Stop).ProviderPath
+        $text = $encoding.GetString([IO.File]::ReadAllBytes($path))
+        if ($text.Contains([char]0)) { throw "$file is binary" }
+        $lf = $text.Replace("`r`n", "`n").Replace("`r", "`n")
+        if (-not [string]::Equals($lf, $text)) { [IO.File]::WriteAllBytes($path, $encoding.GetBytes($lf)) }
+        if (-not [string]::Equals($encoding.GetString([IO.File]::ReadAllBytes($path)), $lf)) {
+            throw "LF validation failed: $file"
+        }
     }
+} catch {
+    throw
 }
 ```

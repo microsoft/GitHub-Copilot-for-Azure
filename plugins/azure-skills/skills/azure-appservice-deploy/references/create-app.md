@@ -70,7 +70,7 @@ Proceeding with create. Reply "stop" within the next message to change any value
 Do **not** call `ask_user` for confirmation here — just print and proceed.
 
 ### 1f. Transient error handling
-On connection-level or 429/5xx errors from any `az ... create` in §§2–4, see [transient-retry.md](transient-retry.md). Configuration errors (`AuthorizationFailed`, `SkuNotAvailable`, `QuotaExceeded`, etc.) must **not** be retried — surface them.
+For each resource in §§2–4, use the [retry wrapper](transient-retry.md) for the initial create attempt, supplying the corresponding `show` and `create` arguments below; do not run the plain `create` first. The commands below specify arguments, not a separate create workflow. Configuration errors (`AuthorizationFailed`, `SkuNotAvailable`, `QuotaExceeded`, etc.) must **not** be retried — surface them.
 
 Preflight does not guarantee provisioning. After `QuotaExceeded`, another defaulted region must meet user/project constraints and pass §1d; otherwise stop and suggest a quota increase.
 

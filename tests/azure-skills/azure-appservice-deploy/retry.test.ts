@@ -106,9 +106,22 @@ describe.each(["bash", "powershell"] as const)("%s resource creation retries", (
   });
 
   test.each([
+    'ERROR: Not Found({"error":{"code":"ResourceNotFound","message":"Plan not found"}})',
+    'ERROR: Not Found({"error":{"code":"ResourceGroupNotFound","message":"Group not found"}})',
+  ])("creates after structured lookup error: %s", (error) => {
+    const result = run(shell, 1, 0, "", false, error);
+    expect(result.status).toBe(0);
+    expect(result.calls).toHaveLength(2);
+  });
+
+  test.each([
     "ERROR: (AuthorizationFailed) Denied",
     "Connection reset",
     "ERROR: Resource not found",
+    'ERROR: Not Found({"error":{"code":"AuthorizationFailed","message":"ResourceNotFound"}})',
+    'ERROR: Not Found({"error":{"code":"Other","message":"ResourceNotFound"}})',
+    'ERROR: Not Found({"error":{"code":"ResourceNotFound"})',
+    'ERROR: Not Found({"message":"ResourceNotFound"})',
   ])("does not create after lookup fails: %s", (error) => {
     const result = run(shell, 1, 0, "", false, error);
     expect(result.status).toBe(1);

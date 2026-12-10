@@ -39,11 +39,22 @@ $nonRetryable = 'AuthorizationFailed|SubscriptionNotFound|ResourceGroupNotFound|
 $notFound = '(?m)^(ERROR:[ \t]*)?(\((ResourceNotFound|ResourceGroupNotFound)\)|Code:[ \t]*(ResourceNotFound|ResourceGroupNotFound)[ \t\r]*$)'
 $backoff = @(5, 15)
 
+function Test-NotFound([string]$message) {
+    if ($message -cmatch $notFound) { return $true }
+    if (-not ($message -cmatch '(?s)^ERROR: Not Found\((.*)\)$')) { return $false }
+    try {
+        $response = $Matches[1] | ConvertFrom-Json -ErrorAction Stop
+        return $response.error.code -cin @('ResourceNotFound', 'ResourceGroupNotFound')
+    } catch {
+        return $false
+    }
+}
+
 for ($attempt = 1; $attempt -le 3; $attempt++) {
     try {
         $err = (& az @ShowArguments -o none 2>&1) -join "`n"
         if ($LASTEXITCODE -eq 0) { exit 0 }
-        if ($err -cnotmatch $notFound) {
+        if (-not (Test-NotFound $err)) {
             Write-Error $err
             exit 1
         }

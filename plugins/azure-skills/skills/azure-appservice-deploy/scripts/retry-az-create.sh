@@ -50,11 +50,38 @@ TRANSIENT='Connection reset|Connection aborted|ConnectionError|Read timed out|Ba
 NON_RETRYABLE='AuthorizationFailed|SubscriptionNotFound|ResourceGroupNotFound|InvalidTemplateDeployment|SkuNotAvailable|QuotaExceeded|BadRequest|Forbidden|Unauthorized|\b(HTTP(/[0-9.]+)?|status( code)?)[: =]+4([01][0-9]|2[0-8]|[3-9][0-9])\b'
 NOT_FOUND='^(ERROR:[[:blank:]]*)?(\((ResourceNotFound|ResourceGroupNotFound)\)|Code:[[:blank:]]*(ResourceNotFound|ResourceGroupNotFound)[[:space:]]*$)'
 
+is_not_found() {
+    if printf '%s\n' "$1" | grep -qE "$NOT_FOUND"; then return 0; fi
+    case "$1" in
+        'ERROR: Not Found('*')')
+            local python_cmd
+            for python_cmd in python3 python; do
+                if command -v "$python_cmd" >/dev/null 2>&1 &&
+                   "$python_cmd" -c 'import json, sys; sys.exit(sys.version_info[0] != 3)' >/dev/null 2>&1; then
+                    break
+                fi
+                python_cmd=''
+            done
+            [ -n "$python_cmd" ] || return 1
+            printf '%s' "$1" | "$python_cmd" -c '
+import json, sys
+try:
+    message = sys.stdin.read()
+    error = json.loads(message[len("ERROR: Not Found("):-1])
+    sys.exit(0 if error["error"]["code"] in ("ResourceNotFound", "ResourceGroupNotFound") else 1)
+except (ValueError, KeyError, TypeError):
+    sys.exit(1)
+'
+            ;;
+        *) return 1 ;;
+    esac
+}
+
 for attempt in 1 2 3; do
     if err=$(az "${SHOW_ARGS[@]}" -o none 2>&1); then
         exit 0
     fi
-    if ! printf '%s\n' "$err" | grep -qE "$NOT_FOUND"; then
+    if ! is_not_found "$err"; then
         printf '%s\n' "$err" >&2
         exit 1
     fi

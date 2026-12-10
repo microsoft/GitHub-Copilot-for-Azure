@@ -1,6 +1,6 @@
 # Transient ARM error handling for `az ... create`
 
-Load this file only when an `az group create`, `az appservice plan create`, or `az webapp create` command fails. Healthy runs never need it.
+Use these wrappers from the first `az group create`, `az appservice plan create`, or `az webapp create` attempt. Do not run a separate create command first.
 
 ## Which errors are transient
 
@@ -42,3 +42,5 @@ Both shells have a ready-to-call wrapper that implements the loop, the transient
   ```
 
 Both scripts run `show` first, create only on a recognized Azure not-found error, and retry up to 2 times on transient create errors only.
+
+Run the examples from the skill root. Bash requires Python 3 (`python3` or `python`) to recognize structured Azure CLI not-found errors; if unavailable or the error is malformed, the wrapper stops without creating anything.
