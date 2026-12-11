@@ -41,7 +41,7 @@ For LangGraph, follow the [per-client model and credential guidance](langchain-l
 
 Set `startupCommand` in `azure.yaml`.
 
-Once the agent is configured as a Foundry hosted agent, make the requested changes, return to [create-hosted](../create-hosted.md), and continue with Step 5.
+Once the agent is configured as a Foundry hosted agent, make the requested changes and continue at [Step 5 of create-hosted](../create-hosted.md#step-5----write-the-agent-instruction-file-required). For LangGraph re-hosts, use the per-client bindings above instead of the Step 4a new-agent scaffold checks.
 
 ## Step 3: Set azd env
 
