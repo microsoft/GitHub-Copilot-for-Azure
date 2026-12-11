@@ -84,6 +84,8 @@ services:
     codeConfiguration:
       runtime: python_3_13
       entryPoint: foundry_host.py
+    env:
+      OTEL_AUTO_CONFIGURE_AZURE_MONITOR: "true"
 ```
 
 Keep the module command in `startupCommand` for local runs. `azd` passes `codeConfiguration.entryPoint` as one argument to Python, so use the launcher path relative to the service's `project`, not module arguments. When scaffolding, pass `--entry-point foundry_host.py` even if the sample shows inline module arguments. Before running or deploying, verify the launcher exists and the graph binding resolves to the existing code.
@@ -122,7 +124,7 @@ model = ChatOpenAI(
 )
 ```
 
-Do not add code-level tracing during a standard re-host. For requested tracing setup, call `enable_auto_tracing()` from `langchain_azure_ai.callbacks.tracers` inside the graph factory and set `OTEL_AUTO_CONFIGURE_AZURE_MONITOR: "true"` in the service `env`.
+When monitoring is enabled, call `enable_auto_tracing()` from `langchain_azure_ai.callbacks.tracers` inside the graph factory and set `OTEL_AUTO_CONFIGURE_AZURE_MONITOR: "true"` in the service `env` as above.
 
 - **OpenAI Responses correlation:** For `ChatOpenAI` with a Responses-capable endpoint, use `use_responses_api=True` and `output_version="responses/v1"` for spans with `gen_ai.response.id`. Confirm any change to existing model calling, then verify correlation in the portal after a smoke invocation.
 - **Other model clients:** Do not apply these flags to clients such as `ChatAnthropic` or require an OpenAI response ID to verify their spans. Preserve their API wiring and verify available provider spans against the smoke invocation's trace in Application Insights.
