@@ -1,0 +1,147 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync, statSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+import * as path from "node:path";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { harborExport, harborExportAll } from "../harbor-export.ts";
+
+const { readDirectory } = vi.hoisted(() => ({ readDirectory: vi.fn() }));
+
+vi.mock("node:child_process", () => ({ execFileSync: vi.fn() }));
+vi.mock("node:fs", () => ({
+  existsSync: vi.fn(() => false),
+  lstatSync: vi.fn(),
+  rmSync: vi.fn(),
+  readdirSync: readDirectory,
+  readFileSync: vi.fn(),
+  statSync: vi.fn(),
+  writeFileSync: vi.fn(),
+}));
+
+const root = fileURLToPath(new URL("../../../", import.meta.url));
+const evalPath = path.join(root, "evals/azure-skills/azure-kusto/eval.yaml");
+const taskDir = path.join(root, "harbor/azure-kusto/query-logs");
+const vallyEntry = path.join(
+  path.dirname(createRequire(import.meta.url).resolve("@microsoft/vally-cli/package.json")),
+  "dist",
+  "index.js",
+);
+const dockerfilePath = path.join(taskDir, "environment", "Dockerfile");
+
+describe("harborExport", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.mocked(statSync).mockReturnValue({
+      isFile: () => true,
+      isDirectory: () => true,
+    } as ReturnType<typeof statSync>);
+    readDirectory.mockReturnValue([
+      { name: "query-logs", isDirectory: () => true },
+    ]);
+    vi.mocked(readFileSync).mockReturnValue(
+      'FROM ubuntu:24.04\nUSER root\nWORKDIR /app\nCOPY ["fixture/", "/app/fixture/"]\n');
+  });
+
+  test("exports tasks and patches the Dockerfile without building an image", () => {
+    harborExport(evalPath);
+
+    expect(execFileSync).toHaveBeenCalledExactlyOnceWith(process.execPath, [
+      vallyEntry, "export",
+      "--eval-spec", evalPath,
+      "--exporter", "@microsoft/vally-exporter-harbor",
+      "--grader-plugin", path.join(root, "tests", "vally", "vally-graders.ts"),
+      "--output-dir", path.join(root, "harbor/azure-kusto"),
+    ], expect.objectContaining({ cwd: path.join(root, "tests") }));
+    expect(writeFileSync).toHaveBeenCalledExactlyOnceWith(dockerfilePath, [
+      "FROM ubuntu:24.04",
+      "USER root",
+      "ENV npm_config_registry=https://packagefeedproxy.microsoft.io/npm/",
+      "ENV USE_COPILOT_CLI_VERSION=1.0.112",
+      "RUN command apt-get update && apt-get install -y --no-install-recommends build-essential python3 libicu74",
+      "WORKDIR /app",
+      'COPY ["fixture/", "/app/fixture/"]',
+      "",
+    ].join("\n"));
+  });
+
+  test("does not rewrite a Dockerfile that has no USER root instruction", () => {
+    vi.mocked(readFileSync).mockReturnValue("FROM ubuntu:24.04\nUSER app\n");
+
+    expect(() => harborExport(evalPath)).toThrow(`Missing USER root in ${dockerfilePath}`);
+    expect(writeFileSync).not.toHaveBeenCalled();
+  });
+
+  test("does not patch task files when Vally export fails", () => {
+    vi.mocked(execFileSync).mockImplementationOnce(() => { throw new Error("Vally export failed"); });
+
+    expect(() => harborExport(evalPath)).toThrow("Vally export failed");
+    expect(writeFileSync).not.toHaveBeenCalled();
+  });
+
+  test("rejects relative eval paths before executing commands", () => {
+    expect(() => harborExport("../evals/eval.yaml")).toThrow("absolute path");
+    expect(execFileSync).not.toHaveBeenCalled();
+  });
+});
+
+describe("harborExportAll", () => {
+  const evalsDir = path.join(root, "evals");
+  const skillDir = path.dirname(evalPath);
+  const pluginDir = path.dirname(skillDir);
+  const batchDir = path.join(root, "harbor", "_batch");
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    const directory = (name: string) => ({ name, isDirectory: () => true, isFile: () => false });
+    const file = (name: string) => ({ name, isDirectory: () => false, isFile: () => true });
+    const directories = new Map([
+      [evalsDir, [directory("azure-skills"), directory("fixture"), file("standalone.yaml")]],
+      [pluginDir, [directory("azure-kusto")]],
+      [skillDir, [
+        file("fallback.eval.yaml"), directory("fixture"), file("eval.yaml"),
+        file("ignored.yml"), directory("fixture-extra"),
+      ]],
+      [path.join(skillDir, "fixture-extra"), [file("nested.yaml")]],
+    ]);
+    readDirectory.mockImplementation((dir: string) => {
+      if (dir.startsWith(batchDir + path.sep)) {
+        return [directory("query-logs")];
+      }
+      const entries = directories.get(dir);
+      if (!entries) {
+        throw new Error(`Unexpected directory read: ${dir}`);
+      }
+      return entries;
+    });
+    vi.mocked(readFileSync).mockReturnValue("FROM ubuntu:24.04\nUSER root\n");
+  });
+
+  test("recursively exports only non-fixture YAML files to distinct batch directories", () => {
+    harborExportAll();
+
+    const expectedEvals = [
+      evalPath,
+      path.join(skillDir, "fallback.eval.yaml"),
+      path.join(skillDir, "fixture-extra", "nested.yaml"),
+      path.join(evalsDir, "standalone.yaml"),
+    ];
+    expect(vi.mocked(execFileSync).mock.calls.map(([, args]) => args)).toEqual(
+      expectedEvals.map(input => [
+        vallyEntry, "export",
+        "--eval-spec", input,
+        "--exporter", "@microsoft/vally-exporter-harbor",
+        "--grader-plugin", path.join(root, "tests", "vally", "vally-graders.ts"),
+        "--output-dir", path.join(batchDir, path.relative(evalsDir, input)),
+      ]),
+    );
+    expect(writeFileSync).toHaveBeenCalledTimes(expectedEvals.length);
+  });
+
+  test("attempts remaining evals when one export fails and reports the failed path", () => {
+    vi.mocked(execFileSync).mockImplementationOnce(() => { throw new Error("Export failed"); });
+
+    expect(() => harborExportAll()).toThrow(`${path.relative(evalsDir, evalPath)}: Export failed`);
+    expect(execFileSync).toHaveBeenCalledTimes(4);
+  });
+});

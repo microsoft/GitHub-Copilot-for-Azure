@@ -7,6 +7,7 @@
   "scripts": {
     "test": "vitest run",
     "test:vally": "npx tsx ./run-vally-test.ts",
+    "harbor:export": "tsx ./vally/harbor-export.ts",
     "report": "npx tsx scripts/generate-test-reports.ts",
     "upload:token-usage": "npx tsx scripts/upload-token-usage.ts",
     "upload:tool-usage": "npx tsx scripts/upload-tool-usage.ts",
