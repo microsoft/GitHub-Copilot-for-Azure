@@ -90,3 +90,24 @@ Use [AGENTS.md](./AGENTS.md) as the primary guide for how to create, update, and
 - Vally eval suites: [../evals](../evals)
 - Vally migration context: [../evals/README.md](../evals/README.md)
 - Test authoring guide: [AGENTS.md](./AGENTS.md)
+
+## Export Harbor tasks
+
+> While vally export preserves the custom graders, they don't work since vally neither exports the code for the custom graders nor attempt to use them in the exported tasks. We still need to replace them with built-in graders.
+
+The exporter script preserves the repository's [custom Vally graders](./vally/vally-graders.ts).
+
+From the repository root, run the exporter without arguments to export every `.yaml` under `evals/` except files inside directories named `fixture`:
+
+```powershell
+Set-Location tests
+npm run harbor:export
+```
+
+Batch tasks are written to `harbor/_batch/<path relative to evals>/<task>` (including the `.yaml` filename in the path). The existing `_batch` contents are cleared before export so deleted or renamed evals cannot leave stale tasks. If an export fails, the script attempts the remaining files and exits nonzero; the batch directory may contain partial output from that run.
+
+To export one eval to the existing `harbor/<skill>/<task>` layout, pass its absolute path from `tests/`:
+
+```powershell
+npm run harbor:export -- (Resolve-Path ..\evals\azure-skills\azure-kusto\eval.yaml).Path
+```

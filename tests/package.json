@@ -7,6 +7,7 @@
   "scripts": {
     "test": "vitest run",
     "test:vally": "npx tsx ./run-vally-test.ts",
+    "harbor:export": "tsx ./vally/harbor-export.ts",
     "report": "npx tsx scripts/generate-test-reports.ts",
     "upload:token-usage": "npx tsx scripts/upload-token-usage.ts",
     "upload:tool-usage": "npx tsx scripts/upload-tool-usage.ts",
@@ -27,7 +28,8 @@
     "@azure/storage-blob": "^12.34.0",
     "@eslint/js": "^10.0.0",
     "@github/copilot-sdk": "1.0.14",
-    "@microsoft/vally-cli": "^0.16.0",
+    "@microsoft/vally-cli": "0.16.0",
+    "@microsoft/vally-exporter-harbor": "0.1.0-alpha.5",
     "@types/node": "^25.9.3",
     "@vitest/coverage-v8": "^5.0.0",
     "@vitest/eslint-plugin": "^1.6.27",
