@@ -10,6 +10,7 @@ Prefer a supported SDK for calling Foundry models from an application.
 | TypeScript / JavaScript | [`openai`](https://github.com/openai/openai-node) | `new OpenAI(...)` | `await client.chat.completions.create(...)` |
 | .NET | [`OpenAI`](https://github.com/openai/openai-dotnet) | `new ChatClient(model: deployment, ...)` | `await client.CompleteChatAsync(...)` |
 | Java | [`com.openai:openai-java`](https://github.com/openai/openai-java) | `OpenAIOkHttpClient.builder()...build()` | `client.chat().completions().create(...)` |
+| Go | [`github.com/openai/openai-go/v4`](https://pkg.go.dev/github.com/openai/openai-go/v4) | `openai.NewClient(...)` | `client.Chat.Completions.New(ctx, openai.ChatCompletionNewParams{...})` |
 
 For Azure OpenAI v1, configure the base URL as
 `https://<resource>.openai.azure.com/openai/v1/` and use the Azure deployment
