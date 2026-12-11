@@ -104,7 +104,7 @@ Set-Location tests
 npm run harbor:export
 ```
 
-Batch tasks are written to `harbor/_batch/<path relative to evals>/<task>` (including the `.yaml` filename in the path). If an export fails, the script attempts the remaining files and exits nonzero.
+Batch tasks are written to `harbor/_batch/<path relative to evals>/<task>` (including the `.yaml` filename in the path). The existing `_batch` contents are cleared before export so deleted or renamed evals cannot leave stale tasks. If an export fails, the script attempts the remaining files and exits nonzero; the batch directory may contain partial output from that run.
 
 To export one eval to the existing `harbor/<skill>/<task>` layout, pass its absolute path from `tests/`:
 

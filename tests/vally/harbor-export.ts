@@ -1,5 +1,5 @@
 /*
-cd tests && npx --no-install vally export --eval-spec ../evals/azure-skills/azure-aigateway/eval.yaml --exporter @microsoft/vally-exporter-harbor --grader-plugin ../../../tests/vally/vally-graders.ts --output-dir ../harbor/azure-aigateway
+cd tests && npx --no-install vally export --eval-spec ../evals/azure-skills/azure-aigateway/eval.yaml --exporter @microsoft/vally-exporter-harbor --grader-plugin ../../../tests/vally/vally-graders.ts --output-dir ../harbor/azure-aigateway -- baseImage=ubuntu:24.04
 */
 
 import { execFileSync } from "node:child_process";
@@ -65,9 +65,10 @@ function exportEval(evalPath: string, outputDir: string): void {
   execFileSync(process.execPath, [
     vallyEntry, "export",
     "--eval-spec", evalPath,
-    "--exporter", "@microsoft/vally-exporter-harbor",
+    "--exporter", require.resolve("@microsoft/vally-exporter-harbor"),
     "--grader-plugin", fileURLToPath(new URL("./vally-graders.ts", import.meta.url)),
     "--output-dir", outputDir,
+    "--", "baseImage=ubuntu:24.04",
   ], { cwd: path.join(repoRoot, "tests"), stdio: "inherit" });
 
   const tasks = readdirSync(outputDir, { withFileTypes: true })
@@ -111,11 +112,20 @@ function findEvalYamlFiles(dir: string): string[] {
 }
 
 export function harborExportAll(): void {
+  const harborDir = path.join(repoRoot, "harbor");
+  const batchDir = path.join(harborDir, "_batch");
+  for (const dir of [harborDir, batchDir]) {
+    if (lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink()) {
+      throw new Error(`Refusing to export through a symlinked output directory: ${dir}`);
+    }
+  }
+  rmSync(batchDir, { recursive: true, force: true });
+
   const failures: string[] = [];
   for (const evalPath of findEvalYamlFiles(evalsDir).sort()) {
     const relativeEvalPath = path.relative(evalsDir, evalPath);
     try {
-      exportEval(evalPath, path.join(repoRoot, "harbor", "_batch", relativeEvalPath));
+      exportEval(evalPath, path.join(batchDir, relativeEvalPath));
     } catch (error) {
       failures.push(`${relativeEvalPath}: ${error instanceof Error ? error.message : String(error)}`);
     }

@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync, statSync, writeFileSync } from "node:fs";
+import { readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import * as path from "node:path";
@@ -22,11 +22,13 @@ vi.mock("node:fs", () => ({
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const evalPath = path.join(root, "evals/azure-skills/azure-kusto/eval.yaml");
 const taskDir = path.join(root, "harbor/azure-kusto/query-logs");
+const require = createRequire(import.meta.url);
 const vallyEntry = path.join(
-  path.dirname(createRequire(import.meta.url).resolve("@microsoft/vally-cli/package.json")),
+  path.dirname(require.resolve("@microsoft/vally-cli/package.json")),
   "dist",
   "index.js",
 );
+const exporterEntry = require.resolve("@microsoft/vally-exporter-harbor");
 const dockerfilePath = path.join(taskDir, "environment", "Dockerfile");
 
 describe("harborExport", () => {
@@ -49,9 +51,10 @@ describe("harborExport", () => {
     expect(execFileSync).toHaveBeenCalledExactlyOnceWith(process.execPath, [
       vallyEntry, "export",
       "--eval-spec", evalPath,
-      "--exporter", "@microsoft/vally-exporter-harbor",
+      "--exporter", exporterEntry,
       "--grader-plugin", path.join(root, "tests", "vally", "vally-graders.ts"),
       "--output-dir", path.join(root, "harbor/azure-kusto"),
+      "--", "baseImage=ubuntu:24.04",
     ], expect.objectContaining({ cwd: path.join(root, "tests") }));
     expect(writeFileSync).toHaveBeenCalledExactlyOnceWith(dockerfilePath, [
       "FROM ubuntu:24.04",
@@ -130,12 +133,16 @@ describe("harborExportAll", () => {
       expectedEvals.map(input => [
         vallyEntry, "export",
         "--eval-spec", input,
-        "--exporter", "@microsoft/vally-exporter-harbor",
+        "--exporter", exporterEntry,
         "--grader-plugin", path.join(root, "tests", "vally", "vally-graders.ts"),
         "--output-dir", path.join(batchDir, path.relative(evalsDir, input)),
+        "--", "baseImage=ubuntu:24.04",
       ]),
     );
     expect(writeFileSync).toHaveBeenCalledTimes(expectedEvals.length);
+    expect(rmSync).toHaveBeenCalledExactlyOnceWith(batchDir, { recursive: true, force: true });
+    expect(vi.mocked(rmSync).mock.invocationCallOrder[0])
+      .toBeLessThan(vi.mocked(execFileSync).mock.invocationCallOrder[0]);
   });
 
   test("attempts remaining evals when one export fails and reports the failed path", () => {
@@ -143,5 +150,6 @@ describe("harborExportAll", () => {
 
     expect(() => harborExportAll()).toThrow(`${path.relative(evalsDir, evalPath)}: Export failed`);
     expect(execFileSync).toHaveBeenCalledTimes(4);
+    expect(rmSync).toHaveBeenCalledExactlyOnceWith(batchDir, { recursive: true, force: true });
   });
 });
