@@ -1,0 +1,2 @@
+langgraph>=1,<2
+langchain-azure-ai[hosting,opentelemetry]>=1.2.9

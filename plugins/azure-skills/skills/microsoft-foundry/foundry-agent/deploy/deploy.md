@@ -68,6 +68,8 @@ services:
 
 > Prerequisite: project scaffolded with `azd ai agent init`. If not, start at [create-hosted](../create/create-hosted.md).
 
+When verifying the azd environment at any step, use `azd env get-values` unless this is a LangGraph re-host whose environment may contain provider secrets. In that case, use `azd env get-value <KEY>` only for the required nonsecret settings; never dump the environment.
+
 ### Step 1 -- Resolve azd environment
 
 If the user provided an existing project endpoint, project ARM ID, or model deployment, set those values before deploy:
@@ -86,7 +88,7 @@ azd env set AZURE_CONTAINER_REGISTRY_ENDPOINT "<acr-login-server>"
 azd env set AZURE_CONTAINER_REGISTRY_RESOURCE_ID "<acr-resource-id>"
 ```
 
-Verify the azd environment with `azd env get-values`.
+Verify the azd environment before continuing.
 
 Run:
 
@@ -121,7 +123,7 @@ What this does:
 - Provisions required infrastructure. Top-level `azure.ai.connection` services are reconciled during **deploy**, not project provisioning.
 - Wires model deployments, AI Search, ACR, etc. `infra/layers/` provision in parallel when present.
 
-After provision completes for a new project, run `azd env get-values` and set missing required azd env values, especially `AZURE_AI_PROJECT_ID` and `AZURE_TENANT_ID`, before local run or the first `azd deploy`.
+After provision completes for a new project, verify the azd environment again and set any missing required values, especially `AZURE_AI_PROJECT_ID` and `AZURE_TENANT_ID`, before local run or the first `azd deploy`.
 
 ### Step 3 -- Pre-deployment check
 
@@ -129,15 +131,16 @@ Branch by deploy mode.
 
 #### Code deploy
 
-Run `azd env get-values` and verify that these values are set for the intended
-environment:
+Verify that these values are set for the intended environment:
 
 - `AZURE_AI_PROJECT_ENDPOINT`
 - `AZURE_AI_PROJECT_ID`
-- `AZURE_AI_MODEL_DEPLOYMENT_NAME`
+- `AZURE_AI_MODEL_DEPLOYMENT_NAME` (for a LangGraph re-host, only when the app or its deployment configuration requires that variable)
 - `AZURE_TENANT_ID`
 
-For Python, verify that `<service-dir>/.agentignore` excludes `.venv/`, adding the rule if missing.
+For a LangGraph re-host with external models, verify each required credential has an authorized secret-backed runtime reference. If one is missing, stop and confirm its source before deploying. See [LangGraph credential guidance](../create/references/langchain-langgraph-hosting.md#model-wiring-and-tracing).
+
+For Python, verify that `<service-dir>/.agentignore` excludes `.venv/` and, for LangGraph re-hosts, `.env*`. Add or correct rules as needed.
 
 #### Container deploy
 
