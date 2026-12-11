@@ -6,11 +6,13 @@ Use this guidance when creating, migrating, or re-hosting a LangChain or LangGra
 
 Preserve the agent's existing framework behavior and minimize migration-specific code. Choose the least invasive hosting path that satisfies the requested behavior.
 
-Keep the existing graph, tools, dependencies, model client, and compatible state backends. Add only the hosting configuration, launcher, upload exclusions, and dependencies needed. Make minimal application changes only when the user requests or confirms them. Default to Responses unless Invocations is explicitly required.
+Treat migration as additive. Do not delete or replace user-authored code, and do not remove existing dependencies. Add only what is needed to host the existing agent.
+
+For an existing LangGraph re-host, keep the graph, tools, model clients, and compatible state backends unless the user requests or confirms a change. Honor any hosting protocol required by the app or the user; otherwise default to Responses for this re-host.
 
 ## Checkpointer and Store Inspection
 
-Before changing any files for a re-host, inspect the checkpointer and store independently.
+For an existing LangGraph app being re-hosted, inspect the checkpointer and store independently before editing. The following confirmation gates apply only to that scenario.
 
 - Preserve explicit async-compatible backends, including `InMemorySaver`. A configured checkpointer does not satisfy a required `BaseStore`.
 - If the app uses a sync-only or local-file backend, explain the relevant limit (async graph execution or session-scoped storage) and confirm what to do before editing. Prefer a compatible equivalent of the existing backend when it meets the requirements; do not silently replace it.
@@ -88,7 +90,7 @@ Keep the module command in `startupCommand` for local runs. `azd` passes `codeCo
 
 For Invocations, use `invocations` in `protocols`, `startupCommand`, and the launcher's argument list. The entry-point filename stays the same.
 
-Add `.env*` and `.venv/` exclusions to `.agentignore` in the service source directory, preserving existing rules. Complete the state decisions above before scaffolding, including for a local-only re-host.
+Add `.env*` and `.venv/` exclusions to `.agentignore` in the service source directory, preserving existing rules. For an existing LangGraph re-host, complete the state decisions above before scaffolding, even for local-only setup.
 
 ## Model wiring and tracing
 

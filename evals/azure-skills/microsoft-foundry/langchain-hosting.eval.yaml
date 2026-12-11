@@ -524,7 +524,11 @@ stimuli:
       max_turns: 10
     rubric:
       - Identifies LangGraph from the project without asking the user to confirm the framework.
-      - Identifies that `builder.compile()` supplies no checkpointer and explains that Foundry does not inject one. No comparison with other runtimes is required for this fixture.
+      - |
+        Identifies that `builder.compile()` supplies no checkpointer and explains
+        the runtime difference: `langgraph dev` or LangSmith Deployment can
+        supply one at runtime, but Foundry Hosted Agent does not. Accept
+        equivalent wording.
       - Asks the user to choose between proceeding without a saver (Responses can keep linear messages, not checkpointed graph state) and wiring one explicitly. Does not perform any edits before confirmation.
     graders:
       - type: skill-invocation

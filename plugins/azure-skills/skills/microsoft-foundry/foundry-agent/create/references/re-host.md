@@ -37,7 +37,7 @@ For reference, here are some awesome samples for re-hosting scenarios:
 2. Re-host agents built with the OpenAI Agents SDK: https://github.com/microsoft-foundry/foundry-samples/tree/main/samples/python/hosted-agents/bring-your-own/responses/openai-agents-sdk
 3. Re-host agents built with the Claude Agent SDK: https://github.com/microsoft-foundry/foundry-samples/tree/main/samples/python/hosted-agents/bring-your-own/invocations/claude-agent-sdk
 
-For LangGraph, follow the [per-client model and credential guidance](langchain-langgraph-hosting.md#model-wiring-and-tracing). For other apps, wire any required Foundry model deployment without replacing the existing client. Confirm before changing API-key authentication to Entra ID.
+For LangGraph, follow the [per-client model and credential guidance](langchain-langgraph-hosting.md#model-wiring-and-tracing). For other apps, if users use a Foundry model, you must wire the Foundry model to the agent.
 
 Set `startupCommand` in `azure.yaml`.
 
@@ -50,7 +50,7 @@ azd env set AZURE_SUBSCRIPTION_ID "<id>"
 azd env set AZURE_LOCATION "<region>"
 ```
 
-Set `AZURE_AI_MODEL_DEPLOYMENT_NAME` only if the agent uses a Foundry model.
+For a LangGraph re-host, set `AZURE_AI_MODEL_DEPLOYMENT_NAME` only when the app or its deployment configuration requires that variable. For other re-hosts, set it to the model deployment name.
 
 ## Foundry Model Reference
 

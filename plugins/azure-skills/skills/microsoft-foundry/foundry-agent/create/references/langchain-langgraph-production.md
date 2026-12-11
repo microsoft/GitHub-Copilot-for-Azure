@@ -4,7 +4,7 @@ Use only for the requested production changes or guidance, not as a standard re-
 
 ## Persistence and user isolation
 
-- Keep a compatible backend that meets the app's requirements. For managed checkpoints, explicitly compile the Foundry graph with `FoundryCheckpointSaver(user_isolation=True)` from `langchain_azure_ai.agents.hosting` (`langchain-azure-ai[hosting]>=1.3.0`). It uses Foundry State Store in the hosted runtime, without a separate storage account. It is async-only; with a custom `ResponsesHostServer`, keep the saver's async context open for the lifetime of `run_async()`.
+- Keep a compatible backend that meets the app's requirements. For managed checkpoints, use `langchain-azure-ai` version `1.3.0` or later with the `hosting` extra, preserving existing extras. Explicitly compile the Foundry graph with `FoundryCheckpointSaver(user_isolation=True)` from `langchain_azure_ai.agents.hosting`. It uses Foundry State Store in the hosted runtime, without a separate storage account. It is async-only; with a custom `ResponsesHostServer`, keep the saver's async context open for the lifetime of `run_async()`.
 - For an external async Cosmos DB saver or Blob-backed artifacts, grant the runtime identity the relevant data-plane access. Foundry project permissions do not grant it. Hosted files are scoped to the session; virtual files in graph state follow the checkpoint lifecycle instead.
 - Keep the Studio graph export without a custom checkpointer and leave `langgraph.json` pointing at it. Use a separate Foundry manifest for the checkpointed export, passing the same `--config` to `foundry_host.py` and the local `startupCommand`. Reuse the original graph construction and nodes.
 - Local runs do not enforce hosted user isolation. In a test deployment, verify state with the same authenticated user and conversation in a new session, then verify a different authenticated user cannot read it.
@@ -14,8 +14,6 @@ Use only for the requested production changes or guidance, not as a standard re-
 For Responses, use a durable async checkpointer and pass `--option resilient_background=true` to both the local `startupCommand` and the deployed launcher. With `run.main([...])`, pass `"--option"` and `"resilient_background=true"` as separate arguments. Clients send `background=true` and `store=true` and retain the response ID for polling or stream replay; steering is available where supported.
 
 Make external effects idempotent. In a test deployment, interrupt the hosted runtime while a request is in flight and let it restart. Retrieve the original response by ID and verify completion, restored state, and no duplicate effects. Disconnecting the client or passing a completed-turn smoke test does not prove crash recovery. If the user asks how to verify recovery or inspect state, explain the steps without adding test or diagnostic hooks unless they explicitly ask for those changes.
-
-For a persistence and recovery handoff, name the required client flags, keep the original response ID for recovery, and note the need for idempotency. Explain that isolation needs a hosted test and that `state-stores items list/show` cannot inspect user-isolated state.
 
 Migrating historical threads/checkpoint data, adapting LangGraph Server `/runs`, `/threads`, or `/state` clients, and replacing ignored `langgraph.json` platform settings (`store`, `auth`, custom `http` routes) are separate work.
 
@@ -27,7 +25,7 @@ Foundry Portal does not have a Studio-style graph-state viewer; its Files view d
 
 - Do not combine `enable_auto_tracing()` with `AzureAIOpenTelemetryTracer` or a second `TracerProvider`; this can duplicate spans.
 - Entra-authenticated ingestion requires `Monitoring Metrics Publisher` on Application Insights for both the project identity and the agent runtime identity (`instance_identity.principal_id` in `azd ai agent show --output json`). Read only the identity field and do not emit the full agent definition. If access is missing, have an authorized operator grant it after confirmation; diagnosing traces or configuring instrumentation does not authorize RBAC changes.
-- Keep `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=false` in production; enable it only in controlled tests.
+- Keep `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=false` in production. If using `enable_auto_tracing()`, verify SDK content recording is also off: `AZURE_TRACING_GEN_AI_CONTENT_RECORDING_ENABLED` is separate and an explicit `enable_content_recording` argument takes precedence. Enable content capture only in controlled tests.
 
 ## Post-migration baseline evaluation
 
