@@ -1,0 +1,4 @@
+{
+  "dependencies": ["."],
+  "graphs": {"agent": "./main.py:graph"}
+}
