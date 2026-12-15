@@ -379,5 +379,5 @@ coverage.*
 .DS_Store
 Thumbs.db
 
-jobs/
-harbor/
+/jobs/
+/harbor/
