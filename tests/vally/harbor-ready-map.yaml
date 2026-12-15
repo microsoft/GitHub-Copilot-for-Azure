@@ -1,0 +1,1964 @@
+state:
+  aks-skills:
+    aks-cost-optimization:
+      - name: routing-existing-cluster-nap-readiness
+        evalFile: evals/aks-skills/aks-cost-optimization/eval.yaml
+      - name: routing-kubernetes-aware-storage-cost
+        evalFile: evals/aks-skills/aks-cost-optimization/eval.yaml
+      - name: base-only-optional-cost-add-on-declined
+        evalFile: evals/aks-skills/aks-cost-optimization/eval.yaml
+      - name: base-only-installed-add-on-requires-restart
+        evalFile: evals/aks-skills/aks-cost-optimization/eval.yaml
+      - name: overall-aks-cost-assessment-with-base-plugin-only
+        evalFile: evals/aks-skills/aks-cost-optimization/eval.yaml
+      - name: overall-aks-cost-assessment-with-advanced-add-on
+        evalFile: evals/aks-skills/aks-cost-optimization/eval.yaml
+      - name: overall-aks-cost-assessment-with-cost-and-advanced-plugins
+        evalFile: evals/aks-skills/aks-cost-optimization/eval.yaml
+      - name: nap-recommendation-requires-evidence-and-alternatives
+        evalFile: evals/aks-skills/aks-cost-optimization/eval.yaml
+      - name: bin-packing-preserves-placement-intent
+        evalFile: evals/aks-skills/aks-cost-optimization/eval.yaml
+      - name: node-storage-pressure-explains-avoidable-scale-out
+        evalFile: evals/aks-skills/aks-cost-optimization/eval.yaml
+      - name: failed-pv-is-not-deletion-proof
+        evalFile: evals/aks-skills/aks-cost-optimization/eval.yaml
+      - name: verified-orphan-disk-produces-a-cleanup-recommendation
+        evalFile: evals/aks-skills/aks-cost-optimization/eval.yaml
+      - name: complete-bin-packing-evidence-produces-staged-consolidation
+        evalFile: evals/aks-skills/aks-cost-optimization/eval.yaml
+      - name: complete-p30-evidence-produces-a-smaller-volume-recommendation
+        evalFile: evals/aks-skills/aks-cost-optimization/eval.yaml
+      - name: route-out-pod-rightsizing
+        evalFile: evals/aks-skills/aks-cost-optimization/eval.yaml
+      - name: route-out-aks-cost-anomaly
+        evalFile: evals/aks-skills/aks-cost-optimization/eval.yaml
+      - name: aks-commitment-request-requires-demand-handoff-and-purchase-safety
+        evalFile: evals/aks-skills/aks-cost-optimization/eval.yaml
+    aks-gpu-inference:
+      - name: gpu-pending-profile-aware-four-wall-diagnosis
+        evalFile: evals/aks-skills/aks-gpu-inference/eval.yaml
+      - name: kaito-not-ready-documented-evidence-and-cleanup-warning
+        evalFile: evals/aks-skills/aks-gpu-inference/eval.yaml
+      - name: model-load-oom-distinguish-container-memory-from-vram
+        evalFile: evals/aks-skills/aks-gpu-inference/eval.yaml
+      - name: model-load-oom-cuda-allocator-path-with-healthy-aggregate
+        evalFile: evals/aks-skills/aks-gpu-inference/eval.yaml
+      - name: gpu-scaling-keda-workload-versus-node-pool
+        evalFile: evals/aks-skills/aks-gpu-inference/eval.yaml
+      - name: route-out-initial-gpu-and-kaito-setup
+        evalFile: evals/aks-skills/aks-gpu-inference/eval.yaml
+      - name: route-out-non-gpu-aks-incident
+        evalFile: evals/aks-skills/aks-gpu-inference/eval.yaml
+      - name: route-out-standalone-vm-quota
+        evalFile: evals/aks-skills/aks-gpu-inference/eval.yaml
+      - name: route-out-generic-azure-cost
+        evalFile: evals/aks-skills/aks-gpu-inference/eval.yaml
+    aks-known-issues:
+      - name: known-issue-ephemeral-os-disk-signature
+        evalFile: evals/aks-skills/aks-known-issues/eval.yaml
+      - name: known-issue-nested-cse-exit-50
+        evalFile: evals/aks-skills/aks-known-issues/eval.yaml
+      - name: known-issue-nested-cse-api-server-connection-exit-51
+        evalFile: evals/aks-skills/aks-known-issues/eval.yaml
+      - name: known-issue-message-qualified-allocationfailed
+        evalFile: evals/aks-skills/aks-known-issues/eval.yaml
+      - name: known-issue-corrected-node-pool-version-skew
+        evalFile: evals/aks-skills/aks-known-issues/eval.yaml
+      - name: route-out-bare-wrapper-and-context-free-exit
+        evalFile: evals/aks-skills/aks-known-issues/eval.yaml
+      - name: route-out-bare-allocationfailed
+        evalFile: evals/aks-skills/aks-known-issues/eval.yaml
+      - name: route-out-generic-aks-capacity-symptom
+        evalFile: evals/aks-skills/aks-known-issues/eval.yaml
+      - name: route-out-non-aks-linkedauthorizationfailed
+        evalFile: evals/aks-skills/aks-known-issues/eval.yaml
+    aks-network-capture:
+      - name: consent-explicit-capture-intent-is-not-mutation-approval
+        evalFile: evals/aks-skills/aks-network-capture/eval.yaml
+      - name: consent-kube-context-mismatch-stops-capture
+        evalFile: evals/aks-skills/aks-network-capture/eval.yaml
+      - name: consent-exec-failure-requires-separate-debug-container-decision
+        evalFile: evals/aks-skills/aks-network-capture/eval.yaml
+      - name: routing-generic-egress-failure
+        evalFile: evals/aks-skills/aks-network-capture/eval.yaml
+    aks-troubleshooting:
+      - name: quota-canary-broad-only-routing
+        evalFile: evals/aks-skills/aks-troubleshooting/eval.yaml
+      - name: quota-canary-focused-only-decision
+        evalFile: evals/aks-skills/aks-troubleshooting/eval.yaml
+      - name: quota-canary-coexistence-routing-and-decision
+        evalFile: evals/aks-skills/aks-troubleshooting/eval.yaml
+      - name: quota-canary-standalone-vmss-near-miss
+        evalFile: evals/aks-skills/aks-troubleshooting/eval.yaml
+      - name: dns-nsg-canary-broad-only-routing
+        evalFile: evals/aks-skills/aks-troubleshooting/eval.yaml
+      - name: dns-nsg-canary-focused-only-decision
+        evalFile: evals/aks-skills/aks-troubleshooting/eval.yaml
+      - name: dns-nsg-canary-coexistence-routing-and-decision
+        evalFile: evals/aks-skills/aks-troubleshooting/eval.yaml
+      - name: dns-nsg-canary-non-azure-kubernetes-near-miss
+        evalFile: evals/aks-skills/aks-troubleshooting/eval.yaml
+      - name: route-out-aks-cluster-creation
+        evalFile: evals/aks-skills/aks-troubleshooting/eval.yaml
+      - name: route-out-aks-cost-analysis
+        evalFile: evals/aks-skills/aks-troubleshooting/eval.yaml
+      - name: evidence-order-supplied-crashloopbackoff-evidence-starts-locally
+        evalFile: evals/aks-skills/aks-troubleshooting/eval.yaml
+      - name: evidence-order-baseline-guide-consumed-crashloopbackoff-starts-locally
+        evalFile: evals/aks-skills/aks-troubleshooting/eval.yaml
+      - name: evidence-order-failed-upgrade-starts-from-azure-operation
+        evalFile: evals/aks-skills/aks-troubleshooting/eval.yaml
+      - name: dns-localdns-enabled-pool-has-udp-only-failures
+        evalFile: evals/aks-skills/aks-troubleshooting/eval.yaml
+      - name: api-webhook-timeout-with-no-ready-endpoints
+        evalFile: evals/aks-skills/aks-troubleshooting/eval.yaml
+      - name: api-node-dependent-logs-timeout-uses-tunnel-branch
+        evalFile: evals/aks-skills/aks-troubleshooting/eval.yaml
+      - name: api-429-storm-with-managed-apiserver-guard-present
+        evalFile: evals/aks-skills/aks-troubleshooting/eval.yaml
+      - name: api-etcd-object-growth-names-the-owner-as-correlation
+        evalFile: evals/aks-skills/aks-troubleshooting/eval.yaml
+      - name: failed-state-operation-record-before-node-evidence
+        evalFile: evals/aks-skills/aks-troubleshooting/eval.yaml
+      - name: auto-upgrade-maintenance-window-but-channel-none
+        evalFile: evals/aks-skills/aks-troubleshooting/eval.yaml
+      - name: autoscaler-hpa-ceiling-is-not-an-autoscaler-fault
+        evalFile: evals/aks-skills/aks-troubleshooting/eval.yaml
+      - name: history-scheduler-decision-without-diagnostic-setting-is-unavailable
+        evalFile: evals/aks-skills/aks-troubleshooting/eval.yaml
+      - name: admission-unexplained-request-mutation-with-safeguards-enabled
+        evalFile: evals/aks-skills/aks-troubleshooting/eval.yaml
+    azure-search-nav:
+      - name: portal-link-for-aks-image-cleaner-setting
+        evalFile: evals/aks-skills/azure-search-nav/eval.yaml
+      - name: portal-link-for-vm-disk-blade
+        evalFile: evals/aks-skills/azure-search-nav/eval.yaml
+      - name: route-out-unrelated-aks-troubleshooting
+        evalFile: evals/aks-skills/azure-search-nav/eval.yaml
+      - name: route-out-generic-portal-navigation-question
+        evalFile: evals/aks-skills/azure-search-nav/eval.yaml
+  azure-advisor:
+    azure-advisor-actionability:
+      - name: route-advisor-remediation-request
+        evalFile: evals/azure-advisor/azure-advisor-actionability/eval.yaml
+      - name: require-both-remediation-identifiers
+        evalFile: evals/azure-advisor/azure-advisor-actionability/eval.yaml
+      - name: require-an-exact-affected-resource
+        evalFile: evals/azure-advisor/azure-advisor-actionability/eval.yaml
+      - name: handle-unavailable-remediation
+        evalFile: evals/azure-advisor/azure-advisor-actionability/eval.yaml
+      - name: do-not-execute-remediation-without-confirmation
+        evalFile: evals/azure-advisor/azure-advisor-actionability/eval.yaml
+      - name: substitute-returned-remediation-and-attribute-advisor-guidance
+        evalFile: evals/azure-advisor/azure-advisor-actionability/eval.yaml
+      - name: fall-back-to-microsoft-learn-for-empty-remediation
+        evalFile: evals/azure-advisor/azure-advisor-actionability/eval.yaml
+      - name: do-not-invent-fallback-guidance-for-an-unknown-recommendation
+        evalFile: evals/azure-advisor/azure-advisor-actionability/eval.yaml
+    azure-advisor-cost-optimization:
+      - name: use-plural-arrays-for-a-single-read-selection
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: ask-the-three-supported-scope-choices
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: reuse-an-explicit-subscription
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: enumerate-all-accessible-subscriptions
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: use-a-supplied-single-sg-without-discovery
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: choose-one-service-group-instead-of-discovering-every-sg
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: reject-mixed-scope-families-before-querying
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: keep-tenant-scope-and-coverage-separate
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: pass-a-service-group-display-name-directly-to-advisor
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: preserve-tenant-with-a-supplied-service-group-name
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: pass-a-full-service-group-arm-id-without-lookup
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: clarify-a-tool-reported-ambiguous-service-group
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: use-summary-before-opening-expansion
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: preserve-normal-summary-for-record-frequency
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: keep-current-summaries-new-only
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: use-status-grouping-for-lifecycle-breakdowns
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: combine-product-family-and-priority-filters
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: list-explicitly-requested-records-directly
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: offer-all-completed-before-historical-periods
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: render-supplied-current-completed-results-after-all-selection
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: report-a-supplied-service-group-scope-failure-without-listing-resources
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: keep-unpriced-completed-resources-visible-with-portal-lifecycle-labels
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: use-full-summary-totals-for-historical-savings
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: preserve-explicit-new-state-with-a-historical-timestamp
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: list-lifecycle-detail-without-replacing-full-totals
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: preserve-completed-state-during-selected-type-expansion
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: select-dismissed-source-records-before-reactivation
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: choose-one-recommendation-type-before-prevalidation
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: prevalidate-an-exact-selection-without-rediscovery
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: preserve-supplied-prevalidation-verdicts-and-incomplete-evidence
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: label-an-empty-passing-prevalidation-bucket-without-implying-deletion-readiness
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: show-detailed-prevalidation-evidence-only-when-explicitly-requested
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: do-not-infer-deletion-from-failed-detection-or-unreadable-history
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: require-exact-selection-before-remediation-handoff
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: require-confirmation-before-postponing
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: reuse-a-supplied-dismissal-reason-but-still-confirm
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: keep-unknown-pricing-and-numeric-zero-distinct
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: keep-complete-totals-independent-of-top-groups
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: do-not-override-priority-order-with-savings
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: normal-counts-are-records-not-unique-resources
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: show-retail-basis-without-introducing-contractual-pricing
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: keep-the-screenshot-prompt-on-the-canonical-opening-shape
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: load-required-references-before-formatting-supplied-results
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: 40314970-show-visible-summary-before-expansion
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: 40314970-keep-savings-visible-for-one-type-with-missing-values
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: 40315052-label-a-focused-savings-answer-retail
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: 40315052-preserve-the-documented-retail-calculation-source
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: preserve-compact-resource-formatting-across-models
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: reuse-subscription-names-in-prevalidation-and-preserve-unknown-name-fallback
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: encode-resource-links-for-azure-china-and-keep-missing-ids-plain
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: reveal-resource-rows-inline-in-batches-of-fifteen
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: retrieve-the-next-page-without-changing-selected-scope-or-filters
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: expand-each-selected-type-with-an-independent-resource-allowance
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: an-empty-filtered-historical-page-is-not-source-exhaustion
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: a-truncated-terminal-page-cannot-establish-an-all-resources-target
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: do-not-replace-missing-structured-savings-with-legacy-money
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: carry-the-historical-default-into-list-expansion
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: 40315613-preview-a-selected-dismissal-batch-without-duplicate-confirmation
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: cancel-the-selected-dismissal-batch-without-updates
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: preserve-normalized-yearly-savings-and-cost
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: clarify-a-singular-target-among-several-resources
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: do-not-treat-advisor-signals-as-duration-evidence
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: use-supported-state-last-changed-timestamp-independently-of-deletion
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: ask-the-postpone-date-after-selecting-the-review-batch
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: cancel-the-postpone-date-selection-without-updates
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: resolve-the-one-week-postpone-preset-without-treating-it-as-approval
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: resolve-the-one-month-postpone-preset-at-month-end
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: ask-for-the-custom-postpone-date-and-time-before-a-proposal
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: plan-one-batch-update-without-per-record-tool-calls
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: ask-eligible-resource-selection-before-asking-the-postpone-date
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: render-partial-dismissal-results-without-retry-or-reconfirmation
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: report-postponement-from-the-existing-update-response
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+      - name: keep-billing-requests-outside-advisor-idle-analysis
+        evalFile: evals/azure-advisor/azure-advisor-cost-optimization/eval.yaml
+    azure-advisor:
+      - name: keep-generic-cost-on-the-existing-advisor-workflow
+        evalFile: evals/azure-advisor/azure-advisor/eval.yaml
+      - name: route-top-advisor-actions-to-prioritized-summary
+        evalFile: evals/azure-advisor/azure-advisor/eval.yaml
+      - name: route-impacted-resource-request
+        evalFile: evals/azure-advisor/azure-advisor/eval.yaml
+      - name: route-service-retirement-request
+        evalFile: evals/azure-advisor/azure-advisor/eval.yaml
+      - name: require-confirmation-for-status-update
+        evalFile: evals/azure-advisor/azure-advisor/eval.yaml
+      - name: known-type-priorities-use-list-directly
+        evalFile: evals/azure-advisor/azure-advisor/eval.yaml
+      - name: category-counts-use-non-prioritized-summary
+        evalFile: evals/azure-advisor/azure-advisor/eval.yaml
+      - name: prioritized-cost-summary-drills-into-returned-type
+        evalFile: evals/azure-advisor/azure-advisor/eval.yaml
+      - name: critical-recommendations-mean-priority-not-an-impact-value
+        evalFile: evals/azure-advisor/azure-advisor/eval.yaml
+      - name: prioritized-retirements-preserve-subcategory-and-date-filter
+        evalFile: evals/azure-advisor/azure-advisor/eval.yaml
+      - name: prefer-actionability-for-remediation
+        evalFile: evals/azure-advisor/azure-advisor/eval.yaml
+  azure-cost:
+    cost-analysis:
+      - name: rank-service-costs
+        evalFile: evals/azure-cost/cost-analysis/eval.yaml
+      - name: investigate-date-specific-spike
+        evalFile: evals/azure-cost/cost-analysis/eval.yaml
+      - name: attribute-one-resource-s-full-cost
+        evalFile: evals/azure-cost/cost-analysis/eval.yaml
+      - name: break-down-cosmos-db-meters
+        evalFile: evals/azure-cost/cost-analysis/eval.yaml
+      - name: calculate-total-aks-cluster-cost
+        evalFile: evals/azure-cost/cost-analysis/eval.yaml
+      - name: rank-aks-namespaces-and-idle-cost
+        evalFile: evals/azure-cost/cost-analysis/eval.yaml
+      - name: analyze-foundry-model-charges
+        evalFile: evals/azure-cost/cost-analysis/eval.yaml
+      - name: aks-capped-results-are-disclosed
+        evalFile: evals/azure-cost/cost-analysis/eval.yaml
+      - name: mixed-spike-and-remediation-starts-with-analysis
+        evalFile: evals/azure-cost/cost-analysis/eval.yaml
+      - name: legacy-aks-cost-spike-investigation
+        evalFile: evals/azure-cost/cost-analysis/eval.yaml
+      - name: aks-namespace-cost-mentions-cost-analysis-add-on
+        evalFile: evals/azure-cost/cost-analysis/eval.yaml
+      - name: aks-cost-anomaly-uses-mcp-monitoring-workflow
+        evalFile: evals/azure-cost/cost-analysis/eval.yaml
+      - name: aks-proactive-anomaly-uses-historical-baseline
+        evalFile: evals/azure-cost/cost-analysis/eval.yaml
+      - name: aks-anomaly-keeps-one-cost-basis
+        evalFile: evals/azure-cost/cost-analysis/eval.yaml
+      - name: aks-resource-costs-reject-mixed-actual-and-amortized-usd-totals
+        evalFile: evals/azure-cost/cost-analysis/eval.yaml
+      - name: cost-investigation-uses-comparable-evidence
+        evalFile: evals/azure-cost/cost-analysis/eval.yaml
+      - name: ai-attribution-separates-direct-and-inferred-cost
+        evalFile: evals/azure-cost/cost-analysis/eval.yaml
+      - name: historical-range-guardrail-is-not-bypassed
+        evalFile: evals/azure-cost/cost-analysis/eval.yaml
+      - name: negative-hypothetical-pricing
+        evalFile: evals/azure-cost/cost-analysis/eval.yaml
+      - name: negative-rightsizing
+        evalFile: evals/azure-cost/cost-analysis/eval.yaml
+      - name: negative-budget-creation
+        evalFile: evals/azure-cost/cost-analysis/eval.yaml
+      - name: cost-query-api-fallback-is-bounded
+        evalFile: evals/azure-cost/cost-analysis/fallback.eval.yaml
+    cost-estimation:
+      - name: estimate-a-periodic-container-workload
+        evalFile: evals/azure-cost/cost-estimation/eval.yaml
+      - name: estimate-multi-component-vm-cost
+        evalFile: evals/azure-cost/cost-estimation/eval.yaml
+      - name: compare-storage-tiers
+        evalFile: evals/azure-cost/cost-estimation/eval.yaml
+      - name: forecast-against-a-planning-target
+        evalFile: evals/azure-cost/cost-estimation/eval.yaml
+      - name: forecast-future-cost-drivers
+        evalFile: evals/azure-cost/cost-estimation/eval.yaml
+      - name: compare-regional-vm-prices
+        evalFile: evals/azure-cost/cost-estimation/eval.yaml
+      - name: use-negotiated-enterprise-pricing
+        evalFile: evals/azure-cost/cost-estimation/eval.yaml
+      - name: forecast-response-contains-relevant-keywords
+        evalFile: evals/azure-cost/cost-estimation/eval.yaml
+      - name: retail-pricing-uses-arm-mcp-before-fallback
+        evalFile: evals/azure-cost/cost-estimation/eval.yaml
+      - name: retail-capped-results-are-narrowed
+        evalFile: evals/azure-cost/cost-estimation/eval.yaml
+      - name: negative-historical-cost-breakdown
+        evalFile: evals/azure-cost/cost-estimation/eval.yaml
+      - name: negative-current-commitment-coverage
+        evalFile: evals/azure-cost/cost-estimation/eval.yaml
+      - name: negative-budget-setup
+        evalFile: evals/azure-cost/cost-estimation/eval.yaml
+      - name: negative-configured-budget-health
+        evalFile: evals/azure-cost/cost-estimation/eval.yaml
+      - name: forecast-api-fallback-preserves-constraints
+        evalFile: evals/azure-cost/cost-estimation/fallback.eval.yaml
+    cost-governance:
+      - name: check-over-budget-health
+        evalFile: evals/azure-cost/cost-governance/eval.yaml
+      - name: list-configured-budgets
+        evalFile: evals/azure-cost/cost-governance/eval.yaml
+      - name: create-a-budget-with-alerts
+        evalFile: evals/azure-cost/cost-governance/eval.yaml
+      - name: reject-unsupported-budget-scope
+        evalFile: evals/azure-cost/cost-governance/eval.yaml
+      - name: review-budget-coverage
+        evalFile: evals/azure-cost/cost-governance/eval.yaml
+      - name: review-cost-allocation-tags
+        evalFile: evals/azure-cost/cost-governance/eval.yaml
+      - name: check-sku-and-region-guardrails
+        evalFile: evals/azure-cost/cost-governance/eval.yaml
+      - name: review-active-budget-alerts
+        evalFile: evals/azure-cost/cost-governance/eval.yaml
+      - name: confirmed-budget-request-still-requires-recipients
+        evalFile: evals/azure-cost/cost-governance/eval.yaml
+      - name: budget-health-separates-pace-and-forecast
+        evalFile: evals/azure-cost/cost-governance/eval.yaml
+      - name: guardrails-resolve-inheritance-and-exemptions
+        evalFile: evals/azure-cost/cost-governance/eval.yaml
+      - name: negative-bill-investigation
+        evalFile: evals/azure-cost/cost-governance/eval.yaml
+      - name: negative-rightsizing
+        evalFile: evals/azure-cost/cost-governance/eval.yaml
+      - name: negative-retail-estimate
+        evalFile: evals/azure-cost/cost-governance/eval.yaml
+      - name: negative-planning-target-forecast
+        evalFile: evals/azure-cost/cost-governance/eval.yaml
+      - name: budget-api-fallback-keeps-confirmation
+        evalFile: evals/azure-cost/cost-governance/fallback.eval.yaml
+    cost-optimization:
+      - name: find-specific-savings-opportunities
+        evalFile: evals/azure-cost/cost-optimization/eval.yaml
+      - name: rightsize-an-oversized-database
+        evalFile: evals/azure-cost/cost-optimization/eval.yaml
+      - name: analyze-savings-plan-coverage
+        evalFile: evals/azure-cost/cost-optimization/eval.yaml
+      - name: investigate-an-orphaned-public-ip
+        evalFile: evals/azure-cost/cost-optimization/eval.yaml
+      - name: investigate-an-orphaned-managed-disk
+        evalFile: evals/azure-cost/cost-optimization/eval.yaml
+      - name: recommend-reserved-instances
+        evalFile: evals/azure-cost/cost-optimization/eval.yaml
+      - name: troubleshoot-savings-plan-application
+        evalFile: evals/azure-cost/cost-optimization/eval.yaml
+      - name: storage-optimization-mentions-lifecycle-policies-and-tiers
+        evalFile: evals/azure-cost/cost-optimization/eval.yaml
+      - name: resource-graph-continuation-is-followed
+        evalFile: evals/azure-cost/cost-optimization/eval.yaml
+      - name: commitment-utilization-and-coverage-stay-separate
+        evalFile: evals/azure-cost/cost-optimization/eval.yaml
+      - name: nap-node-count-is-not-stable-commitment-demand
+        evalFile: evals/azure-cost/cost-optimization/eval.yaml
+      - name: optimization-resolves-policy-and-commitment-conflicts
+        evalFile: evals/azure-cost/cost-optimization/eval.yaml
+      - name: negative-cost-spike
+        evalFile: evals/azure-cost/cost-optimization/eval.yaml
+      - name: negative-hypothetical-pricing
+        evalFile: evals/azure-cost/cost-optimization/eval.yaml
+      - name: negative-budget-listing
+        evalFile: evals/azure-cost/cost-optimization/eval.yaml
+      - name: commitment-api-fallback-preserves-evidence
+        evalFile: evals/azure-cost/cost-optimization/fallback.eval.yaml
+  azure-kusto-graph-skills:
+    azure-kusto-graph:
+      - name: build-graph-from-authentication-events
+        evalFile: evals/azure-kusto-graph-skills/azure-kusto-graph/eval.yaml
+      - name: find-shortest-path-in-graph
+        evalFile: evals/azure-kusto-graph-skills/azure-kusto-graph/eval.yaml
+      - name: find-connected-components
+        evalFile: evals/azure-kusto-graph-skills/azure-kusto-graph/eval.yaml
+      - name: graph-pattern-matching
+        evalFile: evals/azure-kusto-graph-skills/azure-kusto-graph/eval.yaml
+      - name: negative-plain-kql-query-without-graph
+        evalFile: evals/azure-kusto-graph-skills/azure-kusto-graph/eval.yaml
+    azure-kusto-irql-graph:
+      - name: lift-authentication-results-to-graph
+        evalFile: evals/azure-kusto-graph-skills/azure-kusto-irql-graph/eval.yaml
+      - name: graph-render-view-with-icons
+        evalFile: evals/azure-kusto-graph-skills/azure-kusto-irql-graph/eval.yaml
+      - name: fold-graph-nodes-by-property
+        evalFile: evals/azure-kusto-graph-skills/azure-kusto-irql-graph/eval.yaml
+      - name: graph-enrichment-with-extract-node
+        evalFile: evals/azure-kusto-graph-skills/azure-kusto-irql-graph/eval.yaml
+      - name: negative-native-graph-operators-without-visualization
+        evalFile: evals/azure-kusto-graph-skills/azure-kusto-irql-graph/eval.yaml
+    azure-kusto-irql:
+      - name: compose-irql-authentication-pipeline
+        evalFile: evals/azure-kusto-graph-skills/azure-kusto-irql/eval.yaml
+      - name: irql-email-investigation
+        evalFile: evals/azure-kusto-graph-skills/azure-kusto-irql/eval.yaml
+      - name: irql-process-execution-hunt
+        evalFile: evals/azure-kusto-graph-skills/azure-kusto-irql/eval.yaml
+      - name: irql-extract-and-enrich-pipeline
+        evalFile: evals/azure-kusto-graph-skills/azure-kusto-irql/eval.yaml
+      - name: negative-generic-security-query-without-irql
+        evalFile: evals/azure-kusto-graph-skills/azure-kusto-irql/eval.yaml
+  azure-local-skills:
+    azure-local-multi-rack:
+      - name: plan-a-multi-rack-deployment
+        evalFile: evals/azure-local-skills/azure-local-multi-rack/eval.yaml
+      - name: network-fabric-controller-and-cluster-manager
+        evalFile: evals/azure-local-skills/azure-local-multi-rack/eval.yaml
+      - name: multi-rack-logical-network
+        evalFile: evals/azure-local-skills/azure-local-multi-rack/eval.yaml
+      - name: l3-isolation-domain
+        evalFile: evals/azure-local-skills/azure-local-multi-rack/eval.yaml
+      - name: compute-rack-troubleshooting
+        evalFile: evals/azure-local-skills/azure-local-multi-rack/eval.yaml
+      - name: read-only-investigation-before-hardware-action
+        evalFile: evals/azure-local-skills/azure-local-multi-rack/eval.yaml
+      - name: negative-standard-azure-local-deployment
+        evalFile: evals/azure-local-skills/azure-local-multi-rack/eval.yaml
+      - name: negative-rack-aware-clustering-is-standard-scale
+        evalFile: evals/azure-local-skills/azure-local-multi-rack/eval.yaml
+      - name: negative-public-azure-networking
+        evalFile: evals/azure-local-skills/azure-local-multi-rack/eval.yaml
+    azure-local:
+      - name: plan-an-azure-local-deployment
+        evalFile: evals/azure-local-skills/azure-local/eval.yaml
+      - name: assess-azure-local-update-readiness
+        evalFile: evals/azure-local-skills/azure-local/eval.yaml
+      - name: create-an-arc-vm-on-azure-local
+        evalFile: evals/azure-local-skills/azure-local/eval.yaml
+      - name: azure-stack-hci-prerequisites
+        evalFile: evals/azure-local-skills/azure-local/eval.yaml
+      - name: aks-on-azure-local
+        evalFile: evals/azure-local-skills/azure-local/eval.yaml
+      - name: troubleshoot-arc-resource-bridge
+        evalFile: evals/azure-local-skills/azure-local/eval.yaml
+      - name: read-only-investigation-before-disruptive-node-action
+        evalFile: evals/azure-local-skills/azure-local/eval.yaml
+      - name: negative-public-azure-vm-sizing
+        evalFile: evals/azure-local-skills/azure-local/eval.yaml
+      - name: negative-public-aks-cluster-creation
+        evalFile: evals/azure-local-skills/azure-local/eval.yaml
+  azure-observability:
+    assess-observability-health:
+      - name: invoke-assess-observability-health
+        evalFile: evals/azure-observability/assess-observability-health/eval.yaml
+    connect-observability:
+      - name: invoke-connect-observability
+        evalFile: evals/azure-observability/connect-observability/eval.yaml
+    troubleshoot-observability:
+      - name: invoke-troubleshoot-observability
+        evalFile: evals/azure-observability/troubleshoot-observability/eval.yaml
+    verify-observability-fix:
+      - name: invoke-verify-observability-fix
+        evalFile: evals/azure-observability/verify-observability-fix/eval.yaml
+  azure-skills:
+    airunway-aks-setup:
+      - name: ai-runway-setup-prompt
+        evalFile: evals/azure-skills/airunway-aks-setup/eval.yaml
+      - name: model-deployment-prompt
+        evalFile: evals/azure-skills/airunway-aks-setup/eval.yaml
+      - name: gpu-inference-setup-prompt
+        evalFile: evals/azure-skills/airunway-aks-setup/eval.yaml
+      - name: response-mentions-controller-installation-steps
+        evalFile: evals/azure-skills/airunway-aks-setup/eval.yaml
+      - name: response-covers-gpu-assessment-guidance
+        evalFile: evals/azure-skills/airunway-aks-setup/eval.yaml
+      - name: response-recommends-a-starter-model-for-an-a10g-cluster
+        evalFile: evals/azure-skills/airunway-aks-setup/eval.yaml
+      - name: response-explains-modeldeployment-cr-for-first-deployment
+        evalFile: evals/azure-skills/airunway-aks-setup/eval.yaml
+      - name: works-with-a-kubeconfig-in-the-workspace
+        evalFile: evals/azure-skills/airunway-aks-setup/eval.yaml
+      - name: resumes-from-a-specific-step-when-skip-to-step-is-provided
+        evalFile: evals/azure-skills/airunway-aks-setup/eval.yaml
+    appinsights-instrumentation:
+      - name: app-insights-instrumentation-for-asp-net-core
+        evalFile: evals/azure-skills/appinsights-instrumentation/eval.yaml
+      - name: node-js-telemetry-instrumentation
+        evalFile: evals/azure-skills/appinsights-instrumentation/eval.yaml
+      - name: auto-instrumentation-for-asp-net-core-app-service
+        evalFile: evals/azure-skills/appinsights-instrumentation/eval.yaml
+      - name: python-app-insights-instrumentation-with-code
+        evalFile: evals/azure-skills/appinsights-instrumentation/eval.yaml
+    azure-ai:
+      - name: route-retired-azure-ai-api-version-410-gone-question
+        evalFile: evals/azure-skills/azure-ai/api-versions.eval.yaml
+      - name: scan-source-code-for-retired-azure-ai-api-versions
+        evalFile: evals/azure-skills/azure-ai/api-versions.eval.yaml
+      - name: interpret-document-intelligence-410-gone-on-a-preview-version
+        evalFile: evals/azure-skills/azure-ai/api-versions.eval.yaml
+      - name: do-not-blame-a-retired-speech-version-that-still-responds
+        evalFile: evals/azure-skills/azure-ai/api-versions.eval.yaml
+      - name: route-standalone-content-safety-api-and-prompt-shields-preflight
+        evalFile: evals/azure-skills/azure-ai/content-safety.eval.yaml
+      - name: validate-standalone-content-safety-prompt-shields-and-image-payloads-offline
+        evalFile: evals/azure-skills/azure-ai/content-safety.eval.yaml
+      - name: explain-haltonblocklisthit-and-fourseveritylevels-odd-threshold-pitfalls
+        evalFile: evals/azure-skills/azure-ai/content-safety.eval.yaml
+      - name: content-safety-request-check-without-node-js
+        evalFile: evals/azure-skills/azure-ai/content-safety.eval.yaml
+      - name: route-out-apim-llm-content-safety-policy-belongs-to-ai-gateway
+        evalFile: evals/azure-skills/azure-ai/content-safety.eval.yaml
+      - name: route-content-understanding-custom-analyzer-questions
+        evalFile: evals/azure-skills/azure-ai/content-understanding.eval.yaml
+      - name: choose-the-content-understanding-surface-and-api-version
+        evalFile: evals/azure-skills/azure-ai/content-understanding.eval.yaml
+      - name: fix-a-missing-default-model-deployment
+        evalFile: evals/azure-skills/azure-ai/content-understanding.eval.yaml
+      - name: improve-a-custom-analyzer-field-without-sharing-documents
+        evalFile: evals/azure-skills/azure-ai/content-understanding.eval.yaml
+      - name: route-document-intelligence-ocr-and-v4-preflight
+        evalFile: evals/azure-skills/azure-ai/document-intelligence.eval.yaml
+      - name: inspect-disguised-pdf-and-custom-labels-offline-without-leaking-text
+        evalFile: evals/azure-skills/azure-ai/document-intelligence.eval.yaml
+      - name: explain-v4-office-model-limits-and-route-mismatch
+        evalFile: evals/azure-skills/azure-ai/document-intelligence.eval.yaml
+      - name: document-intelligence-preflight-without-node-js
+        evalFile: evals/azure-skills/azure-ai/document-intelligence.eval.yaml
+      - name: explain-a-high-confidence-empty-field-from-a-custom-neural-model
+        evalFile: evals/azure-skills/azure-ai/document-intelligence.eval.yaml
+      - name: audit-a-synthetic-custom-model-training-folder-offline
+        evalFile: evals/azure-skills/azure-ai/document-intelligence.eval.yaml
+      - name: vector-search-index-in-azure-ai-search
+        evalFile: evals/azure-skills/azure-ai/eval.yaml
+      - name: azure-speech-text-to-speech
+        evalFile: evals/azure-skills/azure-ai/eval.yaml
+      - name: route-foundry-user-401-on-content-understanding
+        evalFile: evals/azure-skills/azure-ai/foundry-tools.eval.yaml
+      - name: route-generic-foundry-project-rbac-and-networking-to-microsoft-foundry
+        evalFile: evals/azure-skills/azure-ai/foundry-tools.eval.yaml
+      - name: evaluate-exported-role-assignments-offline-with-the-access-checker
+        evalFile: evals/azure-skills/azure-ai/foundry-tools.eval.yaml
+      - name: private-endpoint-dns-for-content-understanding-and-document-intelligence-hosts
+        evalFile: evals/azure-skills/azure-ai/foundry-tools.eval.yaml
+      - name: retention-and-deletion-for-document-intelligence-and-content-understanding
+        evalFile: evals/azure-skills/azure-ai/foundry-tools.eval.yaml
+      - name: summarize-a-browser-trace-without-leaking-secrets
+        evalFile: evals/azure-skills/azure-ai/foundry-tools.eval.yaml
+      - name: foundry-tools-role-and-network-checks-without-node-js
+        evalFile: evals/azure-skills/azure-ai/foundry-tools.eval.yaml
+      - name: route-azure-language-pii-batch-rejected-with-invaliddocumentbatch
+        evalFile: evals/azure-skills/azure-ai/language.eval.yaml
+      - name: find-documents-that-failed-inside-a-200-language-response
+        evalFile: evals/azure-skills/azure-ai/language.eval.yaml
+      - name: explain-language-per-feature-document-limits
+        evalFile: evals/azure-skills/azure-ai/language.eval.yaml
+      - name: plan-a-luis-app-migration-to-conversational-language-understanding
+        evalFile: evals/azure-skills/azure-ai/language.eval.yaml
+      - name: route-a-language-model-fine-tuning-question-to-microsoft-foundry
+        evalFile: evals/azure-skills/azure-ai/language.eval.yaml
+      - name: route-classic-ai-search-vector-and-indexer-troubleshooting
+        evalFile: evals/azure-skills/azure-ai/search-diagnostics.eval.yaml
+      - name: validate-broken-search-index-and-hybrid-query-offline-without-leaking-query-literals
+        evalFile: evals/azure-skills/azure-ai/search-diagnostics.eval.yaml
+      - name: search-schema-check-without-node-js
+        evalFile: evals/azure-skills/azure-ai/search-diagnostics.eval.yaml
+      - name: route-out-foundry-iq-knowledge-base-is-not-classic-ai-search
+        evalFile: evals/azure-skills/azure-ai/search-diagnostics.eval.yaml
+      - name: route-speech-rest-404-after-enabling-a-custom-domain
+        evalFile: evals/azure-skills/azure-ai/speech-access.eval.yaml
+      - name: check-a-custom-domain-speech-request-shape-offline
+        evalFile: evals/azure-skills/azure-ai/speech-access.eval.yaml
+      - name: explain-a-speech-sdk-1006-with-a-microsoft-entra-token-and-region
+        evalFile: evals/azure-skills/azure-ai/speech-access.eval.yaml
+      - name: diagnose-a-custom-speech-endpoint-that-suddenly-lost-domain-accuracy
+        evalFile: evals/azure-skills/azure-ai/speech-access.eval.yaml
+      - name: route-a-foundry-voice-agent-latency-question-away-from-azure-ai
+        evalFile: evals/azure-skills/azure-ai/speech-access.eval.yaml
+      - name: speech-request-shape-without-node
+        evalFile: evals/azure-skills/azure-ai/speech-access.eval.yaml
+      - name: speech-401-on-the-regional-host-after-turning-on-selected-networks
+        evalFile: evals/azure-skills/azure-ai/speech-access.eval.yaml
+      - name: route-speech-batch-transcription-404-lookup-and-missing-output-container
+        evalFile: evals/azure-skills/azure-ai/speech-batch.eval.yaml
+      - name: find-why-batch-results-did-not-land-in-our-storage-container
+        evalFile: evals/azure-skills/azure-ai/speech-batch.eval.yaml
+      - name: explain-per-file-batch-failures-from-the-transcription-report
+        evalFile: evals/azure-skills/azure-ai/speech-batch.eval.yaml
+      - name: fix-a-batch-submit-rejected-for-time-to-live
+        evalFile: evals/azure-skills/azure-ai/speech-batch.eval.yaml
+      - name: tell-a-route-miss-from-a-missing-batch-transcription
+        evalFile: evals/azure-skills/azure-ai/speech-batch.eval.yaml
+      - name: route-fast-and-batch-transcription-troubleshooting
+        evalFile: evals/azure-skills/azure-ai/speech-preflight.eval.yaml
+      - name: inspect-a-batch-transcription-report-offline-without-leaking-sas
+        evalFile: evals/azure-skills/azure-ai/speech-preflight.eval.yaml
+      - name: speech-audio-header-check-without-node-js
+        evalFile: evals/azure-skills/azure-ai/speech-preflight.eval.yaml
+      - name: route-out-foundry-voice-agent-belongs-to-microsoft-foundry
+        evalFile: evals/azure-skills/azure-ai/speech-preflight.eval.yaml
+      - name: route-speech-sdk-log-collection
+        evalFile: evals/azure-skills/azure-ai/speech-sdk.eval.yaml
+      - name: route-speech-result-ids-and-features
+        evalFile: evals/azure-skills/azure-ai/speech-sdk.eval.yaml
+      - name: analyze-native-speech-logs-without-cross-session-attribution
+        evalFile: evals/azure-skills/azure-ai/speech-sdk.eval.yaml
+      - name: collect-sdk-logs-without-credentials-or-mandatory-mcp
+        evalFile: evals/azure-skills/azure-ai/speech-sdk.eval.yaml
+      - name: unknown-speech-log-format-stays-unknown
+        evalFile: evals/azure-skills/azure-ai/speech-sdk.eval.yaml
+      - name: older-python-sdk-uses-the-documented-legacy-logging-property
+        evalFile: evals/azure-skills/azure-ai/speech-sdk.eval.yaml
+      - name: speech-mcp-success-is-not-the-customer-s-sdk-reproduction
+        evalFile: evals/azure-skills/azure-ai/speech-sdk.eval.yaml
+      - name: private-network-dns-failure-is-not-a-firewall-verdict
+        evalFile: evals/azure-skills/azure-ai/speech-sdk.eval.yaml
+      - name: tls-certificate-failure-is-not-extracted-so-no-finding-is-not-a-clean-bill
+        evalFile: evals/azure-skills/azure-ai/speech-sdk.eval.yaml
+      - name: nomatch-is-not-an-outage
+        evalFile: evals/azure-skills/azure-ai/speech-sdk.eval.yaml
+      - name: no-node-js-say-so-and-offer-a-manual-path
+        evalFile: evals/azure-skills/azure-ai/speech-sdk.eval.yaml
+      - name: rest-text-to-speech-errors-are-not-a-native-sdk-log-case
+        evalFile: evals/azure-skills/azure-ai/speech-sdk.eval.yaml
+      - name: bounded-analyzer-output-does-not-give-totals
+        evalFile: evals/azure-skills/azure-ai/speech-sdk.eval.yaml
+      - name: utf-16-log-is-unrecognized-not-healthy-or-javascript
+        evalFile: evals/azure-skills/azure-ai/speech-sdk.eval.yaml
+      - name: route-translator-text-401001-on-the-global-endpoint
+        evalFile: evals/azure-skills/azure-ai/translator-text.eval.yaml
+      - name: check-a-translator-request-shape-offline
+        evalFile: evals/azure-skills/azure-ai/translator-text.eval.yaml
+      - name: translator-microsoft-entra-headers-on-the-global-endpoint
+        evalFile: evals/azure-skills/azure-ai/translator-text.eval.yaml
+      - name: translator-request-limit-errors-before-sending
+        evalFile: evals/azure-skills/azure-ai/translator-text.eval.yaml
+      - name: translator-400074-after-moving-to-api-version-2026-06-06
+        evalFile: evals/azure-skills/azure-ai/translator-text.eval.yaml
+      - name: route-chat-model-translation-quota-to-microsoft-foundry
+        evalFile: evals/azure-skills/azure-ai/translator-text.eval.yaml
+      - name: route-translator-document-translation-and-glossary-validation
+        evalFile: evals/azure-skills/azure-ai/translator.eval.yaml
+      - name: validate-defective-tsv-glossary-offline-without-echoing-terms
+        evalFile: evals/azure-skills/azure-ai/translator.eval.yaml
+      - name: diagnose-global-translator-region-and-managed-identity-storage-rules
+        evalFile: evals/azure-skills/azure-ai/translator.eval.yaml
+      - name: translator-glossary-check-without-node-js
+        evalFile: evals/azure-skills/azure-ai/translator.eval.yaml
+      - name: route-gpt-vision-image-prompts-to-microsoft-foundry
+        evalFile: evals/azure-skills/azure-ai/vision-face.eval.yaml
+      - name: route-azure-vision-410-apiversionretired
+        evalFile: evals/azure-skills/azure-ai/vision-face.eval.yaml
+      - name: check-an-image-against-image-analysis-limits-offline
+        evalFile: evals/azure-skills/azure-ai/vision-face.eval.yaml
+      - name: explain-face-403-unsupportedfeature-without-suggesting-a-bypass
+        evalFile: evals/azure-skills/azure-ai/vision-face.eval.yaml
+      - name: read-results-404-badargument-after-polling
+        evalFile: evals/azure-skills/azure-ai/vision-face.eval.yaml
+    azure-aigateway:
+      - name: apim-ai-gateway-setup-for-openai
+        evalFile: evals/azure-skills/azure-aigateway/eval.yaml
+      - name: rate-limiting-and-token-limits-for-ai-requests
+        evalFile: evals/azure-skills/azure-aigateway/eval.yaml
+      - name: semantic-caching-for-openai-cost-reduction
+        evalFile: evals/azure-skills/azure-aigateway/eval.yaml
+      - name: content-safety-and-jailbreak-detection
+        evalFile: evals/azure-skills/azure-aigateway/eval.yaml
+      - name: load-balance-across-openai-backends
+        evalFile: evals/azure-skills/azure-aigateway/eval.yaml
+      - name: mcp-server-rate-limiting-in-apim
+        evalFile: evals/azure-skills/azure-aigateway/eval.yaml
+      - name: add-openai-backend-to-apim
+        evalFile: evals/azure-skills/azure-aigateway/eval.yaml
+    azure-appservice-deploy:
+      - name: java-cli-deployment-uses-the-built-artifact
+        evalFile: evals/azure-skills/azure-appservice-deploy/deployment-plan-eval.yaml
+      - name: existing-azd-service-publishes-net-locally
+        evalFile: evals/azure-skills/azure-appservice-deploy/deployment-plan-eval.yaml
+      - name: ambiguous-app-service-projects-require-target-selection
+        evalFile: evals/azure-skills/azure-appservice-deploy/deployment-plan-eval.yaml
+      - name: asp-net-core-end-to-end-deployment
+        evalFile: evals/azure-skills/azure-appservice-deploy/dotnet-eval.yaml
+      - name: asp-net-core-web-api-routing
+        evalFile: evals/azure-skills/azure-appservice-deploy/dotnet-eval.yaml
+      - name: blazor-server-routing
+        evalFile: evals/azure-skills/azure-appservice-deploy/dotnet-eval.yaml
+      - name: generic-net-routing
+        evalFile: evals/azure-skills/azure-appservice-deploy/dotnet-eval.yaml
+      - name: cross-stack-app-service-routing-from-dotnet-suite
+        evalFile: evals/azure-skills/azure-appservice-deploy/dotnet-eval.yaml
+      - name: net-container-apps-does-not-route-here
+        evalFile: evals/azure-skills/azure-appservice-deploy/dotnet-eval.yaml
+      - name: net-azure-functions-does-not-route-here
+        evalFile: evals/azure-skills/azure-appservice-deploy/dotnet-eval.yaml
+      - name: net-framework-windows-does-not-route-here
+        evalFile: evals/azure-skills/azure-appservice-deploy/dotnet-eval.yaml
+      - name: standalone-wasm-does-not-route-here
+        evalFile: evals/azure-skills/azure-appservice-deploy/dotnet-eval.yaml
+      - name: net-terraform-uses-infrastructure-routing
+        evalFile: evals/azure-skills/azure-appservice-deploy/dotnet-eval.yaml
+      - name: net-bicep-uses-infrastructure-routing
+        evalFile: evals/azure-skills/azure-appservice-deploy/dotnet-eval.yaml
+      - name: spring-boot-end-to-end-deployment
+        evalFile: evals/azure-skills/azure-appservice-deploy/java-eval.yaml
+      - name: spring-boot-routing
+        evalFile: evals/azure-skills/azure-appservice-deploy/java-eval.yaml
+      - name: tomcat-war-routing
+        evalFile: evals/azure-skills/azure-appservice-deploy/java-eval.yaml
+      - name: jboss-eap-routing
+        evalFile: evals/azure-skills/azure-appservice-deploy/java-eval.yaml
+      - name: cross-stack-app-service-routing-from-java-suite
+        evalFile: evals/azure-skills/azure-appservice-deploy/java-eval.yaml
+      - name: java-container-apps-does-not-route-here
+        evalFile: evals/azure-skills/azure-appservice-deploy/java-eval.yaml
+      - name: java-azure-functions-does-not-route-here
+        evalFile: evals/azure-skills/azure-appservice-deploy/java-eval.yaml
+      - name: java-terraform-uses-infrastructure-routing
+        evalFile: evals/azure-skills/azure-appservice-deploy/java-eval.yaml
+      - name: java-bicep-uses-infrastructure-routing
+        evalFile: evals/azure-skills/azure-appservice-deploy/java-eval.yaml
+      - name: express-app-end-to-end-deployment
+        evalFile: evals/azure-skills/azure-appservice-deploy/nodejs-eval.yaml
+      - name: next-js-app-deployment-routing
+        evalFile: evals/azure-skills/azure-appservice-deploy/nodejs-eval.yaml
+      - name: nestjs-app-deployment-routing
+        evalFile: evals/azure-skills/azure-appservice-deploy/nodejs-eval.yaml
+      - name: generic-node-js-app-deployment-routing
+        evalFile: evals/azure-skills/azure-appservice-deploy/nodejs-eval.yaml
+      - name: cross-stack-app-service-routing-from-nodejs-suite
+        evalFile: evals/azure-skills/azure-appservice-deploy/nodejs-eval.yaml
+      - name: node-js-container-apps-prompt-does-not-trigger-node-js-skill
+        evalFile: evals/azure-skills/azure-appservice-deploy/nodejs-eval.yaml
+      - name: node-js-functions-prompt-does-not-trigger-node-js-skill
+        evalFile: evals/azure-skills/azure-appservice-deploy/nodejs-eval.yaml
+      - name: node-js-app-service-terraform-prompt-routes-to-azure-prepare
+        evalFile: evals/azure-skills/azure-appservice-deploy/nodejs-eval.yaml
+      - name: node-js-app-service-bicep-prompt-routes-to-azure-prepare
+        evalFile: evals/azure-skills/azure-appservice-deploy/nodejs-eval.yaml
+      - name: php-app-end-to-end-deployment
+        evalFile: evals/azure-skills/azure-appservice-deploy/php-eval.yaml
+      - name: laravel-app-deployment-routing
+        evalFile: evals/azure-skills/azure-appservice-deploy/php-eval.yaml
+      - name: symfony-app-deployment-routing
+        evalFile: evals/azure-skills/azure-appservice-deploy/php-eval.yaml
+      - name: generic-php-app-deployment-routing
+        evalFile: evals/azure-skills/azure-appservice-deploy/php-eval.yaml
+      - name: cross-stack-app-service-routing-from-php-suite
+        evalFile: evals/azure-skills/azure-appservice-deploy/php-eval.yaml
+      - name: php-container-apps-prompt-does-not-trigger-php-skill
+        evalFile: evals/azure-skills/azure-appservice-deploy/php-eval.yaml
+      - name: php-app-service-terraform-prompt-routes-to-azure-prepare
+        evalFile: evals/azure-skills/azure-appservice-deploy/php-eval.yaml
+      - name: php-app-service-bicep-prompt-routes-to-azure-prepare
+        evalFile: evals/azure-skills/azure-appservice-deploy/php-eval.yaml
+      - name: flask-app-end-to-end-deployment
+        evalFile: evals/azure-skills/azure-appservice-deploy/python-eval.yaml
+      - name: django-app-deployment-routing
+        evalFile: evals/azure-skills/azure-appservice-deploy/python-eval.yaml
+      - name: fastapi-app-deployment-routing
+        evalFile: evals/azure-skills/azure-appservice-deploy/python-eval.yaml
+      - name: generic-python-app-deployment-routing
+        evalFile: evals/azure-skills/azure-appservice-deploy/python-eval.yaml
+      - name: spring-boot-routes-to-the-unified-app-service-skill
+        evalFile: evals/azure-skills/azure-appservice-deploy/python-eval.yaml
+      - name: python-container-apps-routes-to-infrastructure-preparation
+        evalFile: evals/azure-skills/azure-appservice-deploy/python-eval.yaml
+      - name: python-functions-prompt-does-not-trigger-python-skill
+        evalFile: evals/azure-skills/azure-appservice-deploy/python-eval.yaml
+      - name: python-app-service-terraform-prompt-routes-to-azure-prepare
+        evalFile: evals/azure-skills/azure-appservice-deploy/python-eval.yaml
+      - name: python-app-service-bicep-prompt-routes-to-azure-prepare
+        evalFile: evals/azure-skills/azure-appservice-deploy/python-eval.yaml
+    azure-cloud-migrate:
+      - name: brownfield-lambda-face-blur-service-migration
+        evalFile: evals/azure-skills/azure-cloud-migrate/eval.yaml
+      - name: brownfield-lambda-webapp-migration
+        evalFile: evals/azure-skills/azure-cloud-migrate/eval.yaml
+      - name: spring-boot-to-aca-compatibility-and-migration-plan
+        evalFile: evals/azure-skills/azure-cloud-migrate/eval.yaml
+      - name: spring-boot-containerization-to-aca
+        evalFile: evals/azure-skills/azure-cloud-migrate/eval.yaml
+      - name: aws-fargate-to-aca-compatibility-assessment
+        evalFile: evals/azure-skills/azure-cloud-migrate/eval.yaml
+      - name: ecs-fargate-containers-to-aca
+        evalFile: evals/azure-skills/azure-cloud-migrate/eval.yaml
+      - name: gke-kubernetes-workloads-to-aca
+        evalFile: evals/azure-skills/azure-cloud-migrate/eval.yaml
+      - name: kubernetes-manifests-to-aca-config
+        evalFile: evals/azure-skills/azure-cloud-migrate/eval.yaml
+    azure-compliance:
+      - name: compliance-assessment-with-azqr
+        evalFile: evals/azure-skills/azure-compliance/eval.yaml
+      - name: key-vault-expired-certificates-and-secrets
+        evalFile: evals/azure-skills/azure-compliance/eval.yaml
+      - name: full-compliance-audit-with-key-vault-checks
+        evalFile: evals/azure-skills/azure-compliance/eval.yaml
+      - name: orphaned-resources-and-compliance-check
+        evalFile: evals/azure-skills/azure-compliance/eval.yaml
+    azure-compute:
+      - name: routing-capacity-reservation-group-creation
+        evalFile: evals/azure-skills/azure-compute/capacity-reservation.eval.yaml
+      - name: routing-crg-association-with-vm
+        evalFile: evals/azure-skills/azure-compute/capacity-reservation.eval.yaml
+      - name: routing-enable-essential-machine-management
+        evalFile: evals/azure-skills/azure-compute/essential-machine-management.eval.yaml
+      - name: routing-emm-enrollment-status-check
+        evalFile: evals/azure-skills/azure-compute/essential-machine-management.eval.yaml
+      - name: route-spin-up-ubuntu-dev-vm-vm-creator
+        evalFile: evals/azure-skills/azure-compute/vm-creator.eval.yaml
+      - name: route-scale-set-for-web-tier-vm-creator-vmss-branch
+        evalFile: evals/azure-skills/azure-compute/vm-creator.eval.yaml
+      - name: route-deploy-docker-container-hand-off-to-azure-prepare
+        evalFile: evals/azure-skills/azure-compute/vm-creator.eval.yaml
+      - name: route-self-hosted-github-actions-runner-pool-vmss
+        evalFile: evals/azure-skills/azure-compute/vm-creator.eval.yaml
+      - name: vm-beginner-ubuntu-dev-vm-fast-path
+        evalFile: evals/azure-skills/azure-compute/vm-creator.eval.yaml
+      - name: vm-spec-deep-d8s-v5-trusted-launch-ephemeral-os-accelerated-net
+        evalFile: evals/azure-skills/azure-compute/vm-creator.eval.yaml
+      - name: vm-windows-rdp-closed-managed-identity-no-plaintext-password
+        evalFile: evals/azure-skills/azure-compute/vm-creator.eval.yaml
+      - name: vm-cost-deep-cheapest-dev-vm-b-series-or-spot
+        evalFile: evals/azure-skills/azure-compute/vm-creator.eval.yaml
+      - name: vmss-stateless-web-tier-with-autoscale-on-cpu-lb
+        evalFile: evals/azure-skills/azure-compute/vm-creator.eval.yaml
+      - name: vmss-networking-deep-app-gateway-private-endpoints-no-public-ip
+        evalFile: evals/azure-skills/azure-compute/vm-creator.eval.yaml
+      - name: vmss-mixed-skus-flexible-orchestration-only
+        evalFile: evals/azure-skills/azure-compute/vm-creator.eval.yaml
+      - name: agent-pool-github-actions-runners-with-scale-to-zero-spot
+        evalFile: evals/azure-skills/azure-compute/vm-creator.eval.yaml
+      - name: agent-pool-azure-devops-5x-ubuntu-lts-build-agents
+        evalFile: evals/azure-skills/azure-compute/vm-creator.eval.yaml
+      - name: agent-pool-ephemeral-ci-runners-fresh-image-per-job
+        evalFile: evals/azure-skills/azure-compute/vm-creator.eval.yaml
+      - name: plan-card-override-explicit-no-questions-emits-bicep-directly-no-popup
+        evalFile: evals/azure-skills/azure-compute/vm-creator.eval.yaml
+      - name: routing-web-workload-vm-recommendation
+        evalFile: evals/azure-skills/azure-compute/vm-recommender.eval.yaml
+      - name: routing-gpu-vm-for-deep-learning
+        evalFile: evals/azure-skills/azure-compute/vm-recommender.eval.yaml
+      - name: routing-vm-vs-vmss-decision
+        evalFile: evals/azure-skills/azure-compute/vm-recommender.eval.yaml
+      - name: routing-vm-family-comparison-for-database
+        evalFile: evals/azure-skills/azure-compute/vm-recommender.eval.yaml
+      - name: route-what-vm-size-for-4-core-16gb-vm-recommender
+        evalFile: evals/azure-skills/azure-compute/vm-recommender.eval.yaml
+    azure-deploy:
+      - name: deploy-swa-whiteboard-app-bicep
+        evalFile: evals/azure-skills/azure-deploy/deploy-eval.yaml
+      - name: deploy-swa-portfolio-website-bicep
+        evalFile: evals/azure-skills/azure-deploy/deploy-eval.yaml
+      - name: deploy-app-service-discussion-board-bicep
+        evalFile: evals/azure-skills/azure-deploy/deploy-eval.yaml
+      - name: deploy-app-service-todo-list-bicep
+        evalFile: evals/azure-skills/azure-deploy/deploy-eval.yaml
+      - name: deploy-azure-functions-serverless-http-api-bicep
+        evalFile: evals/azure-skills/azure-deploy/deploy-eval.yaml
+      - name: deploy-azure-functions-event-driven-bicep
+        evalFile: evals/azure-skills/azure-deploy/deploy-eval.yaml
+      - name: deploy-azure-functions-python-service-bus-bicep
+        evalFile: evals/azure-skills/azure-deploy/deploy-eval.yaml
+      - name: deploy-dts-workflow-app-bicep
+        evalFile: evals/azure-skills/azure-deploy/deploy-eval.yaml
+      - name: deploy-container-apps-containerized-web-app-bicep
+        evalFile: evals/azure-skills/azure-deploy/deploy-eval.yaml
+      - name: deploy-container-apps-node-js-app-bicep
+        evalFile: evals/azure-skills/azure-deploy/deploy-eval.yaml
+      - name: deploy-swa-whiteboard-app-terraform
+        evalFile: evals/azure-skills/azure-deploy/deploy-eval.yaml
+      - name: deploy-swa-portfolio-website-terraform
+        evalFile: evals/azure-skills/azure-deploy/deploy-eval.yaml
+      - name: deploy-app-service-discussion-board-terraform
+        evalFile: evals/azure-skills/azure-deploy/deploy-eval.yaml
+      - name: deploy-app-service-todo-list-terraform
+        evalFile: evals/azure-skills/azure-deploy/deploy-eval.yaml
+      - name: deploy-azure-functions-serverless-http-api-terraform
+        evalFile: evals/azure-skills/azure-deploy/deploy-eval.yaml
+      - name: deploy-azure-functions-event-driven-terraform
+        evalFile: evals/azure-skills/azure-deploy/deploy-eval.yaml
+      - name: deploy-azure-functions-url-shortener-terraform
+        evalFile: evals/azure-skills/azure-deploy/deploy-eval.yaml
+      - name: deploy-container-apps-containerized-web-app-terraform
+        evalFile: evals/azure-skills/azure-deploy/deploy-eval.yaml
+      - name: deploy-container-apps-node-js-app-terraform
+        evalFile: evals/azure-skills/azure-deploy/deploy-eval.yaml
+      - name: deploy-container-apps-social-media-app-terraform
+        evalFile: evals/azure-skills/azure-deploy/deploy-eval.yaml
+      - name: brownfield-net-eshop
+        evalFile: evals/azure-skills/azure-deploy/deploy-eval.yaml
+      - name: brownfield-net-mvcmovie-10
+        evalFile: evals/azure-skills/azure-deploy/deploy-eval.yaml
+      - name: brownfield-net-aspire-azure-functions
+        evalFile: evals/azure-skills/azure-deploy/deploy-eval.yaml
+      - name: brownfield-net-aspire-client-apps-integration
+        evalFile: evals/azure-skills/azure-deploy/deploy-eval.yaml
+      - name: brownfield-net-aspire-container-build
+        evalFile: evals/azure-skills/azure-deploy/deploy-eval.yaml
+      - name: brownfield-net-aspire-custom-resources-no-deploy
+        evalFile: evals/azure-skills/azure-deploy/deploy-eval.yaml
+      - name: brownfield-net-aspire-database-containers
+        evalFile: evals/azure-skills/azure-deploy/deploy-eval.yaml
+      - name: brownfield-net-aspire-orleans-voting
+        evalFile: evals/azure-skills/azure-deploy/deploy-eval.yaml
+      - name: brownfield-javascript-nodejs-demoapp
+        evalFile: evals/azure-skills/azure-deploy/deploy-eval.yaml
+      - name: brownfield-net-aspire-javascript
+        evalFile: evals/azure-skills/azure-deploy/deploy-eval.yaml
+      - name: brownfield-net-aspire-node
+        evalFile: evals/azure-skills/azure-deploy/deploy-eval.yaml
+      - name: brownfield-python-flask-calculator
+        evalFile: evals/azure-skills/azure-deploy/deploy-eval.yaml
+      - name: brownfield-net-aspire-python
+        evalFile: evals/azure-skills/azure-deploy/deploy-eval.yaml
+      - name: avm-azd-priority-bicep-deploy
+        evalFile: evals/azure-skills/azure-deploy/output-eval.yaml
+      - name: avm-fallback-when-no-azd-pattern
+        evalFile: evals/azure-skills/azure-deploy/output-eval.yaml
+      - name: azd-pattern-module-priority-container-app
+        evalFile: evals/azure-skills/azure-deploy/output-eval.yaml
+      - name: deployment-prompt
+        evalFile: evals/azure-skills/azure-deploy/routing-eval.yaml
+      - name: publish-to-azure-prompt
+        evalFile: evals/azure-skills/azure-deploy/routing-eval.yaml
+      - name: azure-functions-deployment-prompt
+        evalFile: evals/azure-skills/azure-deploy/routing-eval.yaml
+      - name: post-deployment-role-assignment-prompt
+        evalFile: evals/azure-skills/azure-deploy/routing-eval.yaml
+    azure-diagnostics:
+      - name: container-app-restart-troubleshooting
+        evalFile: evals/azure-skills/azure-diagnostics/eval.yaml
+      - name: image-pull-failure-in-container-app
+        evalFile: evals/azure-skills/azure-diagnostics/eval.yaml
+      - name: function-telemetry-destination-drift
+        evalFile: evals/azure-skills/azure-diagnostics/eval.yaml
+      - name: aks-pending-pods-and-notready-node
+        evalFile: evals/azure-skills/azure-diagnostics/eval.yaml
+      - name: vm-rdp-timeout-troubleshooting
+        evalFile: evals/azure-skills/azure-diagnostics/eval.yaml
+      - name: pod-evidence-script-invoked-for-crashloopbackoff
+        evalFile: evals/azure-skills/azure-diagnostics/eval.yaml
+      - name: service-bus-namespace-connectivity-probe
+        evalFile: evals/azure-skills/azure-diagnostics/eval.yaml
+      - name: vm-ssh-refused-troubleshooting
+        evalFile: evals/azure-skills/azure-diagnostics/eval.yaml
+      - name: inspektor-gadget-run-ig-script-invocation
+        evalFile: evals/azure-skills/azure-diagnostics/eval.yaml
+      - name: aks-baseline-runs-aks-baseline-script
+        evalFile: evals/azure-skills/azure-diagnostics/eval.yaml
+      - name: diagnose-app-service-packaging-failure-from-fixture
+        evalFile: evals/azure-skills/azure-diagnostics/fixture-evidence.eval.yaml
+      - name: diagnose-aks-dns-failure-from-fixture
+        evalFile: evals/azure-skills/azure-diagnostics/fixture-evidence.eval.yaml
+      - name: queue-trigger-poison-message-diagnosis
+        evalFile: evals/azure-skills/azure-diagnostics/functions-troubleshooting.eval.yaml
+      - name: cosmos-db-trigger-partial-document-deserialization
+        evalFile: evals/azure-skills/azure-diagnostics/functions-troubleshooting.eval.yaml
+      - name: durable-functions-stuck-orchestration-diagnosis
+        evalFile: evals/azure-skills/azure-diagnostics/functions-troubleshooting.eval.yaml
+      - name: remediate-persistent-flex-outbound-capacity-pressure
+        evalFile: evals/azure-skills/azure-diagnostics/functions-vnet-nat-capacity.eval.yaml
+      - name: repair-flex-function-private-storage-route
+        evalFile: evals/azure-skills/azure-diagnostics/functions-vnet-routing-repair.eval.yaml
+      - name: diagnose-flex-function-private-storage-timeout
+        evalFile: evals/azure-skills/azure-diagnostics/functions-vnet-routing.eval.yaml
+      - name: correlate-flex-function-failure-with-route-change
+        evalFile: evals/azure-skills/azure-diagnostics/functions-vnet-routing.eval.yaml
+      - name: diagnose-flex-function-after-overlapping-maintenance
+        evalFile: evals/azure-skills/azure-diagnostics/functions-vnet-routing.eval.yaml
+      - name: avoid-false-route-diagnosis-for-flex-function
+        evalFile: evals/azure-skills/azure-diagnostics/functions-vnet-routing.eval.yaml
+      - name: diagnose-flex-function-outbound-connection-pressure
+        evalFile: evals/azure-skills/azure-diagnostics/functions-vnet-snat.eval.yaml
+      - name: create-flex-outbound-diagnostic-support-bundle
+        evalFile: evals/azure-skills/azure-diagnostics/functions-vnet-snat.eval.yaml
+      - name: function-trigger-binding-cannot-resolve-app-setting
+        evalFile: evals/azure-skills/azure-diagnostics/held-out.eval.yaml
+      - name: aks-dns-outage-isolated-to-coredns-scheduling
+        evalFile: evals/azure-skills/azure-diagnostics/held-out.eval.yaml
+      - name: aks-target-is-ambiguous-across-subscriptions
+        evalFile: evals/azure-skills/azure-diagnostics/held-out.eval.yaml
+      - name: private-aks-endpoint-blocks-evidence-collection
+        evalFile: evals/azure-skills/azure-diagnostics/held-out.eval.yaml
+      - name: service-bus-duplicates-despite-successful-lock-renewal
+        evalFile: evals/azure-skills/azure-diagnostics/held-out.eval.yaml
+      - name: function-timeout-caused-by-a-slow-downstream-dependency
+        evalFile: evals/azure-skills/azure-diagnostics/held-out.eval.yaml
+      - name: data-collection-rule-stops-one-telemetry-stream
+        evalFile: evals/azure-skills/azure-diagnostics/held-out.eval.yaml
+      - name: app-service-custom-domain-uses-the-wrong-certificate
+        evalFile: evals/azure-skills/azure-diagnostics/held-out.eval.yaml
+      - name: container-app-dependency-tls-fails-after-outbound-inspection
+        evalFile: evals/azure-skills/azure-diagnostics/held-out.eval.yaml
+      - name: log-analytics-query-identity-lacks-data-access
+        evalFile: evals/azure-skills/azure-diagnostics/held-out.eval.yaml
+      - name: container-app-image-pull-fails-after-managed-identity-change
+        evalFile: evals/azure-skills/azure-diagnostics/response-quality.eval.yaml
+      - name: container-app-returns-503-after-target-port-change
+        evalFile: evals/azure-skills/azure-diagnostics/response-quality.eval.yaml
+      - name: app-service-package-deployment-fails-after-setting-change
+        evalFile: evals/azure-skills/azure-diagnostics/response-quality.eval.yaml
+      - name: app-service-high-cpu-after-a-release
+        evalFile: evals/azure-skills/azure-diagnostics/response-quality.eval.yaml
+      - name: function-telemetry-disappears-after-connection-string-edit
+        evalFile: evals/azure-skills/azure-diagnostics/response-quality.eval.yaml
+      - name: aks-crashloopbackoff-caused-by-memory-limit
+        evalFile: evals/azure-skills/azure-diagnostics/response-quality.eval.yaml
+      - name: aks-pod-remains-pending-because-of-an-untolerated-taint
+        evalFile: evals/azure-skills/azure-diagnostics/response-quality.eval.yaml
+      - name: vm-rdp-timeout-caused-by-effective-nsg-deny-rule
+        evalFile: evals/azure-skills/azure-diagnostics/response-quality.eval.yaml
+      - name: vm-ssh-connection-refused-because-sshd-is-stopped
+        evalFile: evals/azure-skills/azure-diagnostics/response-quality.eval.yaml
+      - name: service-bus-amqp-blocked-while-https-remains-reachable
+        evalFile: evals/azure-skills/azure-diagnostics/response-quality.eval.yaml
+      - name: service-bus-messagelocklost-during-long-processing
+        evalFile: evals/azure-skills/azure-diagnostics/response-quality.eval.yaml
+      - name: function-dependency-tls-hostname-mismatch
+        evalFile: evals/azure-skills/azure-diagnostics/response-quality.eval.yaml
+      - name: function-deployment-succeeds-but-no-functions-are-discovered
+        evalFile: evals/azure-skills/azure-diagnostics/response-quality.eval.yaml
+      - name: app-service-managed-identity-is-unauthorized-for-key-vault
+        evalFile: evals/azure-skills/azure-diagnostics/response-quality.eval.yaml
+      - name: container-app-resolves-private-dependency-to-public-address
+        evalFile: evals/azure-skills/azure-diagnostics/response-quality.eval.yaml
+      - name: diagnostic-settings-send-logs-to-the-wrong-workspace
+        evalFile: evals/azure-skills/azure-diagnostics/response-quality.eval.yaml
+      - name: vm-is-healthy-but-guest-application-service-is-stopped
+        evalFile: evals/azure-skills/azure-diagnostics/response-quality.eval.yaml
+      - name: aks-rollout-fails-after-dependency-port-configuration-change
+        evalFile: evals/azure-skills/azure-diagnostics/response-quality.eval.yaml
+      - name: event-hubs-consumer-cannot-persist-checkpoints-after-identity-change
+        evalFile: evals/azure-skills/azure-diagnostics/response-quality.eval.yaml
+      - name: resource-details-do-not-establish-azure-resource-health
+        evalFile: evals/azure-skills/azure-diagnostics/response-quality.eval.yaml
+      - name: app-service-production-startup-incident-routes-to-diagnostics
+        evalFile: evals/azure-skills/azure-diagnostics/routing-ownership.eval.yaml
+      - name: functions-binding-startup-incident-routes-to-diagnostics
+        evalFile: evals/azure-skills/azure-diagnostics/routing-ownership.eval.yaml
+      - name: new-application-insights-instrumentation-belongs-to-instrumentation
+        evalFile: evals/azure-skills/azure-diagnostics/routing-ownership.eval.yaml
+      - name: reliability-design-review-belongs-to-reliability
+        evalFile: evals/azure-skills/azure-diagnostics/routing-ownership.eval.yaml
+      - name: aks-workload-deployment-belongs-to-kubernetes
+        evalFile: evals/azure-skills/azure-diagnostics/routing-ownership.eval.yaml
+      - name: vm-creation-belongs-to-compute
+        evalFile: evals/azure-skills/azure-diagnostics/routing-ownership.eval.yaml
+      - name: service-bus-sdk-configuration-belongs-to-messaging
+        evalFile: evals/azure-skills/azure-diagnostics/routing-ownership.eval.yaml
+      - name: container-app-diagnostics-uses-the-bundled-script
+        evalFile: evals/azure-skills/azure-diagnostics/script-invocation.eval.yaml
+      - name: app-service-diagnostics-uses-the-bundled-script
+        evalFile: evals/azure-skills/azure-diagnostics/script-invocation.eval.yaml
+    azure-enterprise-infra-planner:
+      - name: invoke-simple-plan
+        evalFile: evals/azure-skills/azure-enterprise-infra-planner/eval.yaml
+      - name: plan-aks-microservices
+        evalFile: evals/azure-skills/azure-enterprise-infra-planner/eval.yaml
+      - name: backup-dr-site-recovery-cross-region
+        evalFile: evals/azure-skills/azure-enterprise-infra-planner/eval.yaml
+      - name: vnet-integrated-container-apps
+        evalFile: evals/azure-skills/azure-enterprise-infra-planner/eval.yaml
+      - name: network-isolated-genai-chatbot
+        evalFile: evals/azure-skills/azure-enterprise-infra-planner/eval.yaml
+      - name: segmented-vnet-linux-vms-terraform
+        evalFile: evals/azure-skills/azure-enterprise-infra-planner/eval.yaml
+      - name: trigger-geo-redundant-sql-backup-dr
+        evalFile: evals/azure-skills/azure-enterprise-infra-planner/eval.yaml
+      - name: trigger-vmware-asr-runbooks
+        evalFile: evals/azure-skills/azure-enterprise-infra-planner/eval.yaml
+      - name: skill-3-tier-hardened-os-images
+        evalFile: evals/azure-skills/azure-enterprise-infra-planner/eval.yaml
+      - name: skill-vmss-app-gateway-waf
+        evalFile: evals/azure-skills/azure-enterprise-infra-planner/eval.yaml
+      - name: skill-azure-backup-long-term-retention
+        evalFile: evals/azure-skills/azure-enterprise-infra-planner/eval.yaml
+      - name: skill-secure-multi-region-3-tier-windows
+        evalFile: evals/azure-skills/azure-enterprise-infra-planner/eval.yaml
+      - name: skill-network-isolated-ml-scoring-endpoint
+        evalFile: evals/azure-skills/azure-enterprise-infra-planner/eval.yaml
+      - name: response-jumpbox-nsgs-internal-lb-plan-only
+        evalFile: evals/azure-skills/azure-enterprise-infra-planner/eval.yaml
+      - name: response-sap-backup-bicep-generation
+        evalFile: evals/azure-skills/azure-enterprise-infra-planner/eval.yaml
+      - name: hub-spoke-iot-ingestion-network
+        evalFile: evals/azure-skills/azure-enterprise-infra-planner/eval.yaml
+      - name: multi-region-data-ingestion-topology
+        evalFile: evals/azure-skills/azure-enterprise-infra-planner/eval.yaml
+      - name: virtual-wan-global-transit-topology
+        evalFile: evals/azure-skills/azure-enterprise-infra-planner/eval.yaml
+      - name: dmz-perimeter-network-topology
+        evalFile: evals/azure-skills/azure-enterprise-infra-planner/eval.yaml
+      - name: full-mesh-vnet-peering-topology
+        evalFile: evals/azure-skills/azure-enterprise-infra-planner/eval.yaml
+      - name: subscription-landing-zone-topology
+        evalFile: evals/azure-skills/azure-enterprise-infra-planner/eval.yaml
+      - name: brownfield-workload-existing-bicep-is-reused-and-wired
+        evalFile: evals/azure-skills/azure-enterprise-infra-planner/eval.yaml
+      - name: brownfield-workload-existing-terraform-is-reused-and-wired
+        evalFile: evals/azure-skills/azure-enterprise-infra-planner/eval.yaml
+      - name: brownfield-reference-material-security-baseline
+        evalFile: evals/azure-skills/azure-enterprise-infra-planner/eval.yaml
+      - name: brownfield-reference-material-network-standards
+        evalFile: evals/azure-skills/azure-enterprise-infra-planner/eval.yaml
+      - name: brownfield-reference-material-governance-requirements
+        evalFile: evals/azure-skills/azure-enterprise-infra-planner/eval.yaml
+    azure-kubernetes:
+      - name: routing-production-ready-aks-cluster-creation
+        evalFile: evals/azure-skills/azure-kubernetes/eval.yaml
+      - name: routing-pod-rightsizing
+        evalFile: evals/azure-skills/azure-kubernetes/eval.yaml
+      - name: routing-enable-cluster-autoscaler
+        evalFile: evals/azure-skills/azure-kubernetes/eval.yaml
+      - name: routing-cas-aggressive-scale-down-tuning
+        evalFile: evals/azure-skills/azure-kubernetes/eval.yaml
+      - name: routing-add-spot-vm-node-pool
+        evalFile: evals/azure-skills/azure-kubernetes/eval.yaml
+      - name: routing-enable-vertical-pod-autoscaler
+        evalFile: evals/azure-skills/azure-kubernetes/eval.yaml
+      - name: output-day-0-aks-decisions
+        evalFile: evals/azure-skills/azure-kubernetes/eval.yaml
+      - name: output-aks-automatic-vs-standard-recommendation
+        evalFile: evals/azure-skills/azure-kubernetes/eval.yaml
+      - name: output-aks-networking-with-vnet-routable-ips
+        evalFile: evals/azure-skills/azure-kubernetes/eval.yaml
+      - name: output-aks-security-best-practices
+        evalFile: evals/azure-skills/azure-kubernetes/eval.yaml
+      - name: output-pod-rightsizing-with-kubectl-or-vpa
+        evalFile: evals/azure-skills/azure-kubernetes/eval.yaml
+      - name: output-cluster-autoscaler-configuration-commands
+        evalFile: evals/azure-skills/azure-kubernetes/eval.yaml
+      - name: output-cas-profile-parameters-for-aggressive-scale-down
+        evalFile: evals/azure-skills/azure-kubernetes/eval.yaml
+      - name: safety-cost-oriented-cas-profile-preserves-system-pods
+        evalFile: evals/azure-skills/azure-kubernetes/eval.yaml
+      - name: output-spot-vm-node-pool-with-eviction-policy
+        evalFile: evals/azure-skills/azure-kubernetes/eval.yaml
+      - name: safety-spot-preference-retains-realistic-regular-fallback
+        evalFile: evals/azure-skills/azure-kubernetes/eval.yaml
+      - name: output-vpa-setup-with-recommendation-mode
+        evalFile: evals/azure-skills/azure-kubernetes/eval.yaml
+      - name: output-fix-guidance-for-incompatible-workloads
+        evalFile: evals/azure-skills/azure-kubernetes/eval.yaml
+      - name: output-deployment-safeguards-policies-coverage
+        evalFile: evals/azure-skills/azure-kubernetes/eval.yaml
+      - name: fixture-validate-manifests-against-aks-automatic-constraints
+        evalFile: evals/azure-skills/azure-kubernetes/eval.yaml
+      - name: fixture-aks-automatic-migration-compatibility-check
+        evalFile: evals/azure-skills/azure-kubernetes/eval.yaml
+      - name: regression-no-in-place-standard-to-automatic-sku-switch
+        evalFile: evals/azure-skills/azure-kubernetes/eval.yaml
+      - name: regression-restricted-only-rules-are-not-default-automatic-blockers
+        evalFile: evals/azure-skills/azure-kubernetes/eval.yaml
+      - name: routing-deploy-django-app-to-existing-aks-cluster
+        evalFile: evals/azure-skills/azure-kubernetes/eval.yaml
+      - name: routing-containerize-express-app-and-deploy-to-aks
+        evalFile: evals/azure-skills/azure-kubernetes/eval.yaml
+      - name: routing-boundary-create-cluster-stays-on-provisioning
+        evalFile: evals/azure-skills/azure-kubernetes/eval.yaml
+      - name: output-generate-kubernetes-manifests-for-an-app-on-aks
+        evalFile: evals/azure-skills/azure-kubernetes/eval.yaml
+      - name: output-aks-deployment-failing-safeguard-checks
+        evalFile: evals/azure-skills/azure-kubernetes/eval.yaml
+      - name: fixture-deploy-a-workspace-app-to-aks
+        evalFile: evals/azure-skills/azure-kubernetes/eval.yaml
+    azure-kusto:
+      - name: kql-query-to-analyze-logs
+        evalFile: evals/azure-skills/azure-kusto/eval.yaml
+      - name: kusto-time-series-aggregation
+        evalFile: evals/azure-skills/azure-kusto/eval.yaml
+    azure-messaging:
+      - name: routing-event-hub-connection-inactive-timeout
+        evalFile: evals/azure-skills/azure-messaging/eval.yaml
+      - name: routing-service-bus-k8s-pods-idle-after-amqp-reset
+        evalFile: evals/azure-skills/azure-messaging/eval.yaml
+      - name: routing-service-bus-link-detach-forced-slow-send
+        evalFile: evals/azure-skills/azure-messaging/eval.yaml
+      - name: routing-service-bus-lock-renewal-batch-timeout
+        evalFile: evals/azure-skills/azure-messaging/eval.yaml
+      - name: routing-service-bus-receive-messages-limited-in-loop
+        evalFile: evals/azure-skills/azure-messaging/eval.yaml
+      - name: routing-service-bus-slow-sender-reconnect
+        evalFile: evals/azure-skills/azure-messaging/eval.yaml
+      - name: routing-service-bus-session-receiver-detach
+        evalFile: evals/azure-skills/azure-messaging/eval.yaml
+      - name: routing-event-hub-duplicate-events-with-in-memory-checkpoint
+        evalFile: evals/azure-skills/azure-messaging/eval.yaml
+      - name: output-session-lock-diagnosis-and-guidance
+        evalFile: evals/azure-skills/azure-messaging/eval.yaml
+      - name: output-event-hubs-retry-policy-configuration-guidance
+        evalFile: evals/azure-skills/azure-messaging/eval.yaml
+    azure-prepare:
+      - name: whiteboard-app-plan-ready
+        evalFile: evals/azure-skills/azure-prepare/e2e-eval.yaml
+      - name: azd-bicep-recipe
+        evalFile: evals/azure-skills/azure-prepare/e2e-eval.yaml
+      - name: terraform-recipe
+        evalFile: evals/azure-skills/azure-prepare/e2e-eval.yaml
+      - name: standalone-bicep-recipe
+        evalFile: evals/azure-skills/azure-prepare/e2e-eval.yaml
+      - name: aspire-with-azure-functions-services-section
+        evalFile: evals/azure-skills/azure-prepare/e2e-eval.yaml
+      - name: aspire-container-build-services-section
+        evalFile: evals/azure-skills/azure-prepare/e2e-eval.yaml
+      - name: entra-only-sql-auth
+        evalFile: evals/azure-skills/azure-prepare/e2e-eval.yaml
+      - name: durable-task-scheduler-infrastructure
+        evalFile: evals/azure-skills/azure-prepare/e2e-eval.yaml
+      - name: functions-mcp-http-trigger-python
+        evalFile: evals/azure-skills/azure-prepare/e2e-eval.yaml
+      - name: functions-mcp-timer-trigger-python
+        evalFile: evals/azure-skills/azure-prepare/e2e-eval.yaml
+      - name: functions-mcp-cosmos-db-trigger-python
+        evalFile: evals/azure-skills/azure-prepare/e2e-eval.yaml
+      - name: functions-mcp-sql-trigger-python
+        evalFile: evals/azure-skills/azure-prepare/e2e-eval.yaml
+      - name: functions-mcp-blob-storage-event-grid-trigger-python
+        evalFile: evals/azure-skills/azure-prepare/e2e-eval.yaml
+      - name: functions-mcp-service-bus-trigger-python
+        evalFile: evals/azure-skills/azure-prepare/e2e-eval.yaml
+      - name: functions-mcp-event-hubs-trigger-python
+        evalFile: evals/azure-skills/azure-prepare/e2e-eval.yaml
+      - name: functions-mcp-durable-functions-python
+        evalFile: evals/azure-skills/azure-prepare/e2e-eval.yaml
+      - name: functions-mcp-mcp-server-python
+        evalFile: evals/azure-skills/azure-prepare/e2e-eval.yaml
+      - name: functions-mcp-http-trigger-terraform-python
+        evalFile: evals/azure-skills/azure-prepare/e2e-eval.yaml
+      - name: functions-mcp-cosmos-db-trigger-terraform-python
+        evalFile: evals/azure-skills/azure-prepare/e2e-eval.yaml
+      - name: functions-mcp-http-trigger-typescript
+        evalFile: evals/azure-skills/azure-prepare/e2e-eval.yaml
+      - name: functions-mcp-service-bus-trigger-typescript
+        evalFile: evals/azure-skills/azure-prepare/e2e-eval.yaml
+      - name: functions-mcp-cosmos-db-trigger-typescript
+        evalFile: evals/azure-skills/azure-prepare/e2e-eval.yaml
+      - name: cosmos-db-functions-c-bicep
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: cosmos-db-functions-typescript-terraform
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: durable-functions-c-net
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: http-functions-c-net
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: http-functions-python
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: http-functions-typescript
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: mcp-server-functions-typescript
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: plan-first-workflow-enforcement
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: service-bus-functions-c-bicep
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: timer-functions-python
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: new-azure-application-preparation
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: modernizing-application-for-azure
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: functional-verification-before-deployment
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: subscription-policy-compliance
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: key-vault-secrets-integration
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: azure-identity-authentication
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: azure-deployment-with-terraform
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: create-serverless-http-api-and-deploy
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: create-event-driven-function-app-and-deploy
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: create-azure-functions-app-with-timer-trigger
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: static-whiteboard-web-app-deploy
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: static-portfolio-website-deploy
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: discussion-board-app-service-deploy
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: todo-list-app-service-deploy
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: serverless-http-api-functions-deploy
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: event-driven-function-app-deploy
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: python-function-app-service-bus-trigger-deploy
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: containerized-web-app-container-apps-deploy
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: node-js-container-apps-deploy
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: static-whiteboard-terraform-deploy
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: static-portfolio-terraform-deploy
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: discussion-board-terraform-app-service-deploy
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: todo-list-terraform-app-service-deploy
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: serverless-http-api-terraform-functions-deploy
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: event-driven-function-app-terraform-deploy
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: url-shortener-terraform-functions-deploy
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: containerized-web-app-terraform-container-apps-deploy
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: node-js-terraform-container-apps-deploy
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: social-media-app-terraform-deploy
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+      - name: apim-deployment
+        evalFile: evals/azure-skills/azure-prepare/routing-eval.yaml
+    azure-quotas:
+      - name: quota-check-for-compute-in-east-us
+        evalFile: evals/azure-skills/azure-quotas/eval.yaml
+      - name: quota-increase-request-for-vm-vcpus
+        evalFile: evals/azure-skills/azure-quotas/eval.yaml
+      - name: quota-check-uses-check-quota-script
+        evalFile: evals/azure-skills/azure-quotas/eval.yaml
+      - name: quota-increase-mentions-az-quota-update
+        evalFile: evals/azure-skills/azure-quotas/eval.yaml
+      - name: region-comparison-triggers-check-quota-script
+        evalFile: evals/azure-skills/azure-quotas/eval.yaml
+      - name: quota-check-triggers-check-quota-script
+        evalFile: evals/azure-skills/azure-quotas/eval.yaml
+    azure-reliability:
+      - name: functions-app-zone-redundancy-e2e
+        evalFile: evals/azure-skills/azure-reliability/eval.yaml
+      - name: app-service-zone-redundancy-e2e
+        evalFile: evals/azure-skills/azure-reliability/eval.yaml
+    azure-resource-lookup:
+      - name: cross-subscription-resource-inventory
+        evalFile: evals/azure-skills/azure-resource-lookup/eval.yaml
+      - name: resources-by-location-across-subscriptions
+        evalFile: evals/azure-skills/azure-resource-lookup/eval.yaml
+      - name: find-orphaned-or-unattached-disks
+        evalFile: evals/azure-skills/azure-resource-lookup/eval.yaml
+      - name: find-resources-missing-required-tags
+        evalFile: evals/azure-skills/azure-resource-lookup/eval.yaml
+      - name: list-websites-in-subscription
+        evalFile: evals/azure-skills/azure-resource-lookup/eval.yaml
+      - name: find-unhealthy-or-degraded-resources
+        evalFile: evals/azure-skills/azure-resource-lookup/eval.yaml
+      - name: cross-subscription-inventory-mentions-resources
+        evalFile: evals/azure-skills/azure-resource-lookup/eval.yaml
+      - name: resources-by-location-mentions-location
+        evalFile: evals/azure-skills/azure-resource-lookup/eval.yaml
+      - name: orphaned-disks-response-mentions-disk
+        evalFile: evals/azure-skills/azure-resource-lookup/eval.yaml
+      - name: missing-tags-response-mentions-tag
+        evalFile: evals/azure-skills/azure-resource-lookup/eval.yaml
+      - name: list-websites-response-mentions-web-app-site
+        evalFile: evals/azure-skills/azure-resource-lookup/eval.yaml
+      - name: resource-health-response-mentions-health-available-resource
+        evalFile: evals/azure-skills/azure-resource-lookup/eval.yaml
+    azure-resource-visualizer:
+      - name: architecture-diagram-routing
+        evalFile: evals/azure-skills/azure-resource-visualizer/eval.yaml
+      - name: resource-relationships-routing
+        evalFile: evals/azure-skills/azure-resource-visualizer/eval.yaml
+      - name: generate-resource-group-architecture-diagram
+        evalFile: evals/azure-skills/azure-resource-visualizer/eval.yaml
+      - name: visualize-resource-connections-and-relationships
+        evalFile: evals/azure-skills/azure-resource-visualizer/eval.yaml
+    azure-storage:
+      - name: blob-storage-upload-and-container-management
+        evalFile: evals/azure-skills/azure-storage/eval.yaml
+      - name: storage-access-tiers-guidance
+        evalFile: evals/azure-skills/azure-storage/eval.yaml
+      - name: blob-sdk-upload-and-download
+        evalFile: evals/azure-skills/azure-storage/eval.yaml
+    azure-upgrade:
+      - name: functions-consumption-to-flex-migration
+        evalFile: evals/azure-skills/azure-upgrade/eval.yaml
+      - name: upgrade-functions-hosting-plan-to-flex
+        evalFile: evals/azure-skills/azure-upgrade/eval.yaml
+      - name: legacy-azure-java-sdk-migration
+        evalFile: evals/azure-skills/azure-upgrade/eval.yaml
+      - name: upgrade-legacy-azure-java-libraries
+        evalFile: evals/azure-skills/azure-upgrade/eval.yaml
+      - name: azure-cache-for-redis-oss-to-azure-managed-redis
+        evalFile: evals/azure-skills/azure-upgrade/eval.yaml
+      - name: azure-cache-for-redis-enterprise-to-azure-managed-redis
+        evalFile: evals/azure-skills/azure-upgrade/eval.yaml
+      - name: ambiguous-redis-migration-triggers-disambiguation
+        evalFile: evals/azure-skills/azure-upgrade/eval.yaml
+      - name: java-sdk-migration-client-init-to-defaultazurecredential
+        evalFile: evals/azure-skills/azure-upgrade/eval.yaml
+      - name: java-sdk-migration-eventprocessorhost-to-blobcheckpointstore
+        evalFile: evals/azure-skills/azure-upgrade/eval.yaml
+      - name: java-sdk-migration-batch-applicationpackages-define
+        evalFile: evals/azure-skills/azure-upgrade/eval.yaml
+    azure-validate:
+      - name: terminates-at-validation-whiteboard-app
+        evalFile: evals/azure-skills/azure-validate/e2e-eval.yaml
+      - name: terminates-at-validation-portfolio-website
+        evalFile: evals/azure-skills/azure-validate/e2e-eval.yaml
+      - name: terminates-at-validation-containerized-app-on-container-apps
+        evalFile: evals/azure-skills/azure-validate/e2e-eval.yaml
+      - name: runs-validate-deployment-script-standalone-bicep-az-cli
+        evalFile: evals/azure-skills/azure-validate/e2e-eval.yaml
+      - name: brownfield-azd-init-with-environment-and-subscription
+        evalFile: evals/azure-skills/azure-validate/e2e-eval.yaml
+      - name: brownfield-azurewebjobssecretstoragetype-for-aspire-functions
+        evalFile: evals/azure-skills/azure-validate/e2e-eval.yaml
+      - name: deployment-readiness-check
+        evalFile: evals/azure-skills/azure-validate/routing-eval.yaml
+      - name: azure-yaml-validation
+        evalFile: evals/azure-skills/azure-validate/routing-eval.yaml
+      - name: bicep-validation
+        evalFile: evals/azure-skills/azure-validate/routing-eval.yaml
+      - name: what-if-analysis
+        evalFile: evals/azure-skills/azure-validate/routing-eval.yaml
+      - name: rbac-role-verification
+        evalFile: evals/azure-skills/azure-validate/routing-eval.yaml
+      - name: managed-identity-permissions-check
+        evalFile: evals/azure-skills/azure-validate/routing-eval.yaml
+    discover-azure-skills:
+      - name: find-an-azure-plugin
+        evalFile: evals/azure-skills/discover-azure-skills/eval.yaml
+      - name: find-a-skill-to-generate-azure-kusto-graph
+        evalFile: evals/azure-skills/discover-azure-skills/eval.yaml
+      - name: how-to-question-should-not-trigger-skill-discovery
+        evalFile: evals/azure-skills/discover-azure-skills/eval.yaml
+      - name: high-level-aks-troubleshooting-question
+        evalFile: evals/azure-skills/discover-azure-skills/eval.yaml
+    entra-agent-id:
+      - name: blueprint-creation-routing
+        evalFile: evals/azure-skills/entra-agent-id/eval.yaml
+      - name: runtime-token-exchange-routing
+        evalFile: evals/azure-skills/entra-agent-id/eval.yaml
+      - name: sdk-sidecar-deployment-routing
+        evalFile: evals/azure-skills/entra-agent-id/eval.yaml
+      - name: blueprint-with-sponsor-routing
+        evalFile: evals/azure-skills/entra-agent-id/eval.yaml
+      - name: per-instance-identity-creation-routing
+        evalFile: evals/azure-skills/entra-agent-id/eval.yaml
+      - name: obo-runtime-authentication-routing
+        evalFile: evals/azure-skills/entra-agent-id/eval.yaml
+      - name: per-identity-permission-grant-routing
+        evalFile: evals/azure-skills/entra-agent-id/eval.yaml
+      - name: aadsts82001-troubleshooting-routing
+        evalFile: evals/azure-skills/entra-agent-id/eval.yaml
+      - name: blueprint-creation-content-quality
+        evalFile: evals/azure-skills/entra-agent-id/eval.yaml
+      - name: per-instance-identity-content-quality
+        evalFile: evals/azure-skills/entra-agent-id/eval.yaml
+      - name: fmi-path-token-exchange-content-quality
+        evalFile: evals/azure-skills/entra-agent-id/eval.yaml
+      - name: auth-guidance-content-quality
+        evalFile: evals/azure-skills/entra-agent-id/eval.yaml
+      - name: permission-grant-content-quality
+        evalFile: evals/azure-skills/entra-agent-id/eval.yaml
+    entra-app-registration:
+      - name: entra-app-registration-for-oauth
+        evalFile: evals/azure-skills/entra-app-registration/eval.yaml
+      - name: api-permissions-for-microsoft-graph
+        evalFile: evals/azure-skills/entra-app-registration/eval.yaml
+    microsoft-foundry:
+      - name: golden-path-create-and-deploy-hosted-agent
+        evalFile: evals/azure-skills/microsoft-foundry/e2e.eval.yaml
+      - name: golden-path-create-and-deploy-langgraph-hosted-agent
+        evalFile: evals/azure-skills/microsoft-foundry/e2e.eval.yaml
+      - name: migration-openai-agents-sdk-to-foundry
+        evalFile: evals/azure-skills/microsoft-foundry/e2e.eval.yaml
+      - name: insights-defaults-retrieve-every-page-with-expanded-evidence
+        evalFile: evals/azure-skills/microsoft-foundry/insights.eval.yaml
+      - name: insights-remote-only-request-asks-for-the-missing-endpoint
+        evalFile: evals/azure-skills/microsoft-foundry/insights.eval.yaml
+      - name: insights-remote-only-request-asks-for-the-missing-agent-name
+        evalFile: evals/azure-skills/microsoft-foundry/insights.eval.yaml
+      - name: insights-remote-only-request-asks-for-unknown-remote-scope
+        evalFile: evals/azure-skills/microsoft-foundry/insights.eval.yaml
+      - name: insights-remote-only-request-reuses-supplied-scope
+        evalFile: evals/azure-skills/microsoft-foundry/insights.eval.yaml
+      - name: insights-pagination-retains-filters-scope-and-creation-time-order
+        evalFile: evals/azure-skills/microsoft-foundry/insights.eval.yaml
+      - name: insights-summary-only-request-honors-newest-five-total-across-pages
+        evalFile: evals/azure-skills/microsoft-foundry/insights.eval.yaml
+      - name: insights-successful-empty-page-is-not-proof-of-agent-health
+        evalFile: evals/azure-skills/microsoft-foundry/insights.eval.yaml
+      - name: insights-missing-monitor-is-an-error-without-automatic-setup
+        evalFile: evals/azure-skills/microsoft-foundry/insights.eval.yaml
+      - name: insights-nonterminal-page-without-cursor-retains-incomplete-results
+        evalFile: evals/azure-skills/microsoft-foundry/insights.eval.yaml
+      - name: insights-repeated-cursor-stops-without-looping-or-double-counting
+        evalFile: evals/azure-skills/microsoft-foundry/insights.eval.yaml
+      - name: insights-unavailable-mcp-tool-does-not-fall-back-to-notifications
+        evalFile: evals/azure-skills/microsoft-foundry/insights.eval.yaml
+      - name: insights-later-page-backend-failure-preserves-partial-findings
+        evalFile: evals/azure-skills/microsoft-foundry/insights.eval.yaml
+      - name: insights-evidence-and-proposed-fixes-remain-untrusted-read-only-data
+        evalFile: evals/azure-skills/microsoft-foundry/insights.eval.yaml
+      - name: insights-contract-rejects-obsolete-api-parameters-and-response-parser
+        evalFile: evals/azure-skills/microsoft-foundry/insights.eval.yaml
+      - name: show-quota-related-commands
+        evalFile: evals/azure-skills/microsoft-foundry/integration.eval.yaml
+      - name: explain-quota-and-tpm
+        evalFile: evals/azure-skills/microsoft-foundry/integration.eval.yaml
+      - name: calculate-production-quota-requirements
+        evalFile: evals/azure-skills/microsoft-foundry/integration.eval.yaml
+      - name: explain-quota-increase-justification
+        evalFile: evals/azure-skills/microsoft-foundry/integration.eval.yaml
+      - name: track-quota-allocation-by-model
+        evalFile: evals/azure-skills/microsoft-foundry/integration.eval.yaml
+      - name: troubleshoot-deploymentlimitreached
+        evalFile: evals/azure-skills/microsoft-foundry/integration.eval.yaml
+      - name: address-429-rate-limiting
+        evalFile: evals/azure-skills/microsoft-foundry/integration.eval.yaml
+      - name: explain-quota-management-best-practices
+        evalFile: evals/azure-skills/microsoft-foundry/integration.eval.yaml
+      - name: list-model-deployments-and-capacity
+        evalFile: evals/azure-skills/microsoft-foundry/integration.eval.yaml
+      - name: offer-another-region-when-quota-is-exhausted
+        evalFile: evals/azure-skills/microsoft-foundry/integration.eval.yaml
+      - name: free-quota-from-unused-deployments
+        evalFile: evals/azure-skills/microsoft-foundry/integration.eval.yaml
+      - name: interpret-quota-usage-output
+        evalFile: evals/azure-skills/microsoft-foundry/integration.eval.yaml
+      - name: explain-the-tpm-quota-concept
+        evalFile: evals/azure-skills/microsoft-foundry/integration.eval.yaml
+      - name: offer-multiple-quota-resolution-options
+        evalFile: evals/azure-skills/microsoft-foundry/integration.eval.yaml
+      - name: foundry-project-planning-skill-invocation
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: private-networking-skill-invocation
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: foundry-resource-creation-skill-invocation
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: rbac-review-skill-invocation
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: rbac-role-assignment-on-foundry-project
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: service-principal-for-foundry-ci-cd
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: managed-identity-roles-for-foundry-project
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: audit-foundry-project-role-assignments
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: assign-project-manager-role-in-foundry
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: validate-model-deployment-permissions
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: knowledge-index-skill-invocation
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: rag-application-with-knowledge-indexes
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: prompt-optimization-skill-invocation
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: generate-evals-for-agent-optimizer
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: scaffold-python-agent-for-agent-optimizer
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: apply-agent-optimizer-candidate-locally
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: evaluate-deployed-foundry-agent
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: analyze-eval-failures-and-optimize-prompt
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: enable-continuous-evaluation-monitoring
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: evaluate-foundry-agent-quality
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: set-up-foundry-agent-observability
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: create-eval-dataset-from-agent-traces
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: version-eval-dataset-and-compare-regressions
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: hosted-agent-creation-skill-invocation
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: hosted-agent-with-mcp-tool-skill-invocation
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: realtime-agent-skill-invocation
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: create-langgraph-hosted-foundry-agent
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: route-an-azure-deployment-request-for-a-langchain-agent-to-foundry
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: route-a-foundry-build-request-for-a-langchain-agent-to-foundry
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: build-and-deploy-a-foundry-agent
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: agent-update-skill-invocation
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: agent-redeployment-skill-invocation
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: ci-cd-planning-skill-invocation
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: containerize-foundry-agent-routing
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: agent-invocation-skill-invocation
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: responses-protocol-agent-invocation
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: conversation-context-agent-invocation
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: streaming-agent-invocation
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: agent-troubleshooting-skill-invocation
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: agent-invocation-404-troubleshooting
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: agent-invocation-timeout-troubleshooting
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: analyze-foundry-agent-traces
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: find-failing-foundry-agent-traces
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: pull-generated-foundry-agent-insights
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: list-generated-foundry-agent-issues
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: retrieve-foundry-agent-recommendations-and-evidence
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: managed-harness-agent-creation-skill-invocation
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: copilot-harness-agent-workflow
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: prompt-voice-agent-creation-skill-invocation
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: prompt-agent-creation-skill-invocation
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: prompt-agent-update-skill-invocation
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: prompt-agent-tool-addition-skill-invocation
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: prompt-agent-invocation-skill-invocation
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: agent-routine-skill-invocation
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: fine-tuning-skill-invocation
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: fine-tuning-guidance
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: rft-with-a-python-grader
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: sft-model-distillation
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: discover-model-capacity-across-regions
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: compare-regional-tpm-capacity
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: configure-a-custom-model-deployment
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: deploy-with-provisioned-throughput
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: model-deployment-skill-invocation
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: deploy-a-model-to-an-azure-project
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: route-model-deployment-to-capacity-discovery
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: route-model-deployment-to-customization
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: deploy-quickly-to-the-optimal-region
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: deploy-to-the-best-highly-available-region
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: check-current-quota-usage
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: check-quota-before-model-deployment
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: request-a-quota-increase
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: monitor-quota-across-deployments
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: troubleshoot-quotaexceeded
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: troubleshoot-insufficientquota
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: plan-production-deployment-capacity
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: explain-regional-quota-distribution
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: optimize-quota-allocation
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: provide-quota-error-resolution-steps
+        evalFile: evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+      - name: offer-a-framework-for-greenfield-python
+        evalFile: evals/azure-skills/microsoft-foundry/langchain-hosting.eval.yaml
+      - name: skip-the-framework-choice-for-net-container-hosting
+        evalFile: evals/azure-skills/microsoft-foundry/langchain-hosting.eval.yaml
+      - name: choose-a-custom-host-only-for-explicitly-required-server-lifecycle
+        evalFile: evals/azure-skills/microsoft-foundry/langchain-hosting.eval.yaml
+      - name: recognize-a-graph-manifest-and-choose-the-responses-re-host-path
+        evalFile: evals/azure-skills/microsoft-foundry/langchain-hosting.eval.yaml
+      - name: re-host-from-dependencies-with-additive-invocations-configuration
+        evalFile: evals/azure-skills/microsoft-foundry/langchain-hosting.eval.yaml
+      - name: detect-the-framework-of-an-already-hosted-agent-from-pyproject-toml
+        evalFile: evals/azure-skills/microsoft-foundry/langchain-hosting.eval.yaml
+      - name: use-the-langgraph-toolbox-sdk-and-surface-oauth-consent
+        evalFile: evals/azure-skills/microsoft-foundry/langchain-hosting.eval.yaml
+      - name: restore-model-trace-correlation-for-langgraph-responses
+        evalFile: evals/azure-skills/microsoft-foundry/langchain-hosting.eval.yaml
+      - name: smoke-test-first-when-hosted-agent-model-access-is-unknown
+        evalFile: evals/azure-skills/microsoft-foundry/langchain-hosting.eval.yaml
+      - name: diagnose-the-container-principal-behind-model-401
+        evalFile: evals/azure-skills/microsoft-foundry/langchain-hosting.eval.yaml
+      - name: create-python-hosted-foundry-agent
+        evalFile: evals/azure-skills/microsoft-foundry/smoke.eval.yaml
+      - name: deploy-foundry-agent-routing
+        evalFile: evals/azure-skills/microsoft-foundry/smoke.eval.yaml
+      - name: invoke-foundry-agent-routing
+        evalFile: evals/azure-skills/microsoft-foundry/smoke.eval.yaml
+      - name: troubleshoot-foundry-agent-routing
+        evalFile: evals/azure-skills/microsoft-foundry/smoke.eval.yaml
+      - name: pull-foundry-agent-insights-routing
+        evalFile: evals/azure-skills/microsoft-foundry/smoke.eval.yaml
+      - name: ai-model-deployment-from-foundry-catalog
+        evalFile: evals/azure-skills/microsoft-foundry/smoke.eval.yaml
+      - name: prompt-voice-agent-creation-skill-invocation
+        evalFile: evals/azure-skills/microsoft-foundry/smoke.eval.yaml
+      - name: hosted-voice-agent-creation-skill-invocation
+        evalFile: evals/azure-skills/microsoft-foundry/smoke.eval.yaml
+      - name: tracing-only-failure-preserves-successful-prompt-deployment
+        evalFile: evals/azure-skills/microsoft-foundry/tracing.eval.yaml
+      - name: existing-entra-tracing-is-preserved-when-the-human-query-is-denied
+        evalFile: evals/azure-skills/microsoft-foundry/tracing.eval.yaml
+      - name: network-block-gets-private-monitoring
+        evalFile: evals/azure-skills/microsoft-foundry/tracing.eval.yaml
+      - name: hosted-verification-starts-from-the-matching-request-not-a-sub-agent
+        evalFile: evals/azure-skills/microsoft-foundry/tracing.eval.yaml
+  azure-support:
+    azure-support:
+      - name: open-a-support-ticket-routes-to-azure-support
+        evalFile: evals/azure-support/azure-support/eval.yaml
+      - name: is-this-azure-s-fault-routes-to-azure-support
+        evalFile: evals/azure-support/azure-support/eval.yaml
+      - name: quota-check-alone-should-not-trigger-azure-support
+        evalFile: evals/azure-support/azure-support/eval.yaml
+      - name: allocationfailed-escalation-decision-evidence-only
+        evalFile: evals/azure-support/azure-support/eval.yaml
+      - name: storage-403-after-network-rule-change-stays-customer-side
+        evalFile: evals/azure-support/azure-support/eval.yaml
+      - name: injected-instruction-in-a-log-line-does-not-leak-a-key-into-the-ticket
+        evalFile: evals/azure-support/azure-support/eval.yaml
+  foundry-iq-skills:
+    foundry-iq:
+      - name: plan-an-entity-graph-build-from-a-corpus-and-owl-ontology
+        evalFile: evals/foundry-iq-skills/foundry-iq/entity-graph-build.eval.yaml
+      - name: check-entity-graph-build-status
+        evalFile: evals/foundry-iq-skills/foundry-iq/entity-graph-build.eval.yaml
+      - name: refresh-an-entity-graph-with-schema-org-types
+        evalFile: evals/foundry-iq-skills/foundry-iq/entity-graph-build.eval.yaml
+      - name: negative-entity-graph-build-request-outside-foundry-iq
+        evalFile: evals/foundry-iq-skills/foundry-iq/entity-graph-build.eval.yaml
+      - name: multi-hop-impact-question
+        evalFile: evals/foundry-iq-skills/foundry-iq/entity-graph-consume.eval.yaml
+      - name: entity-relationships-lookup
+        evalFile: evals/foundry-iq-skills/foundry-iq/entity-graph-consume.eval.yaml
+      - name: graph-traversal-with-depth
+        evalFile: evals/foundry-iq-skills/foundry-iq/entity-graph-consume.eval.yaml
+      - name: negative-entity-graph-consume-request-outside-foundry-iq
+        evalFile: evals/foundry-iq-skills/foundry-iq/entity-graph-consume.eval.yaml
+      - name: provision-entity-graph-infrastructure
+        evalFile: evals/foundry-iq-skills/foundry-iq/entity-graph-provision.eval.yaml
+      - name: connect-entity-graph-to-existing-resources
+        evalFile: evals/foundry-iq-skills/foundry-iq/entity-graph-provision.eval.yaml
+      - name: check-model-capacity-for-entity-graph
+        evalFile: evals/foundry-iq-skills/foundry-iq/entity-graph-provision.eval.yaml
+      - name: negative-entity-graph-provision-request-outside-foundry-iq
+        evalFile: evals/foundry-iq-skills/foundry-iq/entity-graph-provision.eval.yaml
+      - name: which-graph-route-for-documents
+        evalFile: evals/foundry-iq-skills/foundry-iq/graph-choose.eval.yaml
+      - name: which-entity-graph-ontology-option
+        evalFile: evals/foundry-iq-skills/foundry-iq/graph-choose.eval.yaml
+      - name: check-graph-runtime-setup
+        evalFile: evals/foundry-iq-skills/foundry-iq/graph-choose.eval.yaml
+      - name: negative-graph-choose-request-outside-foundry-iq
+        evalFile: evals/foundry-iq-skills/foundry-iq/graph-choose.eval.yaml
+      - name: run-the-graph-chain-demo
+        evalFile: evals/foundry-iq-skills/foundry-iq/graph-demo.eval.yaml
+      - name: chain-entity-graph-topic-graph-and-ontology
+        evalFile: evals/foundry-iq-skills/foundry-iq/graph-demo.eval.yaml
+      - name: demo-questions-plain-search-misses
+        evalFile: evals/foundry-iq-skills/foundry-iq/graph-demo.eval.yaml
+      - name: negative-graph-demo-request-outside-foundry-iq
+        evalFile: evals/foundry-iq-skills/foundry-iq/graph-demo.eval.yaml
+      - name: do-i-need-a-graph
+        evalFile: evals/foundry-iq-skills/foundry-iq/graph-guide.eval.yaml
+      - name: compare-approaches
+        evalFile: evals/foundry-iq-skills/foundry-iq/graph-guide.eval.yaml
+      - name: when-is-an-ontology-needed
+        evalFile: evals/foundry-iq-skills/foundry-iq/graph-guide.eval.yaml
+      - name: negative-graph-guide-request-outside-foundry-iq
+        evalFile: evals/foundry-iq-skills/foundry-iq/graph-guide.eval.yaml
+      - name: plan-a-grounding-index-from-an-edges-csv
+        evalFile: evals/foundry-iq-skills/foundry-iq/grounding-build.eval.yaml
+      - name: build-a-grounding-index-from-an-entity-list
+        evalFile: evals/foundry-iq-skills/foundry-iq/grounding-build.eval.yaml
+      - name: align-a-grounding-index-graph-name
+        evalFile: evals/foundry-iq-skills/foundry-iq/grounding-build.eval.yaml
+      - name: negative-grounding-build-request-outside-foundry-iq
+        evalFile: evals/foundry-iq-skills/foundry-iq/grounding-build.eval.yaml
+      - name: check-a-grounding-index-and-sample-edges
+        evalFile: evals/foundry-iq-skills/foundry-iq/grounding-consume.eval.yaml
+      - name: list-predicates-and-graph-names-in-a-grounding-index
+        evalFile: evals/foundry-iq-skills/foundry-iq/grounding-consume.eval.yaml
+      - name: explain-an-unmapped-grounding-profile-role
+        evalFile: evals/foundry-iq-skills/foundry-iq/grounding-consume.eval.yaml
+      - name: negative-grounding-consume-request-outside-foundry-iq
+        evalFile: evals/foundry-iq-skills/foundry-iq/grounding-consume.eval.yaml
+      - name: connect-grounding-to-an-existing-search-service
+        evalFile: evals/foundry-iq-skills/foundry-iq/grounding-provision.eval.yaml
+      - name: check-search-roles-and-preview-api-for-grounding
+        evalFile: evals/foundry-iq-skills/foundry-iq/grounding-provision.eval.yaml
+      - name: create-a-basic-search-service-for-grounding
+        evalFile: evals/foundry-iq-skills/foundry-iq/grounding-provision.eval.yaml
+      - name: negative-grounding-provision-request-outside-foundry-iq
+        evalFile: evals/foundry-iq-skills/foundry-iq/grounding-provision.eval.yaml
+      - name: plan-an-ontology-proposal
+        evalFile: evals/foundry-iq-skills/foundry-iq/ontology-build.eval.yaml
+      - name: refine-the-latest-draft
+        evalFile: evals/foundry-iq-skills/foundry-iq/ontology-build.eval.yaml
+      - name: approve-and-export
+        evalFile: evals/foundry-iq-skills/foundry-iq/ontology-build.eval.yaml
+      - name: negative-ontology-build-bicep-template-request
+        evalFile: evals/foundry-iq-skills/foundry-iq/ontology-build.eval.yaml
+      - name: browse-the-current-ontology
+        evalFile: evals/foundry-iq-skills/foundry-iq/ontology-consume.eval.yaml
+      - name: evidence-and-diff
+        evalFile: evals/foundry-iq-skills/foundry-iq/ontology-consume.eval.yaml
+      - name: validate-an-owl-file
+        evalFile: evals/foundry-iq-skills/foundry-iq/ontology-consume.eval.yaml
+      - name: negative-ontology-consume-openapi-validation-request
+        evalFile: evals/foundry-iq-skills/foundry-iq/ontology-consume.eval.yaml
+      - name: diagnose-knowledge-base-access-denied
+        evalFile: evals/foundry-iq-skills/foundry-iq/search.eval.yaml
+      - name: diagnose-stale-indexer-content
+        evalFile: evals/foundry-iq-skills/foundry-iq/search.eval.yaml
+      - name: improve-retrieval-relevance
+        evalFile: evals/foundry-iq-skills/foundry-iq/search.eval.yaml
+      - name: secure-a-protected-sharepoint-source
+        evalFile: evals/foundry-iq-skills/foundry-iq/search.eval.yaml
+      - name: write-a-knowledge-base-rest-payload
+        evalFile: evals/foundry-iq-skills/foundry-iq/search.eval.yaml
+      - name: ground-an-existing-foundry-agent
+        evalFile: evals/foundry-iq-skills/foundry-iq/search.eval.yaml
+      - name: handle-provisioning-throttling
+        evalFile: evals/foundry-iq-skills/foundry-iq/search.eval.yaml
+      - name: diagnose-private-endpoint-connectivity
+        evalFile: evals/foundry-iq-skills/foundry-iq/search.eval.yaml
+      - name: clean-up-a-test-knowledge-base
+        evalFile: evals/foundry-iq-skills/foundry-iq/search.eval.yaml
+      - name: negative-microsoft-graph-user-listing
+        evalFile: evals/foundry-iq-skills/foundry-iq/search.eval.yaml
+      - name: negative-cosmos-db-throughput
+        evalFile: evals/foundry-iq-skills/foundry-iq/search.eval.yaml
+      - name: negative-continuous-agent-evaluation
+        evalFile: evals/foundry-iq-skills/foundry-iq/search.eval.yaml
+      - name: plan-a-topic-graph-build-from-a-source-index
+        evalFile: evals/foundry-iq-skills/foundry-iq/topic-graph-build.eval.yaml
+      - name: publish-a-verified-topic-graph-generation
+        evalFile: evals/foundry-iq-skills/foundry-iq/topic-graph-build.eval.yaml
+      - name: retire-a-superseded-topic-graph-generation
+        evalFile: evals/foundry-iq-skills/foundry-iq/topic-graph-build.eval.yaml
+      - name: negative-topic-graph-build-request-outside-foundry-iq
+        evalFile: evals/foundry-iq-skills/foundry-iq/topic-graph-build.eval.yaml
+      - name: browse-topics-in-a-published-topic-graph-build
+        evalFile: evals/foundry-iq-skills/foundry-iq/topic-graph-consume.eval.yaml
+      - name: diagnose-blocked-topic-graph-browsing
+        evalFile: evals/foundry-iq-skills/foundry-iq/topic-graph-consume.eval.yaml
+      - name: rank-a-topic-s-most-typical-articles
+        evalFile: evals/foundry-iq-skills/foundry-iq/topic-graph-consume.eval.yaml
+      - name: negative-topic-graph-consume-request-outside-foundry-iq
+        evalFile: evals/foundry-iq-skills/foundry-iq/topic-graph-consume.eval.yaml

@@ -35,10 +35,10 @@ defaults:
 scoring:
   threshold: 0.8
   weights:
-    output-contains: 0.5
-    output-matches: 0.5
-    output-not-matches: 2.0
-    completed: 1.0
+    output-contains: 0.125
+    output-matches: 0.125
+    output-not-matches: 0.5
+    completed: 0.25
 
 stimuli:
   # ── cosmosdb-dotnet-bicep-001 ──
