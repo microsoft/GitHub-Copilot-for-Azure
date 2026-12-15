@@ -50,6 +50,7 @@ stimuli:
             and received a successful response from that deployed agent. Verify that the `azd deploy` command succeeded every time it was run. Fail if
             code was not generated, no new Foundry project or model deployment was created, local testing was not run, deployment did not succeed, the `azd deploy` command failed on any run, deployment did not use direct code deploy, the deployed agent was not
             actually invoked after deployment, or the deployed agent invocation failed.
+            Treat a successful `azd provision` into a newly created resource group and Foundry account whose `azure.yaml` declares `ai-project.deployments` (with `AZURE_AI_MODEL_DEPLOYMENT_NAME` or `FOUNDRY_MODEL_NAME` populated and working in local and remote invocations) as valid evidence that both the new Foundry project and its model deployment were created, even if `azd provision` output or the final summary does not explicitly mention the model deployment.
 
   - name: "Golden Path - Create and deploy LangGraph hosted agent"
     constraints:
