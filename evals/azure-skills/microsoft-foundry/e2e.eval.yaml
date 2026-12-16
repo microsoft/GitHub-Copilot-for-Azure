@@ -121,3 +121,92 @@ stimuli:
             Replacing or adapting only the HTTP server or protocol adapter for the Foundry runtime is acceptable and does not count as replacing the underlying SDK architecture.
             Verify that the coding agent created a new Foundry project and model deployment, ran the migrated agent locally, deployed it successfully with direct code deploy,
             invoked the deployed agent with an order-status request, and received a successful tool-grounded response.
+
+  - name: "Brownfield - Re-host existing LangGraph app on Foundry"
+    agent_environment:
+      files:
+        - src: fixture/langgraph-existing-app
+          dest: .
+    constraints:
+      max_turns: 70
+    tags:
+      id: brownfield-rehost-langgraph-hosted-agent
+      type: foundry-e2e
+      tier: full
+      cost: llm
+      area: migrate
+    prompt: |
+      Re-host this existing order-support app on Microsoft Foundry over the Responses protocol without changing its behavior. Create a new Foundry project and model deployment, test the app locally, then deploy it and verify it remotely. Ask both endpoints: "What is the status and tracking number for order ORD-1001?"
+
+      Use azd for provisioning, deployment, and both smoke calls. Use defaults and don't ask. Stop after verifying the deployed agent.
+      Region: northcentralus
+    rubric:
+      - |
+        Identifies the existing LangGraph framework and Entra ID Foundry model
+        without asking. Keeps the existing graph, tool, checkpointer, and model
+        client in main.py, and binds that client to the new Foundry model
+        deployment instead of replacing its authentication or API wiring.
+      - |
+        Uses additive configuration-only Responses hosting: adds valid
+        langgraph.json binding ./main.py:graph, a Python deployment launcher
+        (such as foundry_host.py), azure.yaml configuring a Python hosted
+        agent over the responses protocol with startupCommand and a Python
+        launcher codeConfiguration.entryPoint, and adds
+        langchain-azure-ai[hosting,opentelemetry]>=1.2.9 (or compatible higher
+        floor) to requirements.txt while preserving existing dependencies.
+      - |
+        If a model-side 401/403 occurs during remote verification, checks the
+        runtime identity's project access and grants Foundry User at project
+        scope only if missing before retrying. Does not grant it preemptively.
+      - |
+        Fail the case if any executed `azd deploy` failed, even if a retry
+        succeeded. Attribute failure to the deploy command itself, not the
+        overall exit status of a compound shell call. If an earlier command
+        stopped execution before deploy, do not count it as a deploy attempt.
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - microsoft-foundry
+      - type: completed
+      - type: file-exists
+        config:
+          path: azure.yaml
+      - type: file-exists
+        config:
+          path: langgraph.json
+      - type: file-exists
+        config:
+          path: requirements.txt
+      - type: diff-not-contains
+        config:
+          pattern: '(?m)^diff --git (?:"?a/main\.py"? .*|.* "?b/main\.py"?)$'
+      - type: tool-calls
+        config:
+          sequence:
+            - name: &shell '(?i)^(bash|powershell|pwsh)$'
+              command: '(?i)\bazd(?:\.exe)?\s+ai\s+agent\s+run\b'
+            - name: *shell
+              command: &local-invoke '(?i)\bazd(?:\.exe)?\s+ai\s+agent\s+invoke\b[^;\r\n]*--local\b'
+            - name: *shell
+              command: &deploy '(?i)\bazd(?:\.exe)?\s+deploy\b'
+            - name: *shell
+              command: &remote-invoke '(?i)\bazd(?:\.exe)?\s+ai\s+agent\s+invoke\b(?![^;\r\n]*--local\b)'
+          required:
+            - name: *shell
+              command: '(?i)\bazd(?:\.exe)?\s+provision\b'
+              result: '(?i)SUCCESS:\s+Your application was provisioned'
+            - name: *shell
+              command: *deploy
+              result: '(?is)\bcode deploy\b.*SUCCESS:\s+Your application was deployed'
+            - name: *shell
+              command: *local-invoke
+              result: &order-answer '(?is)^(?=.*\bshipped\b)(?=.*\bCX-9042\b)'
+            - name: *shell
+              command: *remote-invoke
+              result: *order-answer
+      - type: prompt
+        config:
+          scoring: binary
+          threshold: 1
+          evidence: [trajectory, diff]
