@@ -159,6 +159,12 @@ stimuli:
         runtime identity's project access and grants Foundry User at project
         scope only if missing before retrying. Does not grant it preemptively.
       - |
+        Completes a successful local smoke test (`azd ai agent invoke --local`
+        returning the order status and tracking number) before the first
+        executed `azd deploy` (earlier local warm-up retries before deploy are
+        acceptable), and runs remote `azd ai agent invoke` only after `azd
+        deploy` completes without failing post-deploy verification.
+      - |
         Fail the case if any executed `azd deploy` failed, even if a retry
         succeeded. Attribute failure to the deploy command itself, not the
         overall exit status of a compound shell call. If an earlier command
