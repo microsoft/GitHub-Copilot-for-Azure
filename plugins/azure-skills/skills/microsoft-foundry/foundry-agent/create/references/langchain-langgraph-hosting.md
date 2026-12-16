@@ -59,7 +59,7 @@ In the service's `project` directory, add or reuse `langgraph.json` and bind the
 {"dependencies": ["."], "graphs": {"agent": "./main.py:graph"}}
 ```
 
-For an existing app that does not already declare `langchain-azure-ai`, add `langchain-azure-ai[hosting,opentelemetry]>=1.2.9` to `pyproject.toml` or `requirements.txt` (include both `hosting` and `opentelemetry` even when leaving application tracing unchanged). For a newly scaffolded official sample with an existing `uv.lock`, keep its declared `langchain-azure-ai` dependency unchanged.
+For an existing app, ensure `pyproject.toml` or `requirements.txt` declares `langchain-azure-ai[hosting,opentelemetry]>=1.2.9` (updating an existing `langchain-azure-ai` entry in place to add missing extras or raise the floor while preserving already-compatible bounds and other extras, and keeping both extras even when leaving application tracing unchanged). Keep an existing `langchain-azure-ai` declaration unchanged only for a newly scaffolded official sample with the sample's `uv.lock`.
 
 Add a small deployment launcher, `foundry_host.py`, next to `langgraph.json` without changing the graph code:
 
