@@ -20,8 +20,11 @@ describe("skill loader", () => {
   });
 
   function writeSkill(skill: SkillRef, description = "Example"): string {
+    const pluginDirectory = path.join(outputRoot, skill.pluginDirname);
     const skillDirectory = path.join(outputRoot, skill.pluginDirname, "skills", skill.name);
     fs.mkdirSync(skillDirectory, { recursive: true });
+    fs.writeFileSync(path.join(pluginDirectory, "plugin.json"), JSON.stringify({ name: skill.pluginDirname }));
+    fs.writeFileSync(path.join(pluginDirectory, "hooks.json"), JSON.stringify({ hooks: {} }));
     fs.writeFileSync(
       path.join(skillDirectory, "SKILL.md"),
       `---\nname: ${skill.name}\ndescription: ${description}\n---\n\nCandidate content.\n`,
@@ -40,21 +43,27 @@ describe("skill loader", () => {
     writeSkill(additionalSibling);
     writeSkill({ pluginDirname: "unrelated-plugin", name: "unrelated-skill" });
 
-    const { skillsLoaded, skillDirectories } = await getSkillsForTest([exampleSkill, additionalSkill]);
+    const { pluginDirectories, skillsLoaded, skillDirectories } = await getSkillsForTest([exampleSkill, additionalSkill]);
 
+    expect(pluginDirectories).toEqual([path.join(outputRoot, "example-plugin"), path.join(outputRoot, "another-plugin")]);
     expect(skillDirectories).toEqual([path.dirname(exampleDirectory), path.dirname(additionalDirectory)]);
     expect(skillsLoaded).toHaveLength(4);
     expect(skillsLoaded).toEqual(expect.arrayContaining([exampleSkill, siblingSkill, additionalSkill, additionalSibling]));
   });
 
   test("does not inject skills when none are required or NO_SKILLS is set", async () => {
-    writeSkill(exampleSkill);
+    writeSkill({ ...exampleSkill, pluginDirname: "azure-skills" });
     const noSkills = { skillsLoaded: [], skillDirectories: [] };
 
-    await expect(getSkillsForTest()).resolves.toEqual(noSkills);
-    await expect(getSkillsForTest([])).resolves.toEqual(noSkills);
+    const fallback = { ...noSkills, pluginDirectories: [path.join(outputRoot, "azure-skills")] };
+    await expect(getSkillsForTest()).resolves.toEqual(fallback);
+    await expect(getSkillsForTest([])).resolves.toEqual(fallback);
     vi.stubEnv("NO_SKILLS", "true");
-    await expect(getSkillsForTest([exampleSkill])).resolves.toEqual(noSkills);
+    writeSkill(exampleSkill);
+    await expect(getSkillsForTest([exampleSkill])).resolves.toEqual({
+      ...noSkills,
+      pluginDirectories: [path.join(outputRoot, "example-plugin")],
+    });
   });
 
   test("throws when a required skill does not exist in the specified plugin", async () => {

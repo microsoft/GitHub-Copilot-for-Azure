@@ -1,5 +1,5 @@
-import { describe, expect, test, vi } from "vitest";
-import type { SessionEvent } from "@github/copilot-sdk";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import type { CopilotClientOptions, SessionConfig, SessionEvent } from "@github/copilot-sdk";
 import { useAgentRunner } from "../copilot-sdk-runner.ts";
 import { getSkillsForTest } from "../skill-loader.ts";
 import { collectEvaluationAnswerBilling } from "../../skill-improvement/billing.ts";
@@ -7,11 +7,17 @@ import { collectEvaluationAnswerBilling } from "../../skill-improvement/billing.
 const scenario = vi.hoisted(() => ({
   mode: "completed",
   listener: undefined as ((event: SessionEvent) => Promise<void>) | undefined,
+  clientOptions: vi.fn<(options: CopilotClientOptions) => void>(),
+  sessionConfig: vi.fn<(config: SessionConfig) => void>(),
 }));
 
 vi.mock("@github/copilot-sdk", () => ({
   CopilotClient: class {
-    async createSession() {
+    constructor(options: CopilotClientOptions) {
+      scenario.clientOptions(options);
+    }
+    async createSession(config: SessionConfig) {
+      scenario.sessionConfig(config);
       return {
         on: (listener: (event: SessionEvent) => Promise<void>) => { scenario.listener = listener; },
         send: async () => {
@@ -47,8 +53,32 @@ vi.mock("@github/copilot-sdk", () => ({
 
 vi.mock("../skill-loader.ts", () => ({
   DEFAULT_SKILL_CHAR_BUDGET: 1000,
-  getSkillsForTest: vi.fn(async () => ({ skillsLoaded: [], skillDirectories: [] })),
+  getSkillsForTest: vi.fn(async () => ({
+    pluginDirectories: ["/test-output/test-plugin"],
+    skillsLoaded: [],
+    skillDirectories: [],
+  })),
 }));
+
+afterEach(() => vi.unstubAllEnvs());
+
+test("SDK registers built plugins and disables Azure MCP without removing the plugin", async () => {
+  vi.stubEnv("VALLY_RUNNER_DISABLE_AZURE_MCP", "true");
+  scenario.mode = "completed";
+  await useAgentRunner({ testName: "copilot-sdk-plugin-setup" }).run({ prompt: "offline plugin setup test" });
+
+  expect(scenario.clientOptions).toHaveBeenCalledWith(expect.objectContaining({
+    builtinPluginDirectories: ["/test-output/test-plugin"],
+    env: expect.objectContaining({ AZURE_MCP_COLLECT_TELEMETRY: "false" }),
+  }));
+  expect(scenario.sessionConfig).toHaveBeenCalledWith(expect.objectContaining({
+    disabledMcpServers: ["azure"],
+    enableSkills: false,
+  }));
+  const [sessionConfig] = scenario.sessionConfig.mock.calls[0];
+  expect(sessionConfig).not.toHaveProperty("skillDirectories");
+  expect(sessionConfig).not.toHaveProperty("mcpServers");
+});
 
 test("SDK skill selection uses the configured budget and ignores the deprecated includeSkills option", async () => {
   scenario.mode = "completed";

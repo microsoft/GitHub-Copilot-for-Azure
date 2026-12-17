@@ -147,17 +147,25 @@ export async function getSkillsForTest(
   requiredSkills: SkillRef[] = [],
   charBudget = DEFAULT_SKILL_CHAR_BUDGET,
 ): Promise<{
+  pluginDirectories: string[],
   skillsLoaded: SkillRef[],
   skillDirectories: string[]
 }> {
-  if (process.env.NO_SKILLS === "true") {
-    return { skillsLoaded: [], skillDirectories: [] };
+  const pluginDirnames = [...new Set(requiredSkills.map(skill => skill.pluginDirname))];
+  // Keep the default Azure MCP package available to runs without a skill target.
+  const pluginDirectories = (pluginDirnames.length > 0 ? pluginDirnames : ["azure-skills"])
+    .map(plugin => path.join(outputRoot(), plugin));
+  for (const directory of pluginDirectories) {
+    fs.accessSync(path.join(directory, "plugin.json"), fs.constants.R_OK);
+    fs.accessSync(path.join(directory, "hooks.json"), fs.constants.R_OK);
+  }
+  if (process.env.NO_SKILLS === "true" || pluginDirnames.length === 0) {
+    return { pluginDirectories, skillsLoaded: [], skillDirectories: [] };
   }
   if (!Number.isSafeInteger(charBudget) || charBudget <= 0) {
     throw new Error(`SKILL_CHAR_BUDGET must be a positive integer; got ${charBudget}.`);
   }
 
-  const pluginDirnames = [...new Set(requiredSkills.map(skill => skill.pluginDirname))];
   const skillsLoaded = pluginDirnames.flatMap(listSkills);
   const missingSkills = requiredSkills.filter(required =>
     !skillsLoaded.some(skill => skill.pluginDirname === required.pluginDirname && skill.name === required.name)
@@ -177,8 +185,9 @@ export async function getSkillsForTest(
   }
 
   return {
+    pluginDirectories,
     skillsLoaded,
-    skillDirectories: pluginDirnames.map(plugin => path.join(outputRoot(), plugin, "skills")),
+    skillDirectories: pluginDirectories.map(directory => path.join(directory, "skills")),
   };
 }
 

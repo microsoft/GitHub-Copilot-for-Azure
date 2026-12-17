@@ -26,6 +26,8 @@ The build produces `com.github.copilot/hooks/hooks.json` from compiled
 This is a file-based Copilot extension, not a portable hook component.
 It preserves the Copilot hook format and references existing scripts
 under `${PLUGIN_ROOT}/hooks/scripts/`. Other clients ignore this namespace.
+The build also copies the same manifest to root `hooks.json` for the
+Copilot SDK runtime, which discovers hooks there for trusted bundled plugins.
 
 Source manifests use `0.0.0-placeholder`; the build stamps the same real
 version into root and legacy manifests. Use built packages from
