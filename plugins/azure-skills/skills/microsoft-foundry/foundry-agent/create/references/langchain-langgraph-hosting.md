@@ -1,6 +1,6 @@
 # LangChain and LangGraph Hosting
 
-Use this guidance when creating, migrating, or re-hosting a LangChain or LangGraph agent on Foundry.
+Use this guidance when creating, migrating, or re-hosting a Python LangChain or LangGraph agent on Foundry (Python only).
 
 ## Design Intent
 
