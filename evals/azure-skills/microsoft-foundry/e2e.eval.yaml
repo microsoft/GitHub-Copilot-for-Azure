@@ -201,16 +201,19 @@ stimuli:
           required:
             - name: *shell
               command: '(?i)\bazd(?:\.exe)?\s+provision\b'
+            - name: &shell-output '(?i)^(bash|powershell|pwsh|read_bash|read_powershell)$'
               result: '(?i)SUCCESS:\s+Your application was provisioned'
             - name: *shell
               command: *deploy
+            - name: *shell-output
               result: '(?is)\bcode deploy\b.*SUCCESS:\s+Your application was deployed'
             - name: *shell
               command: *local-invoke
-              result: &order-answer '(?is)^(?=.*\bshipped\b)(?=.*\bCX-9042\b)'
             - name: *shell
               command: *remote-invoke
-              result: *order-answer
+            - name: *shell-output
+              result: &order-answer '(?is)^(?=.*\bshipped\b)(?=.*\bCX-9042\b)'
+              min_count: 2
       - type: prompt
         config:
           scoring: binary
