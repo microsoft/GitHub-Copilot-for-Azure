@@ -134,6 +134,16 @@
             "integrationTestSchedule": {
                 "0 12 * * 2-6": "azure-support"
             }
+        },
+        {
+            "name": "azure-device-provisioning",
+            "dirname": "azure-device-provisioning",
+            "skills": [
+                "azure-device-provisioning-onboarding"
+            ],
+            "integrationTestSchedule": {
+                "0 12 * * 2-6": "azure-device-provisioning-onboarding"
+            }
         }
     ]
 }
