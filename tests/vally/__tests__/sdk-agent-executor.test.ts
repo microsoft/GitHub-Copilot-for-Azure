@@ -128,13 +128,10 @@ class TestSdkAgentExecutor extends SdkAgentExecutor {
 describe("SdkAgentExecutor", { concurrent: false }, () => {
   let runner: FakeAgentRunner;
   let executor: TestSdkAgentExecutor;
-  let originalExactSkill: string | undefined;
   let originalPreserveWorkspaceRoot: string | undefined;
 
   beforeEach(() => {
-    originalExactSkill = process.env.VALLY_RUNNER_EXACT_SKILL;
     originalPreserveWorkspaceRoot = process.env.VALLY_PRESERVE_WORKSPACE_ROOT;
-    delete process.env.VALLY_RUNNER_EXACT_SKILL;
     delete process.env.VALLY_PRESERVE_WORKSPACE_ROOT;
 
     vi.clearAllMocks();
@@ -168,11 +165,6 @@ describe("SdkAgentExecutor", { concurrent: false }, () => {
   });
 
   afterEach(() => {
-    if (originalExactSkill === undefined) {
-      delete process.env.VALLY_RUNNER_EXACT_SKILL;
-    } else {
-      process.env.VALLY_RUNNER_EXACT_SKILL = originalExactSkill;
-    }
     if (originalPreserveWorkspaceRoot === undefined) {
       delete process.env.VALLY_PRESERVE_WORKSPACE_ROOT;
     } else {
@@ -210,7 +202,6 @@ describe("SdkAgentExecutor", { concurrent: false }, () => {
           name: "dependency-skill",
         },
       ],
-      includeSkills: undefined,
       maxTurns: 7,
       preserveWorkspace: true,
     });
@@ -236,9 +227,7 @@ describe("SdkAgentExecutor", { concurrent: false }, () => {
     });
   });
 
-  test("uses stimulus.prompt and exact-skill mode when turns are absent", async () => {
-    process.env.VALLY_RUNNER_EXACT_SKILL = "true";
-
+  test("defaults to the target skill and the single-turn prompt", async () => {
     await executor.execute(defaultStimulus, defaultOptions);
 
     expect(runner.run).toHaveBeenCalledWith(
@@ -246,12 +235,6 @@ describe("SdkAgentExecutor", { concurrent: false }, () => {
         prompt: defaultStimulus.prompt,
         followUp: undefined,
         requiredSkills: [
-          {
-            pluginDirname: "test-plugin",
-            name: "target-skill",
-          },
-        ],
-        includeSkills: [
           {
             pluginDirname: "test-plugin",
             name: "target-skill",

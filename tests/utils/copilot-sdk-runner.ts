@@ -84,6 +84,10 @@ export function useAgentRunner(agentRunnerConfig: AgentRunnerConfig): IAgentRunn
         await runConfig.setup(testWorkspace);
       }
 
+      const skillCharBudget = Number(runConfig.env?.SKILL_CHAR_BUDGET ?? DEFAULT_SKILL_CHAR_BUDGET);
+      const { skillsLoaded, skillDirectories } = await getSkillsForTest(runConfig.requiredSkills, skillCharBudget);
+      agentMetadata.skillsLoaded = skillsLoaded;
+
       // Copilot client with yolo mode
       const cliArgs: string[] = ["--yolo"];
 
@@ -91,7 +95,6 @@ export function useAgentRunner(agentRunnerConfig: AgentRunnerConfig): IAgentRunn
       const existingNodeOptions = process.env.NODE_OPTIONS;
       const envVar: Record<string, string> = {
         SKILLS_INSTRUCTIONS: "true",
-        SKILL_CHAR_BUDGET: `${DEFAULT_SKILL_CHAR_BUDGET}`,
         NODE_OPTIONS: existingNodeOptions
           ? `${existingNodeOptions} --disable-warning=ExperimentalWarning`
           : "--disable-warning=ExperimentalWarning"
@@ -104,16 +107,11 @@ export function useAgentRunner(agentRunnerConfig: AgentRunnerConfig): IAgentRunn
         env: {
           ...process.env,
           ...envVar,
-          ...runConfig.env
+          ...runConfig.env,
+          SKILL_CHAR_BUDGET: String(skillCharBudget)
         }
       }) as CopilotClient;
       entry.client = client;
-
-      const { skillsLoaded, skillDirectories, disabledSkills } = await getSkillsForTest(
-        runConfig.requiredSkills,
-        runConfig.includeSkills
-      );
-      agentMetadata.skillsLoaded = skillsLoaded;
 
       const disableAzureMcp = process.env.VALLY_RUNNER_DISABLE_AZURE_MCP === "true";
       const model = runConfig.model ?? modelOverride ?? "claude-sonnet-5";
@@ -121,7 +119,6 @@ export function useAgentRunner(agentRunnerConfig: AgentRunnerConfig): IAgentRunn
         model: model,
         onPermissionRequest: approveAll,
         skillDirectories: skillDirectories,
-        disabledSkills: disabledSkills?.map(s => s.name),
         ...(disableAzureMcp ? {} : {
           mcpServers: {
             azure: {

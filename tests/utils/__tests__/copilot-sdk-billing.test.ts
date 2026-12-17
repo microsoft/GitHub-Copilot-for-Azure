@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import type { SessionEvent } from "@github/copilot-sdk";
 import { useAgentRunner } from "../copilot-sdk-runner.ts";
+import { getSkillsForTest } from "../skill-loader.ts";
 import { collectEvaluationAnswerBilling } from "../../skill-improvement/billing.ts";
 
 const scenario = vi.hoisted(() => ({
@@ -46,8 +47,21 @@ vi.mock("@github/copilot-sdk", () => ({
 
 vi.mock("../skill-loader.ts", () => ({
   DEFAULT_SKILL_CHAR_BUDGET: 1000,
-  getSkillsForTest: async () => ({ skillsLoaded: [], skillDirectories: [], disabledSkills: [] }),
+  getSkillsForTest: vi.fn(async () => ({ skillsLoaded: [], skillDirectories: [] })),
 }));
+
+test("SDK skill selection uses the configured budget and ignores the deprecated includeSkills option", async () => {
+  scenario.mode = "completed";
+  const runner = useAgentRunner({ testName: "copilot-sdk-skill-selection" });
+  const requiredSkills = [{ pluginDirname: "test-plugin", name: "required-skill" }];
+  await runner.run({
+    prompt: "offline skill selection test",
+    requiredSkills,
+    env: { SKILL_CHAR_BUDGET: "1234" },
+    includeSkills: [{ pluginDirname: "test-plugin", name: "legacy-skill" }],
+  });
+  expect(getSkillsForTest).toHaveBeenCalledExactlyOnceWith(requiredSkills, 1234);
+});
 
 describe("SDK answer billing completion", () => {
   test.each(["completed", "timeout", "max-turns", "early-termination"])(

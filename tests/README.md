@@ -56,6 +56,10 @@ npm run test:vally -- --plugin azure-skills --skill azure-ai
 
 The runner accepts additional Vally arguments. It manages output directories and converts results into the format consumed by the integration-test dashboard.
 
+The Copilot SDK runner uses the stimulus's `requiredSkills` tag to select plugins, then injects every skill from those plugins. This mimics what users get after they install the plugins. If `requiredSkills` is omitted, the runner uses the stimulus's `skill` tag to select its plugin. Set `NO_SKILLS=true` to skip skill injection entirely.
+
+The runner fails before starting a session if the combined formatted skill descriptions exceed the character budget (20,000 by default).
+
 Local artifacts are written to `results/<test-run-name>/` and `reports/<test-run-name>/`.
 
 ## Testing This Project
