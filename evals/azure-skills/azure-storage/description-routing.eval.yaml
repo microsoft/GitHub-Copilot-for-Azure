@@ -1,0 +1,168 @@
+# Description-routing verifier suite for azure-storage.
+# Guards skill routing for the scenarios the frontmatter description claims.
+#
+# positive: prompt must route to azure-storage (paraphrased, not copied trigger phrases).
+# boundary: prompt belongs to a neighbor skill; azure-storage must NOT be invoked.
+
+name: azure-storage-description-routing-eval
+description: |
+  Description-routing verifier for azure-storage. Positive prompts cover each
+  capability claimed in the description; boundary prompts cover its
+  DO NOT USE FOR neighbors.
+
+tags:
+  type: trigger
+  skill: azure-storage
+  scenario: description-routing
+
+defaults:
+  runs: 5
+  timeout: "5m"
+  executor: copilot-sdk-agent-runner
+  model: claude-sonnet-5
+
+scoring:
+  threshold: 0.8
+
+stimuli:
+  - name: "positive: blob container upload from a script"
+    prompt: "I need a script that pushes a folder of nightly report PDFs into a container in my Azure storage account. How should I set that up?"
+    tags:
+      type: trigger
+      tier: full
+      cost: llm
+      area: routing
+      scenario: description-routing
+      requiredSkills:
+        - azure-storage
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-storage"},{"type":"tool-call-count","count":7}]'
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-storage
+
+  - name: "positive: switch blob access to managed identity"
+    prompt: "My Python app on Azure Container Apps reads invoices from a blob container with a connection string. Rewrite it to use the app's managed identity instead, and tell me which role to grant."
+    tags:
+      type: trigger
+      tier: full
+      cost: llm
+      area: routing
+      scenario: description-routing
+      requiredSkills:
+        - azure-storage
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-storage"},{"type":"tool-call-count","count":7}]'
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-storage
+
+  - name: "positive: queue consumer without account keys"
+    prompt: "Write a TypeScript worker that pulls messages from an Azure Storage queue, processes them and deletes them, authenticating without an account key."
+    tags:
+      type: trigger
+      tier: full
+      cost: llm
+      area: routing
+      scenario: description-routing
+      requiredSkills:
+        - azure-storage
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-storage"},{"type":"tool-call-count","count":7}]'
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-storage
+
+  - name: "positive: list and download live blobs"
+    prompt: "List the blobs in the reports container of my storage account stfinance01 and download the newest one."
+    tags:
+      type: trigger
+      tier: full
+      cost: llm
+      area: routing
+      scenario: description-routing
+      requiredSkills:
+        - azure-storage
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-storage"},{"type":"tool-call-count","count":7}]'
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-storage
+
+  - name: "positive: cheap key-value table store"
+    prompt: "I need a very cheap schemaless key-value store inside my existing Azure storage account for device settings. How do I use Azure Table Storage from Python?"
+    tags:
+      type: trigger
+      tier: full
+      cost: llm
+      area: routing
+      scenario: description-routing
+      requiredSkills:
+        - azure-storage
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-storage"},{"type":"tool-call-count","count":7}]'
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-storage
+
+  - name: "positive: Data Lake directory and ACL from Python"
+    prompt: "Write Python code with the Data Lake SDK that creates a raw/sales directory in the analytics file system of my ADLS Gen2 account and grants a service principal read access through an ACL."
+    tags:
+      type: trigger
+      tier: full
+      cost: llm
+      area: routing
+      scenario: description-routing
+      requiredSkills:
+        - azure-storage
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-storage"},{"type":"tool-call-count","count":7}]'
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-storage
+
+  - name: "boundary: Event Hubs consumer goes to azure-messaging"
+    prompt: "My Event Hubs consumer group stopped receiving events and the checkpoint isn't advancing. How do I debug the Event Hubs processor?"
+    tags:
+      type: trigger
+      tier: full
+      cost: llm
+      area: routing
+      scenario: description-routing
+      requiredSkills:
+        - azure-storage
+        - azure-messaging
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-messaging"},{"type":"skill-call","skill":"azure-storage"},{"type":"tool-call-count","count":7}]'
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-messaging
+          disallowed:
+            - azure-storage
+
+  - name: "boundary: Service Bus dead-letter goes to azure-messaging"
+    prompt: "Messages keep landing in my Service Bus queue's dead-letter queue with MaxDeliveryCountExceeded. How do I find out why?"
+    tags:
+      type: trigger
+      tier: full
+      cost: llm
+      area: routing
+      scenario: description-routing
+      requiredSkills:
+        - azure-storage
+        - azure-messaging
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-messaging"},{"type":"skill-call","skill":"azure-storage"},{"type":"tool-call-count","count":7}]'
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-messaging
+          disallowed:
+            - azure-storage

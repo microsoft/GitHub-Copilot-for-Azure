@@ -35,7 +35,7 @@ stimuli:
       tier: smoke
       cost: llm
       area: routing
-      earlyTerminate: '[{"type":"skill-call","skill":"azure-storage"},{"type":"tool-call-count","count":3}]'
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-storage"},{"type":"tool-call-count","count":7}]'
     graders:
       - type: skill-invocation
         config:
@@ -46,17 +46,16 @@ stimuli:
         config:
           pattern: "(?i)fatal error|unhandled exception|stack trace"
 
-  # ── storage-tiers-prompt ──
-  # Jest: "invokes azure-storage skill for storage tiers prompt"
-  # Assertions: softCheckSkill + isSkillInvoked (invocation rate ≥ 80%)
-  - name: "Storage access tiers guidance"
-    prompt: "What are the different Azure Storage access tiers and when should I use them?"
+  # ── rust-blob-sdk-prompt ──
+  # Replaces the storage-tiers concept prompt; the skill no longer covers general storage questions.
+  - name: "Blob upload from Rust"
+    prompt: "Write Rust code that uploads a local file to a container in my Azure Blob Storage account using the azure_storage_blob crate."
     tags:
       type: integration
       tier: full
       cost: llm
       area: routing
-      earlyTerminate: '[{"type":"skill-call","skill":"azure-storage"},{"type":"tool-call-count","count":3}]'
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-storage"},{"type":"tool-call-count","count":7}]'
     graders:
       - type: skill-invocation
         config:
@@ -77,7 +76,7 @@ stimuli:
       tier: full
       cost: llm
       area: routing
-      earlyTerminate: '[{"type":"skill-call","skill":"azure-storage"},{"type":"tool-call-count","count":3}]'
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-storage"},{"type":"tool-call-count","count":7}]'
     graders:
       - type: skill-invocation
         config:
