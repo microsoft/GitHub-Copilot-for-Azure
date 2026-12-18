@@ -16,7 +16,7 @@ Inspect the selected entry under `services` in `azure.yaml`. Require `host: apps
 
 Verify the latest stable Azure CLI before deployment. Follow the selected language guide's `azd` requirements and build preflight.
 
-For Oryx source deployment only, require `SCM_DO_BUILD_DURING_DEPLOYMENT=true`.
+For Oryx source deployment only, run the [app-setting conflict check](deploy-azcli.md#1-enable-server-side-build) for existing apps; inspect template settings for new apps. Require `SCM_DO_BUILD_DURING_DEPLOYMENT=true` and no `WEBSITE_RUN_FROM_PACKAGE`.
 
 Before every `azd deploy`, run the shared [LF normalization and validation procedure](normalize-scripts.md) on the service's actual package inputs, including generated startup scripts. Use its shell-specific exit guard. Package only after normalization/validation succeeds; any normalization, validation or packaging failure stops deployment. Require a fresh package, never a cached artifact from a failed attempt.
 
@@ -34,7 +34,7 @@ if ($LASTEXITCODE -ne 0) { azd auth login }
 
 Reuse the selected environment; run these commands only if it does not exist. Set overrides only when requested and consumed by the template; check each command's exit status.
 
-Before creating a plan, run the [quota and region checks](create-app.md#1d-region).
+Before creating a plan, run the [quota and region checks](create-app.md#1d-region) for the template's effective subscription, region and SKU. Preserve defaults unless the user requests changes; reuse results and recheck after these values change.
 
 ```bash
 azd env new <env-name>
