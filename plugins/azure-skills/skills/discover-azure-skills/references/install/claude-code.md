@@ -1,10 +1,12 @@
 # Steps
 
+Obtain user approval before installation; guidance is not authorization.
+
 1. Add `azure-skills` marketplace
 
 Run this slash command in Claude Code
 
-```
+```text
 /plugin marketplace add microsoft/azure-skills
 ```
 
@@ -12,8 +14,6 @@ Run this slash command in Claude Code
 
 Run this slash command in Claude Code
 
+```text
+/plugin install <plugin-name>@azure-skills
 ```
-/plugin install {plugin-name}@azure-skills
-```
-
-> Note: {plugin-name} is the discovered plugin's name, not its directory name.
