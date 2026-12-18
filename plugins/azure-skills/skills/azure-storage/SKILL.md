@@ -1,6 +1,6 @@
 ---
 name: azure-storage
-description: "Azure Storage Services including Blob Storage, File Shares, Queue Storage, Table Storage, and Data Lake. Answers questions about storage access tiers (hot, cool, cold, archive), when to use each tier, and tier comparison. Provides object storage, SMB file shares, async messaging, NoSQL key-value, and big data analytics. Includes lifecycle management. USE FOR: blob storage, file shares, queue storage, table storage, data lake, upload files, download blobs, storage accounts, access tiers, storage tiers, hot cool cold archive, storage tier comparison, when to use storage tiers, lifecycle management, Azure Storage concepts. DO NOT USE FOR: SQL databases, Cosmos DB (use azure-prepare), messaging with Event Hubs or Service Bus (use azure-messaging)."
+description: "Azure Storage SDK code with passwordless auth (managed identity and RBAC, no connection strings or keys), and live blob operations via the Azure MCP storage tool. SDK guides: Blob (Python, TypeScript, Java, Rust azure_storage_blob crate), Queue and File Share (Python, TypeScript), Table (Python, Java), Data Lake (Python). USE FOR: upload or download blobs from an app or script, queue producer or consumer code, Table Storage entities, Data Lake SDK code for ADLS Gen2 directories and ACLs, managed identity access to storage, list or download blobs in my storage account. DO NOT USE FOR: SQL, Cosmos DB (use azure-prepare), Event Hubs or Service Bus (use azure-messaging)."
 license: MIT
 metadata:
   author: Microsoft
@@ -9,17 +9,36 @@ metadata:
 
 # Azure Storage Services
 
-## Services
+Two jobs: write production-ready Azure Storage SDK code with passwordless auth, and work with live blobs through Azure MCP.
 
-| Service | Use When | MCP Tools | CLI |
-|---------|----------|-----------|-----|
-| Blob Storage | Objects, files, backups, static content | `azure__storage` | `az storage blob` |
-| File Shares | SMB file shares, lift-and-shift | - | `az storage file` |
-| Queue Storage | Async messaging, task queues | - | `az storage queue` |
-| Table Storage | NoSQL key-value (consider Cosmos DB) | - | `az storage table` |
-| Data Lake | Big data analytics, hierarchical namespace | - | `az storage fs` |
+## SDK Code
 
-## MCP Server (Preferred)
+Pick the quick reference for the service and language:
+
+| Service | SDK quick reference |
+|---------|---------------------|
+| Blob Storage | [Python](references/sdk/azure-storage-blob-py.md) \| [TypeScript](references/sdk/azure-storage-blob-ts.md) \| [Java](references/sdk/azure-storage-blob-java.md) \| [Rust](references/sdk/azure-storage-blob-rust.md) |
+| Queue Storage | [Python](references/sdk/azure-storage-queue-py.md) \| [TypeScript](references/sdk/azure-storage-queue-ts.md) |
+| File Shares | [Python](references/sdk/azure-storage-file-share-py.md) \| [TypeScript](references/sdk/azure-storage-file-share-ts.md) |
+| Table Storage | [Python](references/sdk/azure-data-tables-py.md) \| [Java](references/sdk/azure-data-tables-java.md) |
+| Data Lake | [Python](references/sdk/azure-storage-file-datalake-py.md) |
+
+Package names and install commands for every language, including .NET and Go: [SDK Usage Guide](references/sdk-usage.md).
+
+### Auth rules
+
+- Don't use connection strings, account keys or SAS tokens in app code. Authenticate with an Entra ID token credential.
+- Use `DefaultAzureCredential` for local development only. In production, use `ManagedIdentityCredential` (pass the client ID for a user-assigned identity). Rust uses `DeveloperToolsCredential` locally. See [Auth Best Practices](references/auth-best-practices.md).
+- Grant the identity a data-plane role on the account or container. Management roles such as Contributor don't grant data access.
+
+| Service | Read | Read and write |
+|---------|------|----------------|
+| Blob / Data Lake | Storage Blob Data Reader | Storage Blob Data Contributor |
+| Queue | Storage Queue Data Reader | Storage Queue Data Contributor (send: Storage Queue Data Message Sender) |
+| Table | Storage Table Data Reader | Storage Table Data Contributor |
+| File Share (REST/SDK) | Storage File Data Privileged Reader | Storage File Data Privileged Contributor |
+
+## Live Blobs via Azure MCP (Preferred)
 
 When Azure MCP is enabled:
 
@@ -31,70 +50,14 @@ When Azure MCP is enabled:
 
 **If Azure MCP is not enabled:** In Copilot CLI or Claude Code, ask the user to run `/mcp` and enable Azure MCP; in other hosts, ask the user to enable Azure MCP through the host's MCP configuration.
 
-## CLI Fallback
+### CLI fallback
+
+Use `--auth-mode login` so data-plane commands run with the signed-in Entra ID identity instead of account keys.
 
 ```bash
-# List storage accounts
 az storage account list --output table
-
-# List containers
-az storage container list --account-name ACCOUNT --output table
-
-# List blobs
-az storage blob list --account-name ACCOUNT --container-name CONTAINER --output table
-
-# Download blob
-az storage blob download --account-name ACCOUNT --container-name CONTAINER --name BLOB --file LOCAL_PATH
-
-# Upload blob
-az storage blob upload --account-name ACCOUNT --container-name CONTAINER --name BLOB --file LOCAL_PATH
+az storage container list --account-name ACCOUNT --auth-mode login --output table
+az storage blob list --account-name ACCOUNT --container-name CONTAINER --auth-mode login --output table
+az storage blob download --account-name ACCOUNT --container-name CONTAINER --name BLOB --file LOCAL_PATH --auth-mode login
+az storage blob upload --account-name ACCOUNT --container-name CONTAINER --name BLOB --file LOCAL_PATH --auth-mode login
 ```
-
-## Storage Account Tiers
-
-| Tier | Use Case | Performance |
-|------|----------|-------------|
-| Standard | General purpose, backup | Milliseconds |
-| Premium | Databases, high IOPS | Sub-millisecond |
-
-## Blob Access Tiers
-
-| Tier | Access Frequency | Cost |
-|------|-----------------|------|
-| Hot | Frequent | Higher storage, lower access |
-| Cool | Infrequent (30+ days) | Lower storage, higher access |
-| Cold | Rare (90+ days) | Lower still |
-| Archive | Rarely (180+ days) | Lowest storage, rehydration required |
-
-## Redundancy Options
-
-| Type | Durability | Use Case |
-|------|------------|----------|
-| LRS | 11 nines | Dev/test, recreatable data |
-| ZRS | 12 nines | Regional high availability |
-| GRS | 16 nines | Disaster recovery |
-| GZRS | 16 nines | Best durability |
-
-## Service Details
-
-For deep documentation on specific services:
-
-- Blob storage patterns and lifecycle -> [Blob Storage documentation](https://learn.microsoft.com/azure/storage/blobs/storage-blobs-overview)
-- File shares and Azure File Sync -> [Azure Files documentation](https://learn.microsoft.com/azure/storage/files/storage-files-introduction)
-- Queue patterns and poison handling -> [Queue Storage documentation](https://learn.microsoft.com/azure/storage/queues/storage-queues-introduction)
-
-## SDK Quick References
-
-For building applications with Azure Storage SDKs, see the condensed guides:
-
-- **Blob Storage**: [Python](references/sdk/azure-storage-blob-py.md) | [TypeScript](references/sdk/azure-storage-blob-ts.md) | [Java](references/sdk/azure-storage-blob-java.md) | [Rust](references/sdk/azure-storage-blob-rust.md)
-- **Queue Storage**: [Python](references/sdk/azure-storage-queue-py.md) | [TypeScript](references/sdk/azure-storage-queue-ts.md)
-- **File Shares**: [Python](references/sdk/azure-storage-file-share-py.md) | [TypeScript](references/sdk/azure-storage-file-share-ts.md)
-- **Data Lake**: [Python](references/sdk/azure-storage-file-datalake-py.md)
-- **Tables**: [Python](references/sdk/azure-data-tables-py.md) | [Java](references/sdk/azure-data-tables-java.md)
-
-For full package listing across all languages, see [SDK Usage Guide](references/sdk-usage.md).
-
-## Azure SDKs
-
-For building applications that interact with Azure Storage programmatically, Azure provides SDK packages in multiple languages (.NET, Java, JavaScript, Python, Go, Rust). See [SDK Usage Guide](references/sdk-usage.md) for package names, installation commands, and quick start examples.
