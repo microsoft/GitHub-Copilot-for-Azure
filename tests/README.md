@@ -56,6 +56,12 @@ npm run test:vally -- --plugin azure-skills --skill azure-ai
 
 The runner accepts additional Vally arguments. It manages output directories and converts results into the format consumed by the integration-test dashboard.
 
+Run `npm run build` from the repository root before running evals. The Copilot SDK runner uses the stimulus's `requiredSkills` tag to select built plugins, then loads their skills, MCP servers, and hooks as bundled plugins. This mimics what users get after they install the plugins. If `requiredSkills` is omitted, the executor uses the stimulus's `skill` tag to select its plugin. The SDK runner falls back to the Azure plugin for MCP and hooks when no skill is requested.
+
+Set `NO_SKILLS=true` to disable skills without removing MCP or hooks. `VALLY_RUNNER_DISABLE_AZURE_MCP=true` disables the server named `azure` without removing the plugins or their other servers. Azure plugin telemetry is disabled during evals.
+
+The runner fails before starting a session if the combined formatted skill descriptions exceed the character budget (20,000 by default).
+
 Local artifacts are written to `results/<test-run-name>/` and `reports/<test-run-name>/`.
 
 ## Testing This Project

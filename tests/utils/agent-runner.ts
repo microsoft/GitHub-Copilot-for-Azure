@@ -145,9 +145,7 @@ export type AgentRunConfig = {
   preserveWorkspace?: boolean;
 
   /**
-   * Skills to include for the agent run.
-   * If undefined, all the skills in azure plugin will be included.
-   * If specified, only the skills in this array will be included. This option overrides the required skills specified in the {@link requiredSkills}.
+   * @deprecated Ignored. Use {@link requiredSkills} to select plugins.
    */
   includeSkills?: SkillRef[];
 
@@ -172,8 +170,9 @@ export type AgentRunConfig = {
   };
 
   /**
-   * Skills that must be present with full description.
-   * Skills other than the required ones will be randomly disabled until the estimated char count falls below the char count budget.
+   * Skills that determine which plugins to load. All skills in those plugins are injected,
+   * mimicking what users get after they install the plugins.
+   * If omitted or empty, or if NO_SKILLS=true, no skills are injected.
    */
   requiredSkills?: SkillRef[];
 }

@@ -133,9 +133,6 @@ export abstract class SdkAgentExecutor implements Executor {
       timeout: options.timeout,
       takeScreenshot,
       requiredSkills: requiredSkillRefs.length > 0 ? requiredSkillRefs : undefined,
-      includeSkills: process.env.VALLY_RUNNER_EXACT_SKILL === "true"
-        ? requiredSkillRefs
-        : undefined,
       maxTurns: stimulus.constraints?.max_turns,
       preserveWorkspace: true,
     };

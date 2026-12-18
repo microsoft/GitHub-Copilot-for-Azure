@@ -333,7 +333,6 @@ async function generateAnswers(
     MODEL_OVERRIDE: "",
     NO_SKILLS: task.condition.skill === "disabled" ? "true" : "",
     VALLY_RUNNER_DISABLE_AZURE_MCP: task.condition.mcp === "disabled" ? "true" : "",
-    VALLY_RUNNER_EXACT_SKILL: task.condition.skill === "enabled" ? "true" : "",
     VALLY_PLUGIN_OUTPUT_ROOT: path.join(worktree, "output"),
     VALLY_PRESERVE_WORKSPACE_ROOT: workspaceRoot,
     TEST_RUN_ID:

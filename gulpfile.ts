@@ -521,6 +521,10 @@ export function assemblePluginHooks(
         path.join(destinationRoot, manifestName),
         path.join(copilotHooksRoot, "hooks.json"),
       );
+      copyFileSync(
+        path.join(destinationRoot, manifestName),
+        path.join(outputRoot, pluginDirname, "hooks.json"),
+      );
     }
   }
 

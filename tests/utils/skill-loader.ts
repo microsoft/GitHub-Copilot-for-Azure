@@ -9,6 +9,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { fileURLToPath } from "url";
 import matter from "gray-matter";
+import { encode } from "html-entities";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -138,138 +139,62 @@ export function listPlugins(): Plugin[] {
 }
 
 /**
- * Get the skills to load for a test run.
- * @param requiredSkills Optional. Skills that must be loaded into the context.
- * @param includeSkills Optional. An exact list of skills to load into the context.
+ * Load all skills from the plugins referenced by the required skills.
+ * This mimics what users get after they install the plugins.
+ * Reject the selection if its formatted skill descriptions exceed the character budget.
  */
 export async function getSkillsForTest(
-  requiredSkills?: SkillRef[],
-  includeSkills?: SkillRef[],
+  requiredSkills: SkillRef[] = [],
+  charBudget = DEFAULT_SKILL_CHAR_BUDGET,
 ): Promise<{
+  pluginDirectories: string[],
   skillsLoaded: SkillRef[],
-  skillDirectories: string[],
-  disabledSkills?: SkillRef[]
+  skillDirectories: string[]
 }> {
-  const noSkills = process.env.NO_SKILLS === "true";
-  if (noSkills) {
-    return {
-      skillsLoaded: [],
-      skillDirectories: []
-    };
-  } else {
-    // We infer the plugins to include from the requiredSkills.
-    // A plugin is included if and only if there is at least one required skill from it.
-    const pluginDirnames = new Set<string>();
-    requiredSkills?.forEach(skillRef => {
-      pluginDirnames.add(skillRef.pluginDirname);
-    });
-    const pluginDirnamesList = [...pluginDirnames.values()];
-    const skillDirectories = pluginDirnamesList.map(pluginDir => {
-      return path.join(outputRoot(), pluginDir, "skills")
-    });
-
-    // When includeSkills is defined, we load the exact skills present in the list from plugins inferred from required skills.
-    // This is achieved by disabling skills that aren't in the list because skillDirectories don't give us this granular control.
-    let disabledSkills: SkillRef[] | undefined;
-    const skillRefs = pluginDirnamesList.map(plugin => listSkills(plugin)).flat();
-    if (includeSkills) {
-      if (includeSkills.some((includeSkillRef) => !skillRefs.some(ref => ref.name === includeSkillRef.name))) {
-        // At least one skill to explicitly include doesn't exist within the inferred plugins.
-        const invalidSkills = includeSkills.filter((includeSkillRef) => !skillRefs.some(ref => ref.name === includeSkillRef.name));
-        throw new Error(`Invalid includeSkills. ${JSON.stringify(invalidSkills)} are not valid skills.`);
-      }
-      disabledSkills = skillRefs.filter((ref) => !includeSkills
-        ?.some(includeSkillRef => ref.name === includeSkillRef.name));
-    } else {
-      // Keep all the required skills, then randomly drop the remaining skills until the estimated char count falls below the budget.
-      // Copilot CLI effectively randomly truncates skills after exceeding the char count budget.
-      // We emulate Copilot CLI's behavior by preserving the required skills and randomly disable the rest of the skills.
-      if (requiredSkills) {
-        disabledSkills = (await truncateSkills(pluginDirnamesList, requiredSkills, DEFAULT_SKILL_CHAR_BUDGET));
-      }
-    }
-
-    const skillsLoaded: SkillRef[] = skillRefs.filter(s => !disabledSkills?.some(disableSkillRef => disableSkillRef.name === s.name));
-    return {
-      skillsLoaded,
-      skillDirectories,
-      disabledSkills
-    };
+  const pluginDirnames = [...new Set(requiredSkills.map(skill => skill.pluginDirname))];
+  // Keep the default Azure MCP package available to runs without a skill target.
+  const pluginDirectories = (pluginDirnames.length > 0 ? pluginDirnames : ["azure-skills"])
+    .map(plugin => path.join(outputRoot(), plugin));
+  for (const directory of pluginDirectories) {
+    fs.accessSync(path.join(directory, "plugin.json"), fs.constants.R_OK);
+    fs.accessSync(path.join(directory, "hooks.json"), fs.constants.R_OK);
   }
-}
-
-/**
- * Load all skills from azure-skills plugin, preserve the required ones and randomly drop the rest of the skills until the estimated char usage falls below the budget.
- * @param requiredSkills skills that cannot be truncated.
- * @returns the skills to disable to emulate truncation.
- */
-export async function truncateSkills(
-  pluginDirnames: string[],
-  requiredSkills: SkillRef[],
-  charBudget: number
-): Promise<SkillRef[] | undefined> {
-  const skillRefs = pluginDirnames.map(p => listSkills(p)).flat();
-  const invalidSkills = requiredSkills.filter((s) => !skillRefs.some(ref => ref.name === s.name));
-  if (invalidSkills.length > 0) {
-    throw new Error(`Invalid requiredSkills. ${invalidSkills} do not exist in azure-skills plugin.`);
+  if (process.env.NO_SKILLS === "true" || pluginDirnames.length === 0) {
+    return { pluginDirectories, skillsLoaded: [], skillDirectories: [] };
   }
-  const nonRequiredSkills = skillRefs.filter((s) => !requiredSkills.some(rs => rs.name === s.name));
+  if (!Number.isSafeInteger(charBudget) || charBudget <= 0) {
+    throw new Error(`SKILL_CHAR_BUDGET must be a positive integer; got ${charBudget}.`);
+  }
+
+  const skillsLoaded = pluginDirnames.flatMap(listSkills);
+  const missingSkills = requiredSkills.filter(required =>
+    !skillsLoaded.some(skill => skill.pluginDirname === required.pluginDirname && skill.name === required.name)
+  );
+  if (missingSkills.length > 0) {
+    throw new Error(`Required skills not found: ${missingSkills.map(skill => `${skill.pluginDirname}/${skill.name}`).join(", ")}`);
+  }
+
   let charCount = 0;
-
-  for (const skillRef of requiredSkills) {
-    const skillObject = await loadSkill(skillRef);
-    const skillXml = await getFormattedSkillDescription(skillObject.metadata.name, skillObject.metadata.description);
-    // +1 for newline between skills
-    charCount += skillXml.length + 1;
+  for (const skillRef of skillsLoaded) {
+    const { metadata } = await loadSkill(skillRef);
+    // Include the XML markup and the newline separating skill descriptions.
+    charCount += getFormattedSkillDescription(metadata.name, metadata.description).length + 1;
   }
-
   if (charCount > charBudget) {
-    throw new Error(
-      `requiredSkills exceed SKILL_CHAR_BUDGET (${charBudget}). Required skills consume ${charCount} chars; cannot guarantee required skill descriptions will be preserved.`,
-    );
+    throw new Error(`Skill descriptions exceed SKILL_CHAR_BUDGET (${charBudget}): ${charCount} characters across selected plugins (${pluginDirnames.join(", ")}).`);
   }
 
-  // Fisher-Yates shuffle
-  for (let i = nonRequiredSkills.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [nonRequiredSkills[i], nonRequiredSkills[j]] = [nonRequiredSkills[j], nonRequiredSkills[i]];
-  }
-
-  for (let i = 0; i < nonRequiredSkills.length; i++) {
-    const skillRef = nonRequiredSkills[i];
-    const skillObject = await loadSkill(skillRef);
-    const skillXml = await getFormattedSkillDescription(skillObject.metadata.name, skillObject.metadata.description);
-    if (charCount + skillXml.length + 1 >= charBudget) {
-      // Return a list of skills including and after the current one
-      return nonRequiredSkills.slice(i);
-    } else {
-      charCount += skillXml.length + 1;
-    }
-  }
-
-  return [];
+  return {
+    pluginDirectories,
+    skillsLoaded,
+    skillDirectories: pluginDirectories.map(directory => path.join(directory, "skills")),
+  };
 }
 
-export async function getFormattedSkillDescription(skillName: string, description: string): Promise<string> {
-  // azure plugin skills are loaded from "Custom" locations when they are installed via marketplace.
-  // The formatted text may be different but the char count would be similar.
+function getFormattedSkillDescription(name: string, description: string): string {
   return `<skill>
-  <name>${escapeXml(skillName)}</name>
-  <description>${escapeXml(description)}</description>
+  <name>${encode(name, { level: "xml" })}</name>
+  <description>${encode(description, { level: "xml" })}</description>
   <location>Custom</location>
 </skill>`;
-}
-
-/**
- * Escapes special XML characters in a string.
- * @param str - The string to escape
- * @returns The escaped string
- */
-function escapeXml(str: string): string {
-  return str
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
 }

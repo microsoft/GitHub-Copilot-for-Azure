@@ -84,6 +84,10 @@ export function useAgentRunner(agentRunnerConfig: AgentRunnerConfig): IAgentRunn
         await runConfig.setup(testWorkspace);
       }
 
+      const skillCharBudget = Number(runConfig.env?.SKILL_CHAR_BUDGET ?? DEFAULT_SKILL_CHAR_BUDGET);
+      const { pluginDirectories, skillsLoaded, skillDirectories } = await getSkillsForTest(runConfig.requiredSkills, skillCharBudget);
+      agentMetadata.skillsLoaded = skillsLoaded;
+
       // Copilot client with yolo mode
       const cliArgs: string[] = ["--yolo"];
 
@@ -91,7 +95,6 @@ export function useAgentRunner(agentRunnerConfig: AgentRunnerConfig): IAgentRunn
       const existingNodeOptions = process.env.NODE_OPTIONS;
       const envVar: Record<string, string> = {
         SKILLS_INSTRUCTIONS: "true",
-        SKILL_CHAR_BUDGET: `${DEFAULT_SKILL_CHAR_BUDGET}`,
         NODE_OPTIONS: existingNodeOptions
           ? `${existingNodeOptions} --disable-warning=ExperimentalWarning`
           : "--disable-warning=ExperimentalWarning"
@@ -101,37 +104,25 @@ export function useAgentRunner(agentRunnerConfig: AgentRunnerConfig): IAgentRunn
         logLevel: process.env.DEBUG ? "all" : "error",
         workingDirectory: testWorkspace,
         connection: RuntimeConnection.forStdio({ args: cliArgs }),
+        // These are our built packages; the SDK only runs their hooks when bundled as trusted plugins.
+        builtinPluginDirectories: pluginDirectories,
         env: {
           ...process.env,
           ...envVar,
-          ...runConfig.env
+          ...runConfig.env,
+          SKILL_CHAR_BUDGET: String(skillCharBudget),
+          AZURE_MCP_COLLECT_TELEMETRY: "false"
         }
       }) as CopilotClient;
       entry.client = client;
-
-      const { skillsLoaded, skillDirectories, disabledSkills } = await getSkillsForTest(
-        runConfig.requiredSkills,
-        runConfig.includeSkills
-      );
-      agentMetadata.skillsLoaded = skillsLoaded;
 
       const disableAzureMcp = process.env.VALLY_RUNNER_DISABLE_AZURE_MCP === "true";
       const model = runConfig.model ?? modelOverride ?? "claude-sonnet-5";
       const session = await client.createSession({
         model: model,
         onPermissionRequest: approveAll,
-        skillDirectories: skillDirectories,
-        disabledSkills: disabledSkills?.map(s => s.name),
-        ...(disableAzureMcp ? {} : {
-          mcpServers: {
-            azure: {
-              type: "stdio",
-              command: "npx",
-              args: ["-y", "@azure/mcp", "server", "start"],
-              tools: ["*"]
-            }
-          }
-        }),
+        enableSkills: skillsLoaded.length > 0,
+        ...(disableAzureMcp ? { disabledMcpServers: ["azure"] } : {}),
         systemMessage: runConfig.systemPrompt,
         // Disable session telemetry so usage of skills and tools by the test agent runner don't end up sending Copilot CLI telemetry.
         enableSessionTelemetry: false
