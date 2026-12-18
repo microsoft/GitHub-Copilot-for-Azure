@@ -12,6 +12,8 @@ metadata:
 > **AUTHORITATIVE GUIDANCE — MANDATORY COMPLIANCE**
 >
 > **PREREQUISITE**: The **azure-validate** skill **MUST** be invoked and completed with status `Validated` BEFORE executing this skill.
+>
+> **CI/CD deployments**: Have **azure-validate** validate the project using the recipe matching the pipeline's underlying deployment technology (e.g., azd or Bicep), including application-only deployments through an existing pipeline. Keep CI/CD as the deployment recipe in the plan; the CI/CD recipe requires no additional validation.
 
 > **⛔ STOP — PREREQUISITE CHECK REQUIRED**
 > Before proceeding, verify BOTH prerequisites are met:
