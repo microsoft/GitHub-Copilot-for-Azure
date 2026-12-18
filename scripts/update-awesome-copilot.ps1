@@ -295,14 +295,19 @@ function Invoke-AzureSkillsUpdate {
         }
 
         if ($remote) {
+            # Accept only a single update commit on top of upstream history.
+            $parent = Invoke-Git @('rev-parse', "${remoteCommit}^")
+            $null = & git -C $script:RepositoryRoot merge-base --is-ancestor $parent $base
+            if ($LASTEXITCODE -eq 1) {
+                throw "Existing origin branch $branch contains commits that are not on upstream/main; resolve it before rerunning."
+            } elseif ($LASTEXITCODE -ne 0) {
+                throw "git merge-base failed with exit code $LASTEXITCODE for branch $branch."
+            }
             $existing = Get-OpenPullRequest $forkOwner $branch
             if ($existing) {
                 Write-Host "$name`: existing PR $($existing.html_url)"
                 continue
             }
-            # Reuse only a branch whose exact one-commit update has been checked.
-            $parent = Invoke-Git @('rev-parse', "${remoteCommit}^")
-            $null = Invoke-Git @('merge-base', '--is-ancestor', $parent, $base)
             Write-Host "$name`: resuming previously pushed branch $branch."
             $worktreeRevision = $remoteCommit
         } else {
@@ -325,8 +330,8 @@ function Invoke-AzureSkillsUpdate {
                 throw 'Missing node_modules in the source checkout. Run npm ci there first.'
             }
             foreach ($file in @('package.json', 'package-lock.json')) {
-                if ((Get-FileHash (Join-Path $script:RepositoryRoot $file)).Hash -ne
-                    (Get-FileHash (Join-Path $worktree $file)).Hash) {
+                if ((Get-FileHash -LiteralPath (Join-Path $script:RepositoryRoot $file)).Hash -ne
+                    (Get-FileHash -LiteralPath (Join-Path $worktree $file)).Hash) {
                     throw "$file differs from the update branch. Install matching dependencies before running this script."
                 }
             }
