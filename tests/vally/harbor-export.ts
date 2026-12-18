@@ -7,10 +7,88 @@ import { existsSync, lstatSync, readdirSync, readFileSync, rmSync, statSync, wri
 import { createRequire } from "node:module";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
+import { parse } from "yaml";
+import { harborTaskName } from "./harbor-task-name.ts";
 
 const repoRoot = path.resolve(fileURLToPath(new URL("../../", import.meta.url)));
 const evalsDir = path.join(repoRoot, "evals");
 const require = createRequire(import.meta.url);
+const azdVersion = "1.23.13";
+const dependencyBlocks = new Map<string, readonly string[]>([
+  ["azd", [
+    "# Harbor dependency: azd",
+    "RUN set -eu; \\",
+    "    apt-get update; \\",
+    "    apt-get install -y --no-install-recommends ca-certificates curl; \\",
+    "    case \"$(dpkg --print-architecture)\" in \\",
+    "      amd64) arch=amd64; sha=b8e09ea88135285440c320586f2798830032af1da1eb1b4bae00457b07e10e0c ;; \\",
+    "      arm64) arch=arm64; sha=88d9ceaf4c8c3b16ff81cab07b32ba0b967b5f1b77725ea5a30e24003aa7826d ;; \\",
+    "      *) echo 'Unsupported architecture for azd' >&2; exit 1 ;; \\",
+    "    esac; \\",
+    "    tmp=$(mktemp -d); \\",
+    "    trap 'rm -rf \"$tmp\"' EXIT; \\",
+    `    curl -fsSL "https://github.com/Azure/azure-dev/releases/download/azure-dev-cli_${azdVersion}/azd-linux-\${arch}.tar.gz" -o "$tmp/azd.tar.gz"; \\`,
+    "    printf '%s  %s\\n' \"$sha\" \"$tmp/azd.tar.gz\" | sha256sum -c -; \\",
+    "    tar -xzf \"$tmp/azd.tar.gz\" -C \"$tmp\" \"azd-linux-$arch\"; \\",
+    "    install -m 0755 \"$tmp/azd-linux-$arch\" /usr/local/bin/azd; \\",
+    "    azd version; \\",
+    "    rm -rf /var/lib/apt/lists/*",
+  ]],
+]);
+
+function readDependencyTag(entry: object, location: string): string[] | undefined {
+  const tags = "tags" in entry ? entry.tags : undefined;
+  if (!tags || typeof tags !== "object" || !("harborDependencies" in tags)) {
+    return undefined;
+  }
+  const raw = tags.harborDependencies;
+  const message = `${location}: tags.harborDependencies must be a JSON-encoded array of dependency IDs`;
+  if (typeof raw !== "string") {
+    throw new Error(message);
+  }
+  let ids: unknown;
+  try {
+    ids = JSON.parse(raw);
+  } catch (error) {
+    throw new Error(message, { cause: error });
+  }
+  if (!Array.isArray(ids)) {
+    throw new Error(message);
+  }
+  const blocks = new Set<readonly string[]>();
+  for (const id of ids) {
+    if (typeof id !== "string") {
+      throw new Error(message);
+    }
+    const block = dependencyBlocks.get(id);
+    if (!block) {
+      throw new Error(`${location}: unknown Harbor dependency "${id}"`);
+    }
+    blocks.add(block);
+  }
+  return [...blocks].flat();
+}
+
+function readTaskDependencies(evalPath: string): Map<string, string[]> {
+  const suite: unknown = parse(readFileSync(evalPath, "utf8"));
+  if (!suite || typeof suite !== "object" || !("stimuli" in suite) || !Array.isArray(suite.stimuli)) {
+    throw new Error(`${evalPath}: expected a stimuli list`);
+  }
+  const defaults = readDependencyTag(suite, evalPath) ?? [];
+  const tasks = new Map<string, string[]>();
+  for (const [index, stimulus] of suite.stimuli.entries()) {
+    if (!stimulus || typeof stimulus !== "object" ||
+        typeof stimulus.name !== "string" || !stimulus.name.trim()) {
+      throw new Error(`${evalPath}: stimulus ${index + 1} needs a non-empty name`);
+    }
+    const name = harborTaskName(stimulus.name);
+    if (tasks.has(name)) {
+      throw new Error(`${evalPath}: duplicate Harbor task name "${name}"`);
+    }
+    tasks.set(name, readDependencyTag(stimulus, `${evalPath}: stimulus "${stimulus.name}"`) ?? defaults);
+  }
+  return tasks;
+}
 
 /**
  * Export all vally stimuli from an eval yaml file to Harbor tasks and patch the task files with necessary changes.
@@ -42,6 +120,7 @@ export function harborExport(evalYamlPath: string): void {
 }
 
 function exportEval(evalPath: string, outputDir: string): void {
+  const taskDependencies = readTaskDependencies(evalPath);
   const vallyEntry = path.join(
     path.dirname(require.resolve("@microsoft/vally-cli/package.json")),
     "dist",
@@ -76,7 +155,17 @@ function exportEval(evalPath: string, outputDir: string): void {
   if (tasks.length === 0) {
     throw new Error(`No Harbor tasks were exported to ${outputDir}`);
   }
+  const exportedNames = new Set(tasks.map(task => task.name));
+  for (const name of taskDependencies.keys()) {
+    if (!exportedNames.has(name)) {
+      throw new Error(`${evalPath}: expected Harbor task "${name}" was not exported`);
+    }
+  }
   for (const task of tasks) {
+    const dependencies = taskDependencies.get(task.name);
+    if (!dependencies) {
+      throw new Error(`${evalPath}: unexpected exported Harbor task "${task.name}"`);
+    }
     const taskDir = path.join(outputDir, task.name);
     const environmentDir = path.join(taskDir, "environment");
     const dockerfilePath = path.join(environmentDir, "Dockerfile");
@@ -84,15 +173,13 @@ function exportEval(evalPath: string, outputDir: string): void {
     if (!/^USER root\s*$/m.test(dockerfile)) {
       throw new Error(`Missing USER root in ${dockerfilePath}`);
     }
-    
-    // Step 3: Patch the Dockerfile generated at harbor/{skill-name}/{normalized-stimuli-name}/environment/Dockerfile to include these additional lines right after USER root
-    // - ENV npm_config_registry=https://packagefeedproxy.microsoft.io/npm/
-    // - RUN command apt-get update && apt-get install -y --no-install-recommends build-essential python3 libicu74
-    const patched = dockerfile.replace(/^USER root\s*$/m, [
+
+    const patched = dockerfile.replace(/^USER root\s*$/m, () => [
       "USER root",
       "ENV npm_config_registry=https://packagefeedproxy.microsoft.io/npm/",      
       "ENV USE_COPILOT_CLI_VERSION=1.0.112",
       "RUN command apt-get update && apt-get install -y --no-install-recommends build-essential python3 libicu74",
+      ...dependencies,
     ].join("\n"));
     writeFileSync(dockerfilePath, patched);
   }

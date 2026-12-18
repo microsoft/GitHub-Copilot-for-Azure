@@ -2,6 +2,7 @@ import { globSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse, stringify } from "yaml";
+import { harborTaskName } from "./harbor-task-name.ts";
 
 type Registration = { name: string; evalFile: string };
 
@@ -36,8 +37,7 @@ for (const relativePath of evalFiles) {
       throw new Error(`${evalFile}: stimulus ${index + 1} needs a non-empty name`);
     }
 
-    // Match the Harbor exporter's task directory name.
-    const name = stimulus.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "unnamed";
+    const name = harborTaskName(stimulus.name);
     if (seen.has(name)) {
       throw new Error(`${evalFile}: duplicate Harbor task name "${name}"`);
     }
