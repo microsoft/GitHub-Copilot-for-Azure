@@ -16,6 +16,7 @@ description: |
 tags:
   type: integration
   skill: azure-deploy
+  harborDependencies: '["azd"]'
 
 defaults:
   runs: 1

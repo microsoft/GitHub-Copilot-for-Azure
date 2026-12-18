@@ -18,6 +18,7 @@ description: |
 tags:
   type: integration
   skill: azure-validate
+  harborDependencies: '["azd"]'
 
 defaults:
   runs: 1
