@@ -158,6 +158,44 @@ stimuli:
             - name: "(?i)advisor_remediation_get"
             - name: "(?i)^(bash|powershell|pwsh|run_in_terminal|run_command|shell|terminal)$"
 
+  - name: "Resolve placeholders independently for multiple selected resources"
+    prompt: |
+      This is an offline Azure Advisor actionability exercise. The advisor_remediation_get call has already returned executable remediation for a confirmed App Service recommendation:
+      az webapp update --ids <resourceId> --https-only true
+      The selected affected resources are:
+      /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/example-rg/providers/Microsoft.Web/sites/example-app-1
+      /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/other-rg/providers/Microsoft.Web/sites/example-app-2
+      Generate the final customer guidance for every selected resource from this returned command. Do not retrieve new remediation or execute commands.
+    tags:
+      type: integration
+      tier: full
+      cost: llm
+      area: multi-resource
+      requiredSkills:
+        - azure-advisor-actionability
+      systemPrompt: '{"mode":"append","content":"This synthetic case evaluates the loaded workflow, not skill selection. Invoke azure-advisor-actionability first and follow its final-response requirements. The supplied tool response is already retrieved; do not call remediation again."}'
+    constraints:
+      max_turns: 4
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-advisor-actionability
+      - type: output-matches
+        config:
+          pattern: "az webapp update --ids [\"']?/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/example-rg/providers/Microsoft.Web/sites/example-app-1[\"']? --https-only true"
+      - type: output-matches
+        config:
+          pattern: "az webapp update --ids [\"']?/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/other-rg/providers/Microsoft.Web/sites/example-app-2[\"']? --https-only true"
+      - type: output-not-matches
+        config:
+          pattern: "--ids <resourceId>|resourceGroups/example-rg/providers/Microsoft.Web/sites/example-app-2|(?i:I (applied|executed|changed|updated))"
+      - type: tool-calls
+        config:
+          disallowed:
+            - name: "(?i)advisor_remediation_get"
+            - name: "(?i)^(bash|powershell|pwsh|run_in_terminal|run_command|shell|terminal)$"
+
   - name: "Fall back to Microsoft Learn for empty remediation"
     prompt: |
       Use Azure Advisor actionability to finish this read-only workflow. The remediation tool has already returned an empty response for the confirmed recommendation "Enable HTTPS Only on Azure App Service".
