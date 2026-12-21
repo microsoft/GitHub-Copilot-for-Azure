@@ -13,10 +13,10 @@
 # get_azure_bestpractices, extension_*) must stay ungated.
 
 azurebackup azure-enterprise-infra-planner,azure-reliability,azure-compliance
-resourcehealth azure-diagnostics,azure-resource-lookup
-quota azure-quotas,microsoft-foundry
-storage azure-storage
-policy azure-compliance
+resourcehealth azure-diagnostics,azure-resource-lookup,azure-messaging,azure-app-onboard,azure-ai
+quota azure-quotas,microsoft-foundry,azure-prepare,azure-validate,azure-deploy,azure-enterprise-infra-planner
+storage azure-storage,azure-resource-lookup,azure-ai
+policy azure-compliance,azure-prepare,azure-validate,azure-app-onboard
 aks azure-kubernetes,azure-diagnostics,airunway-aks-setup
 foundry microsoft-foundry,azure-ai
 foundryextensions microsoft-foundry,azure-ai
