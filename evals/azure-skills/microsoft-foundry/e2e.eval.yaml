@@ -211,9 +211,7 @@ stimuli:
               command: *local-invoke
             - name: *shell
               command: *remote-invoke
-            - name: *shell-output
-              result: &order-answer '(?is)^(?=.*\bshipped\b)(?=.*\bCX-9042\b)'
-              min_count: 2
+      - type: brownfield-langgraph-smoke
       - type: prompt
         config:
           scoring: binary
