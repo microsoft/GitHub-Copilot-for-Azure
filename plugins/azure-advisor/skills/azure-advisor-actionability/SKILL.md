@@ -29,11 +29,11 @@ Get each `resourceId` from the user or an exact `advisor_recommendation_list` af
 4. For each selected resource independently, substitute unambiguous placeholders from that resource's exact `resourceId` or confirmed context: subscription, resource group, resource names, full resource ID. Never copy another resource's values. Preserve and describe unresolved placeholders.
 5. Preserve step order; separate Azure CLI and PowerShell.
 
-For Advisor `guidance`, do not generate commands. For `hybrid` or `executable`, include every manual, decision, and command step. Omit raw JSON and internal labels.
+For Advisor `guidance`, do not generate commands. For `hybrid` or `executable`, include every manual, decision, and command step in the order returned. In multi-resource responses, only put shared steps that can safely precede every resource's remediation sequence in the shared prose; keep resource-specific or interleaved steps with that resource's commands.
 
 ## Script requests
 
-When the user asks for a script, honor the requested language: Azure CLI, PowerShell, or both (default). Include only the requested shell's commands and verification, keeping shared prerequisites, manual and decision steps, and warnings. If the requested language has no returned commands, say it is unavailable; never substitute another language or invent commands.
+When the user asks for a script, honor the requested language: Azure CLI, PowerShell, or both (default). Include only the requested shell's commands and verification. In multi-resource responses, keep only shared prerequisites and warnings that can safely precede every resource sequence in the shared prose; preserve resource-specific and interleaved manual, decision, and command steps in order within each resource section. If the requested language has no returned commands, say it is unavailable; never substitute another language or invent commands.
 
 ## Final response
 
@@ -41,5 +41,5 @@ Label the source: "Guidance source: Azure Advisor remediation tool" or "Guidance
 
 For a single resource, return one remediation. For multiple resources:
 
-1. Once: the source label, prerequisites, manual and decision steps, and warnings, in prose only. Never include a command, inline code, or placeholder such as `<resourceId>` here, not even as an example; put verification in each resource section.
-2. One `### <resource-name>` section per selected resource, in selection order: its full `resourceId`, resolved commands, verification, and any placeholders that stayed unresolved. Every command and verification command appears only here. Include exactly one section per selected resource; mark a resource unavailable rather than omitting it.
+1. Once: the source label and only shared prerequisites, manual or decision steps, and warnings that can safely precede every resource's remediation sequence, in prose only. Never include a command, inline code, or placeholder such as `<resourceId>` here, not even as an example.
+2. One `### <resource-name>` section per selected resource, in selection order: its full `resourceId` and complete resource-specific remediation sequence in original order, including manual or decision steps interleaved with its resolved commands, verification, and any placeholders that stayed unresolved. Every command and verification command appears only here. Include exactly one section per selected resource; mark a resource unavailable rather than omitting it.
