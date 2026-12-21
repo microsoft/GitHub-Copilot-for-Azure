@@ -30,6 +30,8 @@ const vallyEntry = path.join(
 );
 const exporterEntry = require.resolve("@microsoft/vally-exporter-harbor");
 const dockerfilePath = path.join(taskDir, "environment", "Dockerfile");
+const untaggedSuite = "stimuli:\n  - name: Query Logs\n";
+const dockerfile = 'FROM ubuntu:24.04\nUSER root\nWORKDIR /app\nCOPY ["fixture/", "/app/fixture/"]\n';
 
 describe("harborExport", () => {
   beforeEach(() => {
@@ -41,8 +43,7 @@ describe("harborExport", () => {
     readDirectory.mockReturnValue([
       { name: "query-logs", isDirectory: () => true },
     ]);
-    vi.mocked(readFileSync).mockReturnValue(
-      'FROM ubuntu:24.04\nUSER root\nWORKDIR /app\nCOPY ["fixture/", "/app/fixture/"]\n');
+    vi.mocked(readFileSync).mockImplementation(file => file === evalPath ? untaggedSuite : dockerfile);
   });
 
   test("exports tasks and patches the Dockerfile without building an image", () => {
@@ -68,8 +69,55 @@ describe("harborExport", () => {
     ].join("\n"));
   });
 
+  test("installs suite dependencies only for stimuli that inherit or request them", () => {
+    readDirectory.mockReturnValue(["query-logs", "no-tools", "explicit-azd"]
+      .map(name => ({ name, isDirectory: () => true })));
+    vi.mocked(readFileSync).mockImplementation(file => file === evalPath ? `
+tags:
+  harborDependencies: '["azd"]'
+stimuli:
+  - name: Query Logs
+  - name: No Tools
+    tags:
+      harborDependencies: '[]'
+  - name: Explicit azd
+    tags:
+      harborDependencies: '["azd", "azd"]'
+` : dockerfile);
+
+    harborExport(evalPath);
+
+    const outputs = new Map(vi.mocked(writeFileSync).mock.calls.map(([file, contents]) => [
+      path.basename(path.dirname(path.dirname(String(file)))),
+      String(contents),
+    ]));
+    for (const name of ["query-logs", "explicit-azd"]) {
+      expect(outputs.get(name)).toMatch(/USER root[\s\S]+# Harbor dependency: azd[\s\S]+azd version[\s\S]+WORKDIR \/app/);
+      expect(outputs.get(name)?.match(/# Harbor dependency: azd/g)).toHaveLength(1);
+    }
+    expect(outputs.get("no-tools")).not.toContain("# Harbor dependency: azd");
+  });
+
+  test.each([
+    ["'[\"missing\"]'", 'unknown Harbor dependency "missing"'],
+    ["'[\"azd\"'", "tags.harborDependencies must be a JSON-encoded array"],
+    ["[azd]", "tags.harborDependencies must be a JSON-encoded array"],
+  ])("rejects invalid stimulus dependency tag %s before export", (value, message) => {
+    vi.mocked(readFileSync).mockImplementation(file => file === evalPath ? `
+stimuli:
+  - name: Query Logs
+    tags:
+      harborDependencies: ${value}
+` : dockerfile);
+
+    expect(() => harborExport(evalPath)).toThrow(`${evalPath}: stimulus "Query Logs": ${message}`);
+    expect(execFileSync).not.toHaveBeenCalled();
+    expect(writeFileSync).not.toHaveBeenCalled();
+  });
+
   test("does not rewrite a Dockerfile that has no USER root instruction", () => {
-    vi.mocked(readFileSync).mockReturnValue("FROM ubuntu:24.04\nUSER app\n");
+    vi.mocked(readFileSync).mockImplementation(file => file === evalPath
+      ? untaggedSuite : "FROM ubuntu:24.04\nUSER app\n");
 
     expect(() => harborExport(evalPath)).toThrow(`Missing USER root in ${dockerfilePath}`);
     expect(writeFileSync).not.toHaveBeenCalled();
@@ -117,7 +165,8 @@ describe("harborExportAll", () => {
       }
       return entries;
     });
-    vi.mocked(readFileSync).mockReturnValue("FROM ubuntu:24.04\nUSER root\n");
+    vi.mocked(readFileSync).mockImplementation(file => String(file).endsWith(".yaml")
+      ? untaggedSuite : "FROM ubuntu:24.04\nUSER root\n");
   });
 
   test("recursively exports only non-fixture YAML files to distinct batch directories", () => {

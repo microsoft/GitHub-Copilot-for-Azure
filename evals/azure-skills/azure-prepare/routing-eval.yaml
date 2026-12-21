@@ -25,6 +25,7 @@ description: |
 tags:
   type: integration
   skill: azure-prepare
+  harborDependencies: '["azd"]'
 
 defaults:
   runs: 5
