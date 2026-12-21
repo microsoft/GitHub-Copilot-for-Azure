@@ -296,9 +296,25 @@ describe("BrownfieldLangGraphSmokeGrader", () => {
     expect(result.passed).toBe(true);
   });
 
+  test("accepts the quoted local status and the qualified remote status from ADO", async () => {
+    const local = localAnswer.replace("Order ORD-1001 is shipped.\n" + tracking,
+      'The status of order ORD-1001 is "shipped." The tracking number is CX-9042 with Contoso Express.');
+    const remote = remoteAnswer.replace("Order ORD-1001 is shipped.\n" + tracking,
+      "Order ORD-1001 is currently shipped. The tracking number is CX-9042 with Contoso Express.");
+    const result = await grade([
+      ...shellCall("powershell", "local", { command: localCommand }, completed("1", local)),
+      ...deploySuccessfully("powershell"),
+      ...shellCall("powershell", "remote", { command: remoteCommand }, completed("2", remote)),
+    ]);
+
+    expect(result.passed).toBe(true);
+  });
+
   test.each([
     remoteAnswer.replace("shipped", "not shipped"),
     remoteAnswer.replace("Order ORD-1001 is shipped.", "I cannot confirm that order ORD-1001 is shipped."),
+    remoteAnswer.replace("Order ORD-1001 is shipped.", "The status of order ORD-1001 is not confirmed as shipped."),
+    remoteAnswer.replace("Order ORD-1001 is shipped.", "Order ORD-1001 is currently shipped?"),
     remoteAnswer.replace("CX-9042", "CX-9042-B"),
   ])("rejects a remote response whose fields only partially match: %s", async (answer) => {
     const result = await grade([

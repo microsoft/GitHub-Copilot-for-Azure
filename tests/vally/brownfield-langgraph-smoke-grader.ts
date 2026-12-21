@@ -105,9 +105,13 @@ function responseAgent(command: ShellCommand): string | undefined {
   if (bodyStart < 0) return undefined;
   const response = receipt.slice(bodyStart);
   const answer = response.replace(/[*`]/g, "").replace(/^\[[^\]\r\n]+\][ \t]*/gm, "");
-  const shipped = /^[ \t]*(?:(?:shipping )?status[ \t]*:[ \t]*|(?:order[ \t]+)?ORD-1001[ \t]+(?:is|has(?:[ \t]+been)?)[ \t]+)(?:already[ \t]+)?shipped[.!]?[ \t]*\r?$/im;
+  const statusStatement = /^[ \t]*(?:(?:shipping )?status[ \t]*:|(?:(?:the[ \t]+)?status[ \t]+of[ \t]+)?(?:order[ \t]+)?ORD-1001[ \t]+(?:is|has(?:[ \t]+been)?)\b)[ \t]*/im;
+  const status = answer.replace(/["“”]/g, "");
+  const statement = statusStatement.exec(status);
+  const shipped = statement && /^(?:(?:already|currently)[ \t]+)?shipped(?:[.!](?=[ \t\r\n]|$)|[ \t]*(?=\r?\n|$))/i
+    .test(status.slice(statement.index + statement[0].length));
   const tracking = [...answer.matchAll(/\btracking(?:[ \t]+(?:number|id|code))?[ \t]*(?::|#|\bis\b)[ \t]*["']?([\w-]+)/gi)];
-  return shipped.test(answer) && tracking.length > 0 && tracking.every(([, value]) => value.toUpperCase() === "CX-9042")
+  return shipped && tracking.length > 0 && tracking.every(([, value]) => value.toUpperCase() === "CX-9042")
     ? header[1].trim()
     : undefined;
 }
