@@ -1,10 +1,20 @@
+import { stripVTControlCharacters } from "node:util";
 import type { Grader, GraderInput, GraderMetadata, GraderResult, TrajectoryEvent } from "@microsoft/vally";
 import { stripNonExecutableContent } from "../utils/evaluate.ts";
 
 type Endpoint = "local" | "remote";
-type CommandKind = Endpoint | "deploy";
-type ShellCommand = { kind: CommandKind; startedAt: number; output: string[] };
-type SuccessfulCommand = { kind: CommandKind; startedAt: number; finishedAt: number };
+type Target = { environment?: string; version?: string; endpoint?: string; session?: string };
+type ShellCommand = {
+  kind: Endpoint | "deploy";
+  target: Target;
+  prefix: string;
+  hasTrailingCommand: boolean;
+  ambiguous: boolean;
+  startedAt: number;
+  output: string[];
+  exitCode?: number;
+  finishedAt?: number;
+};
 type ShellCall = {
   toolName: string;
   family: string;
@@ -19,17 +29,45 @@ function asRecord(value: unknown): Record<string, unknown> | undefined {
     : undefined;
 }
 
-function getCommandKind(command: unknown): CommandKind | undefined {
+const codeDeployment = /^[ \t]*([\w.-]+): Deploying \(Deploying hosted agent \(code deploy\)\)/im;
+const deploymentStarted = /^[ \t]*(?:Deploying services \(azd deploy\)|[\w.-]+: Deploying \()/im;
+const deploymentSucceeded = /^[ \t]*SUCCESS:\s+Your application was deployed\b/im;
+
+function parseCommand(command: unknown, startedAt: number): ShellCommand | undefined {
   if (typeof command !== "string") return undefined;
-  const calls = [...stripNonExecutableContent(command).matchAll(
-    /(?:^|[;&|{\r\n])[ \t]*&?[ \t]*azd(?:\.exe)?[ \t]+(deploy|ai[ \t]+agent[ \t]+invoke)(?=[ \t;&|\r\n]|$)(?:[ \t]+([^;&|\r\n]*))?/gi,
-  )];
-  // A compound shell call has one result for all the commands it executes.
-  if (calls.length !== 1) return undefined;
-  const [, operation, args = ""] = calls[0];
-  if (/(?:^|\s)(?:--help|-h)(?=\s|$)/i.test(args)) return undefined;
-  if (operation.toLowerCase() === "deploy") return "deploy";
-  return /(?:^|\s)--local(?:=true)?(?=\s|$)/i.test(args) ? "local" : "remote";
+  const executable = stripNonExecutableContent(command);
+  const calls = [...executable.matchAll(
+    /(?:^|[;&|{\r\n])[ \t]*&?[ \t]*(?:[A-Za-z_]\w*=(?:"[^"\r\n]*"|'[^'\r\n]*'|[^ \t;&|"'\r\n]+)[ \t]+)*azd(?:\.exe)?[ \t]+(deploy|ai[ \t]+agent[ \t]+invoke)(?=[ \t;&|\r\n]|$)((?:"[^"\r\n]*"|'[^'\r\n]*'|[^;&|"'\r\n])*)/gi,
+  )].map(match => ({
+    match,
+    args: match[2].match(/(?:"[^"\r\n]*"|'[^'\r\n]*'|[^ \t"']+)+/g) ?? [],
+  })).filter(call => !call.args.some(arg => /^(?:--help|-h)$/i.test(arg)));
+  const deploy = calls.find(call => call.match[1].toLowerCase() === "deploy");
+  const call = deploy ?? calls[0];
+  if (!call) return undefined;
+  const { match, args } = call;
+  const option = (pattern: RegExp): string | undefined => {
+    const index = args.reduce((last, arg, index) => pattern.test(arg.split("=", 1)[0]) ? index : last, -1);
+    if (index < 0) return undefined;
+    const separator = args[index].indexOf("=");
+    const value = separator < 0 ? args[index + 1] ?? "" : args[index].slice(separator + 1);
+    return value.replace(/^(["'])(.*)\1$/, "$2");
+  };
+  const local = args.filter(arg => /^(?:-l|--local)(?:=(?:true|false))?$/i.test(arg)).at(-1);
+  return {
+    kind: deploy ? "deploy" : local && !/=false$/i.test(local) ? "local" : "remote",
+    target: {
+      environment: option(/^(--environment|-e)$/i),
+      version: option(/^--version$/i),
+      endpoint: option(/^--(?:agent-|project-)?endpoint$/i),
+      session: option(/^--session-id$/i),
+    },
+    prefix: executable.slice(0, match.index),
+    hasTrailingCommand: /[^\s;}]/.test(executable.slice(match.index + match[0].length)),
+    ambiguous: calls.length > 1,
+    startedAt,
+    output: [],
+  };
 }
 
 function readShellResult(result: unknown): { shellId: string; exitCode?: number; output: string } | undefined {
@@ -49,21 +87,67 @@ function readShellResult(result: unknown): { shellId: string; exitCode?: number;
   return undefined;
 }
 
-function hasExpectedOutput(command: ShellCommand): boolean {
-  const output = command.output.join("\n");
-  if (command.kind === "deploy") return /\bSUCCESS:\s+Your application was deployed\b/i.test(output);
-  // azd prints the response after its endpoint header, including in compound shell calls.
-  const header = [...output.matchAll(/^(?:Target|Agent):[^\r\n]*\((local|remote)\)[ \t]*\r?$/gim)].at(-1);
-  if (!header || header[1].toLowerCase() !== command.kind) return false;
-  const [response] = output.slice(header.index + header[0].length).split(/^[ \t]*Client elapsed:/im, 1);
-  const answer = response.replace(/[*`]/g, "").replace(/^\[[^\]\r\n]+\][ \t]*/gm, "");
-  const shipped = /(?:^[ \t]*|\bstatus[ \t]*:[ \t]*|\b(?:is|has(?:[ \t]+been)?)[ \t]+)(?:already[ \t]+)?shipped(?=[\s.,!;]|$)/im;
-  const tracking = [...answer.matchAll(/\btracking(?:[ \t]+(?:number|id|code))?[ \t]*(?::|#|\bis\b)[ \t]*["']?([\w-]+)/gi)];
-  return shipped.test(answer) && tracking.length > 0 && tracking.every(([, value]) => value.toUpperCase() === "CX-9042");
+function commandOutput(command: ShellCommand): string {
+  return stripVTControlCharacters(command.output.join("\n"));
 }
 
-function successfulCommands(events: readonly TrajectoryEvent[]): SuccessfulCommand[] {
-  const completed: SuccessfulCommand[] = [];
+function responseAgent(command: ShellCommand): string | undefined {
+  if (command.ambiguous || command.exitCode !== 0) return undefined;
+  const output = commandOutput(command);
+  // azd prints the response after its endpoint header, including in compound shell calls.
+  const header = [...output.matchAll(/^(?:Target|Agent):[ \t]*([^\r\n]+?)[ \t]+\((local|remote)\)[ \t]*\r?$/gim)].at(-1);
+  if (!header || header[2].toLowerCase() !== command.kind) return undefined;
+  const [receipt] = output.slice(header.index + header[0].length).split(/^[ \t]*Client elapsed:/im, 1);
+  const responseHeader = /^[ \t]*Response:[^\r\n]*\r?\n/im.exec(receipt);
+  // The local Responses stream can omit the response ID and prints a [local] prefix.
+  const bodyStart = responseHeader ? responseHeader.index + responseHeader[0].length
+    : command.kind === "local" ? receipt.search(/^[ \t]*\[local\][ \t]+/im) : -1;
+  if (bodyStart < 0) return undefined;
+  const response = receipt.slice(bodyStart);
+  const answer = response.replace(/[*`]/g, "").replace(/^\[[^\]\r\n]+\][ \t]*/gm, "");
+  const shipped = /^[ \t]*(?:(?:shipping )?status[ \t]*:[ \t]*|(?:order[ \t]+)?ORD-1001[ \t]+(?:is|has(?:[ \t]+been)?)[ \t]+)(?:already[ \t]+)?shipped[.!]?[ \t]*\r?$/im;
+  const tracking = [...answer.matchAll(/\btracking(?:[ \t]+(?:number|id|code))?[ \t]*(?::|#|\bis\b)[ \t]*["']?([\w-]+)/gi)];
+  return shipped.test(answer) && tracking.length > 0 && tracking.every(([, value]) => value.toUpperCase() === "CX-9042")
+    ? header[1].trim()
+    : undefined;
+}
+
+function wasSkipped(command: ShellCommand): boolean {
+  if (command.exitCode === undefined || command.exitCode === 0) return false;
+  const output = commandOutput(command);
+  if (deploymentStarted.test(output) || deploymentSucceeded.test(output)) return false;
+  // A guard with its own error message can stop a compound call before azd runs.
+  return [...command.prefix.matchAll(/\bthrow\s+(["'])([^"'\r\n]+)\1/gi)]
+    .some(([, , message]) => output.includes(message));
+}
+
+function codeDeploymentTarget(command: ShellCommand): (Target & { agent: string }) | undefined {
+  if (command.ambiguous || command.finishedAt === undefined) return undefined;
+  const output = commandOutput(command);
+  const start = deploymentStarted.exec(output);
+  const deployment = codeDeployment.exec(output);
+  const success = deploymentSucceeded.exec(output);
+  if (!start || !deployment || !success || deployment.index < start.index || success.index < deployment.index) return undefined;
+  // A successful deploy can be followed by a failing command in the same shell call.
+  if (command.exitCode !== 0 && !command.hasTrailingCommand) return undefined;
+  return {
+    agent: deployment[1],
+    environment: command.target.environment,
+    version: /Agent playground \(portal\):[^\r\n]*[?&]version=([\w.-]+)/im.exec(output)?.[1],
+    endpoint: /Agent endpoint \(responses\):[ \t]*(https:\/\/\S+)/im.exec(output)?.[1],
+  };
+}
+
+function sameTarget(command: ShellCommand, target: Target & { agent: string }): boolean {
+  const { environment, version, endpoint, session } = command.target;
+  return responseAgent(command)?.toLowerCase() === target.agent.toLowerCase() &&
+    (environment === target.environment || (environment === undefined && endpoint !== undefined)) &&
+    (version === undefined || version === target.version) &&
+    (endpoint === undefined || endpoint === target.endpoint) && session === undefined;
+}
+
+function observedCommands(events: readonly TrajectoryEvent[]): ShellCommand[] {
+  const observed: ShellCommand[] = [];
   const calls = new Map<string, ShellCall>();
   const running = new Map<string, ShellCommand>();
 
@@ -87,8 +171,8 @@ function successfulCommands(events: readonly TrajectoryEvent[]): SuccessfulComma
         // A new command, input, or stop on a reused shell invalidates the old association.
         if (shellId) running.delete(shellKey);
         if (operation !== "launch") continue;
-        const kind = getCommandKind(args?.command);
-        const command = kind ? { kind, startedAt: index, output: [] } : undefined;
+        const command = parseCommand(args?.command, index);
+        if (command) observed.push(command);
         calls.set(callKey, { toolName, family, operation, command });
       }
       continue;
@@ -109,11 +193,12 @@ function successfulCommands(events: readonly TrajectoryEvent[]): SuccessfulComma
     command.output.push(result.output);
     if (result.exitCode === undefined) {
       running.set(shellKey, command);
-    } else if (result.exitCode === 0 && hasExpectedOutput(command)) {
-      completed.push({ kind: command.kind, startedAt: command.startedAt, finishedAt: index });
+    } else {
+      command.exitCode = result.exitCode;
+      command.finishedAt = index;
     }
   }
-  return completed;
+  return observed;
 }
 
 export class BrownfieldLangGraphSmokeGrader implements Grader {
@@ -129,29 +214,39 @@ export class BrownfieldLangGraphSmokeGrader implements Grader {
 
   async grade(input: GraderInput): Promise<GraderResult> {
     if (!input.trajectory) throw new Error("Missing trajectory");
-    const completed = successfulCommands(input.trajectory.events);
-    const deployments = completed.filter(command => command.kind === "deploy");
-    const firstDeployStart = Math.min(...deployments.map(command => command.startedAt));
-    const lastDeploy = deployments.at(-1);
+    const commands = observedCommands(input.trajectory.events);
+    const deployments = commands.filter(command => command.kind === "deploy" && !wasSkipped(command));
+    const firstDeploy = deployments[0];
+    const lastDeploy = deployments.reduce<ShellCommand | undefined>((latest, command) =>
+      (command.finishedAt ?? -1) > (latest?.finishedAt ?? -1) ? command : latest, undefined);
+    const deploymentFailed = deployments.some(command => !codeDeploymentTarget(command));
+    const target = lastDeploy && codeDeploymentTarget(lastDeploy);
+    const lastDeployEnd = lastDeploy?.finishedAt;
     const missing = [];
-    if (!lastDeploy || !completed.some(command => command.kind === "local" && command.finishedAt < firstDeployStart)) {
+    if (!firstDeploy || !commands.some(command => command.kind === "local" &&
+        command.finishedAt !== undefined && command.finishedAt < firstDeploy.startedAt && responseAgent(command))) {
       missing.push("local");
     }
-    if (!lastDeploy || !completed.some(command => command.kind === "remote" && command.startedAt > lastDeploy.finishedAt)) {
+    if (lastDeployEnd === undefined || !target || !commands.some(command => command.kind === "remote" &&
+        command.startedAt > lastDeployEnd && sameTarget(command, target))) {
       missing.push("remote");
     }
-    const passed = missing.length === 0;
+    const passed = !deploymentFailed && missing.length === 0;
+    let evidence = "The local result passed before the first deployment started and the remote result passed after the last deployment completed.";
+    if (!lastDeploy) {
+      evidence = "Missing a successful azd deploy result.";
+    } else if (deploymentFailed) {
+      evidence = "At least one azd deploy did not complete successfully using direct code deployment.";
+    } else if (missing.length > 0) {
+      evidence = `Missing a successful azd order lookup in deployment order on: ${missing.join(", ")}.`;
+    }
     return {
       name: this.metadata.name,
       kind: "code",
       passed,
       score: passed ? 1 : 0,
       label: passed ? "correct" : "incorrect",
-      evidence: passed
-        ? "The local result passed before the first deployment started and the remote result passed after the last deployment completed."
-        : !lastDeploy
-          ? "Missing a successful azd deploy result."
-          : `Missing a successful azd order lookup in deployment order on: ${missing.join(", ")}.`,
+      evidence,
     };
   }
 }

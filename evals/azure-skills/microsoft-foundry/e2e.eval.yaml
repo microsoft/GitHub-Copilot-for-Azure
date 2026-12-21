@@ -193,24 +193,12 @@ stimuli:
             - name: &shell '(?i)^(bash|powershell|pwsh)$'
               command: '(?i)\bazd(?:\.exe)?\s+ai\s+agent\s+run\b'
             - name: *shell
-              command: &local-invoke '(?i)\bazd(?:\.exe)?\s+ai\s+agent\s+invoke\b[^;\r\n]*--local\b'
-            - name: *shell
-              command: &deploy '(?i)\bazd(?:\.exe)?\s+deploy\b'
-            - name: *shell
-              command: &remote-invoke '(?i)\bazd(?:\.exe)?\s+ai\s+agent\s+invoke\b(?![^;\r\n]*--local\b)'
+              command: '(?i)\bazd(?:\.exe)?\s+ai\s+agent\s+invoke\b[^;\r\n]*[ \t](?:--local|-l)(?:=true)?(?=[ \t;\r\n]|$)'
           required:
             - name: *shell
               command: '(?i)\bazd(?:\.exe)?\s+provision\b'
-            - name: &shell-output '(?i)^(bash|powershell|pwsh|read_bash|read_powershell)$'
+            - name: '(?i)^(bash|powershell|pwsh|read_bash|read_powershell)$'
               result: '(?i)SUCCESS:\s+Your application was provisioned'
-            - name: *shell
-              command: *deploy
-            - name: *shell-output
-              result: '(?is)\bcode deploy\b.*SUCCESS:\s+Your application was deployed'
-            - name: *shell
-              command: *local-invoke
-            - name: *shell
-              command: *remote-invoke
       - type: brownfield-langgraph-smoke
       - type: prompt
         config:
