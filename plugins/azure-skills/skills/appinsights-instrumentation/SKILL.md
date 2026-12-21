@@ -1,34 +1,23 @@
 ---
 name: appinsights-instrumentation
-description: "Guidance for instrumenting webapps with Azure Application Insights. Provides telemetry patterns, SDK setup, and configuration references. WHEN: how to instrument app, App Insights SDK, telemetry patterns, what is App Insights, Application Insights guidance, instrumentation examples, APM best practices."
+description: "Patch a local app to send telemetry to Azure Application Insights by adding the OpenTelemetry SDK or auto-instrumentation. WHEN: add App Insights to my app, instrument ASP.NET Core, Node.js or Python apps, add telemetry, custom events, dependency tracking."
 license: MIT
 metadata:
   author: Microsoft
   version: "0.0.0-placeholder"
 ---
 
-# AppInsights Instrumentation Guide
+# AppInsights Instrumentation
 
-This skill provides **guidance and reference material** for instrumenting webapps with Azure Application Insights.
-
-> **⛔ ADDING COMPONENTS?**
->
-> If the user wants to **add App Insights to their app**, invoke **azure-prepare** instead.
-> This skill provides reference material—azure-prepare orchestrates the actual changes.
+This skill **changes the user's project** so the app sends telemetry to Azure Application Insights: it edits app code and config, and creates or wires up the App Insights resource.
 
 ## When to Use This Skill
 
-- User asks **how** to instrument (guidance, patterns, examples)
-- User needs SDK setup instructions
-- azure-prepare invokes this skill during research phase
-- User wants to understand App Insights concepts
+- User wants App Insights, telemetry, tracing or monitoring added to their app
+- User wants custom events, dependency tracking or sampling configured in their code
+- azure-prepare loads this skill during its research phase for instrumentation details
 
-## When to Use azure-prepare Instead
-
-- User says "add telemetry to my app"
-- User says "add App Insights" 
-- User wants to modify their project
-- Any request to change/add components
+If the project is deployed with azd (it has `azure.yaml`) and the user is preparing that deployment, azure-prepare owns the infrastructure files; use this skill for the app-code changes.
 
 ## Prerequisites
 

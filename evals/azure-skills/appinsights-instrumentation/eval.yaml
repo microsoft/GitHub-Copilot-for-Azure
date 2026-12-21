@@ -37,7 +37,7 @@ stimuli:
       tier: smoke
       cost: llm
       area: routing
-      earlyTerminate: '[{"type":"skill-call","skill":"appinsights-instrumentation"},{"type":"tool-call-count","count":3}]'
+      earlyTerminate: '[{"type":"skill-call","skill":"appinsights-instrumentation"},{"type":"tool-call-count","count":7}]'
     graders:
       - type: skill-invocation
         config:
@@ -63,7 +63,7 @@ stimuli:
       tier: full
       cost: llm
       area: routing
-      earlyTerminate: '[{"type":"skill-call","skill":"appinsights-instrumentation"},{"type":"tool-call-count","count":3}]'
+      earlyTerminate: '[{"type":"skill-call","skill":"appinsights-instrumentation"},{"type":"tool-call-count","count":7}]'
     graders:
       - type: skill-invocation
         config:

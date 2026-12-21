@@ -1,0 +1,168 @@
+# Description-routing verifier suite for appinsights-instrumentation.
+# Guards skill routing for the scenarios the frontmatter description claims.
+#
+# positive: prompt must route to appinsights-instrumentation (paraphrased, not copied trigger phrases).
+# boundary: prompt belongs to a neighbor skill; appinsights-instrumentation must NOT be invoked.
+
+name: appinsights-instrumentation-description-routing-eval
+description: |
+  Description-routing verifier for appinsights-instrumentation. Positive prompts cover each
+  capability claimed in the description; boundary prompts cover its
+  DO NOT USE FOR neighbors.
+
+tags:
+  type: trigger
+  skill: appinsights-instrumentation
+  scenario: description-routing
+
+defaults:
+  runs: 5
+  timeout: "5m"
+  executor: copilot-sdk-agent-runner
+  model: claude-sonnet-5
+
+scoring:
+  threshold: 0.8
+
+stimuli:
+  - name: "positive: add SDK to a Node web app"
+    prompt: "My Express API on Azure has no monitoring at all. How do I add the Application Insights SDK so requests and exceptions show up?"
+    tags:
+      type: trigger
+      tier: full
+      cost: llm
+      area: routing
+      scenario: description-routing
+      requiredSkills:
+        - appinsights-instrumentation
+      earlyTerminate: '[{"type":"skill-call","skill":"appinsights-instrumentation"},{"type":"tool-call-count","count":7}]'
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - appinsights-instrumentation
+
+  - name: "positive: wire App Insights into the repo's web app"
+    prompt: "Wire Application Insights into the web app in this repo so we can see request latency and failures once it is deployed."
+    tags:
+      type: trigger
+      tier: full
+      cost: llm
+      area: routing
+      scenario: description-routing
+      requiredSkills:
+        - appinsights-instrumentation
+      earlyTerminate: '[{"type":"skill-call","skill":"appinsights-instrumentation"},{"type":"tool-call-count","count":7}]'
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - appinsights-instrumentation
+
+  - name: "positive: ASP.NET Core configuration"
+    prompt: "In my ASP.NET Core 8 app, where do I put the connection string and what goes in Program.cs to start sending telemetry to Application Insights?"
+    tags:
+      type: trigger
+      tier: full
+      cost: llm
+      area: routing
+      scenario: description-routing
+      requiredSkills:
+        - appinsights-instrumentation
+      earlyTerminate: '[{"type":"skill-call","skill":"appinsights-instrumentation"},{"type":"tool-call-count","count":7}]'
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - appinsights-instrumentation
+
+  - name: "positive: custom events and dependency tracking"
+    prompt: "Add a custom event to our checkout handler every time an order completes, and make outgoing calls to our payment API show up as dependencies in Application Insights."
+    tags:
+      type: trigger
+      tier: full
+      cost: llm
+      area: routing
+      scenario: description-routing
+      requiredSkills:
+        - appinsights-instrumentation
+      earlyTerminate: '[{"type":"skill-call","skill":"appinsights-instrumentation"},{"type":"tool-call-count","count":7}]'
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - appinsights-instrumentation
+
+  - name: "positive: instrument a Python app intent-only"
+    prompt: "Our Flask service runs on App Service and we are blind when it slows down. How should I wire in request tracing and performance monitoring from the code side?"
+    tags:
+      type: trigger
+      tier: full
+      cost: llm
+      area: routing
+      scenario: description-routing
+      requiredSkills:
+        - appinsights-instrumentation
+      earlyTerminate: '[{"type":"skill-call","skill":"appinsights-instrumentation"},{"type":"tool-call-count","count":7}]'
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - appinsights-instrumentation
+
+  - name: "positive: configure telemetry sampling in code"
+    prompt: "Our Node.js app on Azure sends too much telemetry to Application Insights. Change its instrumentation code to sample about 20% of requests."
+    tags:
+      type: trigger
+      tier: full
+      cost: llm
+      area: routing
+      scenario: description-routing
+      requiredSkills:
+        - appinsights-instrumentation
+      earlyTerminate: '[{"type":"skill-call","skill":"appinsights-instrumentation"},{"type":"tool-call-count","count":7}]'
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - appinsights-instrumentation
+
+  - name: "boundary: App Service high CPU goes to azure-diagnostics"
+    prompt: "My production App Service is pegged at 100% CPU since this morning and requests are timing out. Help me find the root cause."
+    tags:
+      type: trigger
+      tier: full
+      cost: llm
+      area: routing
+      scenario: description-routing
+      requiredSkills:
+        - appinsights-instrumentation
+        - azure-diagnostics
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-diagnostics"},{"type":"skill-call","skill":"appinsights-instrumentation"},{"type":"tool-call-count","count":7}]'
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-diagnostics
+          disallowed:
+            - appinsights-instrumentation
+
+  - name: "boundary: ADX KQL query goes to azure-kusto"
+    prompt: "Write a KQL query against our Azure Data Explorer cluster that finds anomalies in IoT sensor temperatures over the past week."
+    tags:
+      type: trigger
+      tier: full
+      cost: llm
+      area: routing
+      scenario: description-routing
+      requiredSkills:
+        - appinsights-instrumentation
+        - azure-kusto
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-kusto"},{"type":"skill-call","skill":"appinsights-instrumentation"},{"type":"tool-call-count","count":7}]'
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-kusto
+          disallowed:
+            - appinsights-instrumentation
