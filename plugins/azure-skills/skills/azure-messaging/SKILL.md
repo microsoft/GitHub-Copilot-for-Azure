@@ -1,6 +1,6 @@
 ---
 name: azure-messaging
-description: "Troubleshoot and resolve issues with Azure Messaging SDKs for Event Hubs and Service Bus. Covers connection failures, authentication errors, message processing issues, and SDK configuration problems. WHEN: event hub SDK error, service bus SDK issue, messaging connection failure, AMQP error, event processor host issue, message lock lost, message lock expired, lock renewal, lock renewal batch, send timeout, receiver disconnected, SDK troubleshooting, azure messaging SDK, event hub consumer, service bus queue issue, topic subscription error, enable logging event hub, service bus logging, eventhub python, servicebus java, eventhub javascript, servicebus dotnet, event hub checkpoint, event hub not receiving messages, service bus dead letter, batch processing lock, session lock expired, idle timeout, connection inactive, link detach, slow reconnect, session error, duplicate events, offset reset, receive batch."
+description: "Troubleshoot Azure Event Hubs and Service Bus SDK issues in .NET, Java, Python and JavaScript: connection and auth failures, AMQP errors, idle timeout, link detach and slow reconnect, message or session lock lost and lock renewal, receive batch behavior, checkpoint duplicates and offset resets, dead-letter messages, SDK logging, and retry, prefetch or batch settings."
 license: MIT
 metadata:
   author: Microsoft
