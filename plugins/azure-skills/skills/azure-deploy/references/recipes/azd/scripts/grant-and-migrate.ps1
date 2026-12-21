@@ -137,6 +137,11 @@ if ($GrantOnly) {
     exit 0
 }
 
+if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
+    Write-Error "Install the .NET SDK and add dotnet to PATH before applying migrations."
+    exit 1
+}
+
 # ─── Step 2: Apply EF Core migrations ───────────────────────────────────────
 # Install dotnet-ef only when it is not already installed
 $globalTools = dotnet tool list --global 2>$null
