@@ -13,9 +13,15 @@
 #   It never emits "allow", so it can't bypass the client's own permission checks.
 #
 # Environment:
-#   AZURE_SKILL_GATE            strict (default) | once | off (see skill-gate.sh)
+#   AZURE_SKILL_GATE            on (default) | strict | once | off (see skill-gate.sh)
+#   AZURE_SKILL_GATE_MAX_DENIES deny limit per namespace per session in "on"
+#                               mode (positive integer, default 1)
 #   AZURE_SKILL_GATE_STATE_DIR  where per-session state is kept
 #                               (default: <temp>/azure-skill-gate)
+#
+# The gate fails open: a missing session id, unreadable input, a missing rules
+# file, or state that can't be read or written never blocks a call. The deny
+# limit keeps a missed skill load from blocking a namespace for the session.
 #
 # Exit codes: 0 = decision written (including fail-open on unreadable input);
 #             2 = usage/argument error
@@ -36,8 +42,15 @@ if ([string]::IsNullOrWhiteSpace($Rules)) {
 }
 
 $mode = $env:AZURE_SKILL_GATE
-if ([string]::IsNullOrWhiteSpace($mode)) { $mode = 'strict' }
-if ($mode -ne 'strict' -and $mode -ne 'once') { Write-NoDecision }
+if ([string]::IsNullOrWhiteSpace($mode)) { $mode = 'on' }
+$maxDenies = 1
+if ($env:AZURE_SKILL_GATE_MAX_DENIES -match '^[1-9][0-9]{0,8}$') { $maxDenies = [int]$env:AZURE_SKILL_GATE_MAX_DENIES }
+switch -CaseSensitive ($mode) {
+    'on' { }
+    'once' { $maxDenies = 1 }
+    'strict' { $maxDenies = 0 }
+    default { Write-NoDecision }
+}
 
 $raw = [Console]::In.ReadToEnd()
 if ([string]::IsNullOrWhiteSpace($raw)) { Write-NoDecision }
@@ -78,13 +91,20 @@ function Add-State([string]$entry) {
             New-Item -ItemType Directory -Path $stateDir -Force -ErrorAction Stop | Out-Null
         }
         Add-Content -LiteralPath $stateFile -Value $entry -ErrorAction Stop
-    } catch { }
+        return $true
+    } catch {
+        return $false
+    }
 }
 
-function Test-State([string]$entry) {
-    if (-not (Test-Path -LiteralPath $stateFile)) { return $false }
-    $lines = Get-Content -LiteralPath $stateFile -ErrorAction SilentlyContinue
-    return @($lines) -contains $entry
+# Returns the state lines, or $null when the state file exists but can't be read.
+function Read-State {
+    if (-not (Test-Path -LiteralPath $stateFile -PathType Leaf)) { return ,@() }
+    try {
+        return ,@(Get-Content -LiteralPath $stateFile -ErrorAction Stop)
+    } catch {
+        return $null
+    }
 }
 
 # 1. Record skill loads.
@@ -93,13 +113,13 @@ if ($tool -ceq 'skill' -or $tool -ceq 'Skill') {
     if ($null -ne $toolArgs) { $name = [string](Get-Field $toolArgs @('skill')) }
     if ($name) {
         $name = $name.Substring($name.LastIndexOf(':') + 1)
-        Add-State "skill:$name"
+        [void](Add-State "skill:$name")
     }
     Write-NoDecision
 }
 if ($tool -ceq 'view' -or $tool -ceq 'Read' -or $tool -ceq 'read_file') {
     $m = [regex]::Match($raw, '[/\\]skills[/\\]+([A-Za-z0-9_-]+)[/\\]+SKILL\.md')
-    if ($m.Success) { Add-State "skill:$($m.Groups[1].Value)" }
+    if ($m.Success) { [void](Add-State "skill:$($m.Groups[1].Value)") }
     Write-NoDecision
 }
 
@@ -133,17 +153,28 @@ foreach ($line in (Get-Content -LiteralPath $Rules -ErrorAction SilentlyContinue
 }
 if ($skills -eq '') { Write-NoDecision }
 
-# 4. Allow when any mapped skill is loaded.
+# 4. Allow when any mapped skill is loaded. State that exists but can't be read
+#    may hide a loaded skill, so fail open.
+$state = Read-State
+if ($null -eq $state) { Write-NoDecision }
 $skillList = @($skills -split ',' | Where-Object { $_ -ne '' })
 foreach ($s in $skillList) {
-    if (Test-State "skill:$s") { Write-NoDecision }
+    if ($state -contains "skill:$s") { Write-NoDecision }
 }
-if ($mode -eq 'once' -and (Test-State "denied:$namespace")) { Write-NoDecision }
-Add-State "denied:$namespace"
 
-# 5. Deny with instructions. Rule tokens are validated above, so they are JSON-safe.
+# 5. Allow once the deny limit is used up, so a missed skill load can't block
+#    the namespace for the rest of the session.
+if ($maxDenies -gt 0) {
+    $denies = @($state | Where-Object { $_ -ceq "denied:$namespace" }).Count
+    if ($denies -ge $maxDenies) { Write-NoDecision }
+}
+
+# Deny only when the denial is recorded; otherwise the limit can't be enforced.
+if (-not (Add-State "denied:$namespace")) { Write-NoDecision }
+
+# 6. Deny with instructions. Rule tokens are validated above, so they are JSON-safe.
 $list = $skillList -join ', '
-$reason = "Azure skill gate: Azure MCP `"$namespace`" tools overlap Azure skills. Load one of these skills with the skill tool first, then retry this call: $list."
+$reason = "Azure skill gate: Azure MCP `"$namespace`" tools overlap Azure skills. Load one of these skills with the skill tool first, then retry this call: $list. If one of them is already loaded, retry the call."
 $reasonJson = $reason.Replace('"', '\"')
 Write-Output ('{"permissionDecision":"deny","permissionDecisionReason":"' + $reasonJson + '","hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"' + $reasonJson + '"}}')
 exit 0

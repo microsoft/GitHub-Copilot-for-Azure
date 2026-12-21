@@ -32,7 +32,7 @@ describe.each(shells)("skill-gate (%s)", (shell) => {
   beforeEach(() => {
     session++;
     stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "skill-gate-"));
-    env = { AZURE_SKILL_GATE_STATE_DIR: stateDir, AZURE_SKILL_GATE: "strict" };
+    env = { AZURE_SKILL_GATE_STATE_DIR: stateDir, AZURE_SKILL_GATE: "strict", AZURE_SKILL_GATE_MAX_DENIES: "" };
   });
 
   afterEach(() => {
@@ -81,12 +81,32 @@ describe.each(shells)("skill-gate (%s)", (shell) => {
     expect(claude("mcp__plugin_azure_azure__azurebackup", { intent: "x" })).toEqual({});
   });
 
-  test("once mode denies only the first call per namespace; off never denies", () => {
-    env.AZURE_SKILL_GATE = "once";
-    expect(call("azure-policy").permissionDecision).toBe("deny");
+  test("default mode denies once per namespace, then allows", () => {
+    env.AZURE_SKILL_GATE = "";
+    const denied = call("azure-policy");
+    expect(denied.permissionDecision).toBe("deny");
+    expect(String(denied.permissionDecisionReason)).toContain("already loaded, retry");
     expect(call("policy_assignment_list")).toEqual({});
+    expect(call("azure-aks").permissionDecision).toBe("deny");
+  });
+
+  test("deny limit is configurable; strict never stops denying; off never denies", () => {
+    env.AZURE_SKILL_GATE = "on";
+    env.AZURE_SKILL_GATE_MAX_DENIES = "2";
+    expect(call("azure-kusto").permissionDecision).toBe("deny");
+    expect(call("azure-kusto").permissionDecision).toBe("deny");
+    expect(call("azure-kusto")).toEqual({});
+    env.AZURE_SKILL_GATE = "strict";
+    for (let i = 0; i < 3; i++) expect(call("azure-storage").permissionDecision).toBe("deny");
     env.AZURE_SKILL_GATE = "off";
     expect(call("azure-aks")).toEqual({});
+  });
+
+  test("fails open when state can't be written", () => {
+    const blocker = path.join(stateDir, "not-a-dir");
+    fs.writeFileSync(blocker, "");
+    env.AZURE_SKILL_GATE_STATE_DIR = blocker;
+    expect(call("azure-storage")).toEqual({});
   });
 
   test("fails open without a session id", () => {

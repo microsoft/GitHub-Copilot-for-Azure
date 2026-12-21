@@ -14,11 +14,21 @@
 #   It never emits "allow", so it can't bypass the client's own permission checks.
 #
 # Environment:
-#   AZURE_SKILL_GATE            strict (default): deny until a mapped skill loads
-#                               once: deny the first call per namespace, then allow
+#   AZURE_SKILL_GATE            on (default): deny until a mapped skill loads, at
+#                                 most AZURE_SKILL_GATE_MAX_DENIES times per
+#                                 namespace per session, then allow
+#                               strict: deny until a mapped skill loads, without
+#                                 a limit (for testing)
+#                               once: same as on with a limit of 1
 #                               off: never deny
+#   AZURE_SKILL_GATE_MAX_DENIES deny limit per namespace per session in "on"
+#                               mode (positive integer, default 1)
 #   AZURE_SKILL_GATE_STATE_DIR  where per-session state is kept
 #                               (default: ${TMPDIR:-/tmp}/azure-skill-gate)
+#
+# The gate fails open: a missing session id, unreadable input, a missing rules
+# file, or state that can't be read or written never blocks a call. The deny
+# limit keeps a missed skill load from blocking a namespace for the session.
 #
 # Exit codes: 0 = decision written (including fail-open on unreadable input);
 #             2 = usage/argument error
@@ -45,7 +55,7 @@ while [ "$#" -gt 0 ]; do
             shift 2
             ;;
         -h|--help)
-            sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'
+            sed -n '2,42p' "$0" | sed 's/^# \{0,1\}//'
             exit 0
             ;;
         *)
@@ -60,9 +70,15 @@ no_decision() {
     exit 0
 }
 
-mode="${AZURE_SKILL_GATE:-strict}"
+mode="${AZURE_SKILL_GATE:-on}"
+max_denies="${AZURE_SKILL_GATE_MAX_DENIES:-1}"
+case "$max_denies" in
+    ''|*[!0-9]*|0*) max_denies=1 ;;
+esac
 case "$mode" in
-    strict|once) ;;
+    on) ;;
+    once) mode=on; max_denies=1 ;;
+    strict) max_denies=0 ;;
     *) no_decision ;;
 esac
 
@@ -89,6 +105,14 @@ record() {
 
 state_has() {
     [ -f "$state_file" ] && grep -Fqx -- "$1" "$state_file" 2>/dev/null
+}
+
+state_count() {
+    if [ -f "$state_file" ]; then
+        grep -Fcx -- "$1" "$state_file" 2>/dev/null
+    else
+        echo 0
+    fi
 }
 
 # 1. Record skill loads.
@@ -137,7 +161,11 @@ while IFS= read -r line || [ -n "$line" ]; do
 done < "$rules_file"
 [ -n "$skills" ] || no_decision
 
-# 4. Allow when any mapped skill is loaded.
+# 4. Allow when any mapped skill is loaded. State that exists but can't be read
+#    may hide a loaded skill, so fail open.
+if [ -e "$state_file" ] && [ ! -r "$state_file" ]; then
+    no_decision
+fi
 old_ifs=$IFS
 IFS=','
 for s in $skills; do
@@ -148,13 +176,21 @@ for s in $skills; do
 done
 IFS=$old_ifs
 
-if [ "$mode" = "once" ] && state_has "denied:$namespace"; then
-    no_decision
+# 5. Allow once the deny limit is used up, so a missed skill load can't block
+#    the namespace for the rest of the session.
+if [ "$max_denies" -gt 0 ]; then
+    denies=$(state_count "denied:$namespace")
+    case "$denies" in
+        ''|*[!0-9]*) no_decision ;;
+    esac
+    [ "$denies" -lt "$max_denies" ] || no_decision
 fi
-record "denied:$namespace"
 
-# 5. Deny with instructions. Rule tokens are validated above, so they are JSON-safe.
+# Deny only when the denial is recorded; otherwise the limit can't be enforced.
+record "denied:$namespace" || no_decision
+
+# 6. Deny with instructions. Rule tokens are validated above, so they are JSON-safe.
 list=$(printf '%s' "$skills" | sed 's/,/, /g')
-reason="Azure skill gate: Azure MCP \\\"$namespace\\\" tools overlap Azure skills. Load one of these skills with the skill tool first, then retry this call: $list."
+reason="Azure skill gate: Azure MCP \\\"$namespace\\\" tools overlap Azure skills. Load one of these skills with the skill tool first, then retry this call: $list. If one of them is already loaded, retry the call."
 printf '{"permissionDecision":"deny","permissionDecisionReason":"%s","hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s"}}\n' "$reason" "$reason"
 exit 0
