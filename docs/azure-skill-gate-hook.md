@@ -40,20 +40,27 @@ Add one line to `skill-gate-rules.txt`:
 
 ## Verifying the effect
 
-Local evals load the built plugin (`builtinPluginDirectories`), so the gate is active in every eval run unless `AZURE_SKILL_GATE=off`. Compare the two settings on the routing tests where the agent called a gated namespace before loading the expected skill in a 5-run baseline. The test list lives in [`make-skill-gate-verify-specs.ts`](../tests/scripts/make-skill-gate-verify-specs.ts).
+Local evals load the built plugin (`builtinPluginDirectories`), so the gate is active in every eval run unless `AZURE_SKILL_GATE=off`. To verify a rule, run the routing tests of the skills it maps with the gate `off` and `strict`, then compare the tests in the table below. These are the tests where, in a 5-run baseline, the agent called a gated namespace before loading the expected skill. Each run also covers the other routing tests in the same suites, which is a quick check for regressions.
 
 ```bash
 # from tests/, after npm run build at the repo root
-npx tsx scripts/make-skill-gate-verify-specs.ts --out "$TMPDIR/gate-verify"
-specs=$(ls "$TMPDIR/gate-verify"/*.yaml | sed 's|^|--eval-spec |')
+specs="--eval-spec ../evals/azure-skills/azure-compliance/description-routing.eval.yaml
+  --eval-spec ../evals/azure-skills/azure-enterprise-infra-planner/eval.yaml
+  --eval-spec ../evals/azure-skills/azure-storage/description-routing.eval.yaml
+  --eval-spec ../evals/azure-skills/azure-resource-lookup/eval.yaml
+  --eval-spec ../evals/azure-skills/microsoft-foundry/description-routing.eval.yaml
+  --eval-spec ../evals/azure-skills/microsoft-foundry/invocation.eval.yaml
+  --eval-spec ../evals/azure-skills/azure-kubernetes/description-routing.eval.yaml"
 AZURE_SKILL_GATE=off    npm run test:vally -- $specs --tag area=routing --runs 5 --workers 8
 AZURE_SKILL_GATE=strict npm run test:vally -- $specs --tag area=routing --runs 5 --workers 8
 ```
 
 ```powershell
 # from tests/, after npm run build at the repo root
-npx tsx scripts/make-skill-gate-verify-specs.ts --out "$env:TEMP/gate-verify"
-$specs = Get-ChildItem "$env:TEMP/gate-verify/*.yaml" | ForEach-Object { '--eval-spec', $_.FullName }
+$specs = @('azure-compliance/description-routing.eval.yaml', 'azure-enterprise-infra-planner/eval.yaml',
+  'azure-storage/description-routing.eval.yaml', 'azure-resource-lookup/eval.yaml',
+  'microsoft-foundry/description-routing.eval.yaml', 'microsoft-foundry/invocation.eval.yaml',
+  'azure-kubernetes/description-routing.eval.yaml') | ForEach-Object { '--eval-spec', "../evals/azure-skills/$_" }
 $env:AZURE_SKILL_GATE = 'off';    npm run test:vally -- @specs --tag area=routing --runs 5 --workers 8
 $env:AZURE_SKILL_GATE = 'strict'; npm run test:vally -- @specs --tag area=routing --runs 5 --workers 8
 ```
