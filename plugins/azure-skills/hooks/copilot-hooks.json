@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "type": "command",
+        "timeoutSec": 10,
+
+        "windows": "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"${PLUGIN_ROOT}/hooks/scripts/skill-gate.ps1\"",
+        "osx": "${PLUGIN_ROOT}/hooks/scripts/skill-gate.sh",
+        "linux": "${PLUGIN_ROOT}/hooks/scripts/skill-gate.sh",
+
+        "bash": "${PLUGIN_ROOT}/hooks/scripts/skill-gate.sh",
+        "powershell": "${PLUGIN_ROOT}/hooks/scripts/skill-gate.ps1"
+      }
+    ]
+  }
+}
