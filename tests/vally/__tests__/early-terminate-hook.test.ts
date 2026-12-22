@@ -5,7 +5,7 @@ import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import type { EarlyTerminateCondition } from "../tag-helpers.ts";
-import { run } from "../harbor-hooks/early-terminate.mjs";
+import { buildStopHint, run } from "../harbor-hooks/early-terminate.mjs";
 
 const scriptPath = fileURLToPath(new URL("../harbor-hooks/early-terminate.mjs", import.meta.url));
 
@@ -39,9 +39,11 @@ describe("early-terminate hook", () => {
 
     expect(run(["--harness", "claude", "--event", "pre"], payload("azure:azure-kusto"))).toBeUndefined();
     expect(run(["--harness", "claude", "--event", "post"], payload("azure:azure-other"))).toBeUndefined();
+    const reason = "Early terminate due to skill invoked: azure-kusto";
     expect(run(["--harness", "claude", "--event", "post"], payload("azure:azure-kusto"))).toEqual({
       continue: false,
-      stopReason: "Early terminate due to skill invoked: azure-kusto",
+      stopReason: reason,
+      hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: buildStopHint(reason) },
     });
     expect(JSON.parse(readFileSync(path.join(logDir, "early-terminate.json"), "utf8")))
       .toMatchObject({ harness: "claude", event: "post", toolName: "Skill" });

@@ -109,19 +109,31 @@ export function evaluateConditions(conditions, event, call, toolCallCount) {
   return undefined;
 }
 
+/** Instruction shown to the model; Copilot CLI ignores `continue: false`, so the model must stop itself. */
+export function buildStopHint(reason) {
+  return `${reason}. This automated evaluation has collected everything it needs. `
+    + "Do not call any more tools. Reply with a one-sentence summary of what you were doing and end your turn.";
+}
+
 /** Builds the hook stdout that asks the harness to stop the session. */
 export function buildStopOutput(harness, event, reason) {
+  const hint = buildStopHint(reason);
+  // Claude Code honors `continue: false`; Copilot CLI only sees the hint.
   const output = { continue: false, stopReason: reason };
   if (event === "pre") {
     output.hookSpecificOutput = {
       hookEventName: "PreToolUse",
       permissionDecision: "deny",
-      permissionDecisionReason: reason,
+      permissionDecisionReason: hint,
     };
     if (harness === "copilot") {
-      // Copilot CLI's native preToolUse decision fields.
       output.permissionDecision = "deny";
-      output.permissionDecisionReason = `${reason}. Stop now: do not call any more tools and end your turn.`;
+      output.permissionDecisionReason = hint;
+    }
+  } else {
+    output.hookSpecificOutput = { hookEventName: "PostToolUse", additionalContext: hint };
+    if (harness === "copilot") {
+      output.additionalContext = hint;
     }
   }
   return output;

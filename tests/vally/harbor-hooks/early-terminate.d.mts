@@ -14,5 +14,6 @@ export function evaluateConditions(
   call: NormalizedToolCall,
   toolCallCount: number,
 ): string | undefined;
+export function buildStopHint(reason: string): string;
 export function buildStopOutput(harness: HookHarness, event: HookEvent, reason: string): Record<string, unknown>;
 export function run(argv: string[], stdin: string): Record<string, unknown> | undefined;

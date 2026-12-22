@@ -58,22 +58,27 @@ To enable early termination, the runtime should:
 
 When a condition matches, the script:
 
-- prints `{"continue": false, "stopReason": "..."}`;
-- on `PreToolUse`, also denies the tool call. It sets
-  `hookSpecificOutput.permissionDecision: "deny"`, and for Copilot CLI also the
-  top-level `permissionDecision: "deny"` with an instruction to stop;
+- prints `{"continue": false, "stopReason": "..."}`. Claude Code documents this
+  for tool hooks. Copilot CLI ignores it; its runtime has no way for a hook to
+  end the session;
+- adds a stop hint telling the model the evaluation is complete and it must not
+  call more tools. On `PostToolUse` the hint is `additionalContext`, which
+  Copilot CLI appends to the tool result. On `PreToolUse` the tool call is denied
+  (`hookSpecificOutput.permissionDecision: "deny"`, and for Copilot CLI also the
+  top-level `permissionDecision`), with the hint as the reason;
 - records the match in the session's state directory. From then on, every
-  hook asks the agent to stop and every `PreToolUse` is denied, so the run stays
-  bounded even if a harness ignores `continue: false`;
+  hook returns the hint and every `PreToolUse` is denied, so the run stays
+  bounded even if the model ignores the hint;
 - writes `early-terminate.json` with the reason, harness, event, tool name and
   timestamp to `$VALLY_EARLY_TERMINATE_LOG_DIR` (default `/logs/agent`).
 
 The script always exits `0`. A missing or invalid conditions file fails open,
 so a broken hook cannot fail a task.
 
-Claude Code documents `continue: false` for tool hooks. Whether Copilot CLI
-honors it is not yet verified. If it does not, Copilot CLI still stops being
-able to use tools after a match, but it may need one more model turn to end.
+With Copilot CLI, the agent therefore ends its own turn after the hint, which
+costs one short model turn. In a local `skill-call` test the run ended after
+the skill call with 2 turns and about 61K tokens, compared with 6 turns and about
+345K tokens when tool calls were only denied.
 
 ## Environment variables
 
