@@ -49,6 +49,7 @@ The `foundry-iq-graph` tools should be listed.
 | Need | How the plugin helps |
 |---|---|
 | Azure AI Search and Foundry IQ | Get guidance on indexes, keyword, vector and semantic search, access, ingestion, retrieval quality and grounded agents. |
+| Capacity planning | Model demand, ingestion and per-index limits offline, list valid Serverless and Dedicated options with dated prices, plan a benchmark you run on your own approved runner, and evaluate its results to pick the cheapest proven option. |
 | Try graphs end to end | A guided demo takes sample documents or your data through graph creation and questions. |
 | Entity graphs | Provision or connect resources, extract entities and relationships, and answer multi-hop questions. |
 | Topic graphs | Build and explore corpus-wide themes and publish topics for retrieval. |
@@ -141,6 +142,16 @@ for details.
 - "Why are new documents missing from my Azure AI Search index?"
 - "How can I combine keyword and vector search?"
 - "Help me prepare a REST request for this Azure AI Search operation."
+- "What should I provision for our busiest hour in Azure AI Search? Compare Serverless and Dedicated, and size a benchmark without running it."
+- "Use these approved, sanitized results from our isolated Foundry IQ benchmark to compare the options. Don't send traffic or change resources."
+- "We have 50 concurrent users, about 300 document writes a second and one index per division. What should we test, and at what rates?"
+
+The [capacity planning workflow](skills/foundry-iq/workflows/capacity/capacity.md)
+requires no Azure sign-in for planning, mock replay or evaluating results.
+It never names a topology before its offline advisor runs, and labels each
+answer measured, modeled or assumed. It ships no load generator: you run the
+benchmark on your own approved runner; it can incur Search, model and runner
+charges. Keep raw traffic, endpoints and credentials private.
 
 ### Optional: explore in a browser
 

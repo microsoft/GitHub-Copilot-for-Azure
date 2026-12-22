@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "evidence": "synthetic_summary_only",
+  "currency": "USD",
+  "operation": "index_query",
+  "scenario": "Illustrative decision logic only. No Azure prices, performance guarantees or customer data.",
+  "requirements": {
+    "peak_offered_qps": 30,
+    "headroom_fraction": 0.3,
+    "max_p95_ms": 300,
+    "max_p99_ms": 750,
+    "max_first_request_after_idle_ms": 900,
+    "max_error_fraction_inclusive": 0.001,
+    "min_recall_at_10": 0.95,
+    "max_freshness_minutes": 15,
+    "availability": "read_write",
+    "monthly_budget": 1200
+  },
+  "summary_semantics": "Each row represents the worst result across required peak and mixed repeats at the listed offered rate. Cold latency is measured separately. These are fabricated summaries for an offline unit test.",
+  "candidates": [
+    {"id":"s1-p1-r3","eligible":true,"availability_ok":true,"load_valid":true,"offered_qps":35,"p95_ms":255,"p99_ms":615,"first_request_after_idle_ms":400,"error_fraction":0.0003,"recall_at_10":0.97,"freshness_minutes":10,"monthly_total":750},
+    {"id":"serverless","eligible":true,"availability_ok":true,"load_valid":true,"offered_qps":39,"p95_ms":280,"p99_ms":710,"first_request_after_idle_ms":1250,"error_fraction":0.0005,"recall_at_10":0.97,"freshness_minutes":11,"monthly_total":890},
+    {"id":"s1-p1-r4","eligible":true,"availability_ok":true,"load_valid":true,"offered_qps":39,"p95_ms":250,"p99_ms":610,"first_request_after_idle_ms":420,"error_fraction":0.0002,"recall_at_10":0.97,"freshness_minutes":9,"monthly_total":1000},
+    {"id":"s2-p1-r3","eligible":true,"availability_ok":true,"load_valid":true,"offered_qps":39,"p95_ms":165,"p99_ms":450,"first_request_after_idle_ms":350,"error_fraction":0.0001,"recall_at_10":0.97,"freshness_minutes":6,"monthly_total":1800}
+  ]
+}
