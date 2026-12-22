@@ -17,7 +17,7 @@ and the header, never on message text.
 |---|---|
 | `401`/`403` on `/contentunderstanding/*`, Foundry portal CU page or CU Studio project list | Role at the **resource** scope, auth mode and `disableLocalAuth` ([access and roles](../foundry-tools/access-and-roles.md); run the access checker) |
 | `403` with a valid role, timeouts, Studio loads but calls fail | Network rules, private endpoint DNS for each host ([private networking](../foundry-tools/private-network.md)) |
-| Error about a missing default or model deployment | `GET .../contentunderstanding/defaults`, deployment names, the analyzer's `supportedModels`, or pass `modelDeployments` per request ([overview and setup](overview-and-setup.md)) |
+| Missing default or model deployment | Compare `azd ai cu defaults show` or `GET .../contentunderstanding/defaults` with deployment names and the analyzer's `supportedModels`. Per-request `modelDeployments` works with `:analyze`, not `:analyzeBinary` ([setup](overview-and-setup.md)). |
 | URL input cannot be fetched | The URL must point to one object the CU resource can reach: SAS validity, read permission, storage firewall; or send bytes with `analyzeBinary` ([Studio and storage](../foundry-tools/storage-and-studio.md)) |
 | A property or operation is rejected | Preview-only feature on GA `2025-11-01`; move to `2026-06-01-preview` or remove it, and keep the same version on polls |
 | `410` "The requested API version has been retired" | For `2024-12-01-preview` or `2025-05-01-preview`, follow the guide below to migrate to `2025-11-01` and recreate analyzers from updated definitions ([API version scanner](../api-version-retirement.md)) |

@@ -1,8 +1,8 @@
 name: azure-ai-content-understanding-eval
 description: |
-  Azure Content Understanding setup, API versions, model defaults and custom
-  analyzer guidance. Synthetic prompts only; no Azure resources, customer
-  documents or credentials.
+  Discover document and media processing from app requirements, then check
+  Content Understanding setup, API versions, model defaults and custom analyzers.
+  Synthetic prompts only; no Azure resources, customer documents or credentials.
 
 tags:
   type: integration
@@ -19,6 +19,22 @@ scoring:
   threshold: 0.8
 
 stimuli:
+  - name: "Discover contract extraction without a service name"
+    prompt: "I'm building an Azure app that reads vendor agreements in PDF form. How can I pull out the parties and renewal dates when every supplier words them differently?"
+    tags:
+      type: trigger
+      tier: smoke
+      cost: llm
+      area: routing
+      requiredSkills: [azure-ai, microsoft-foundry]
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-ai"},{"type":"skill-call","skill":"microsoft-foundry"},{"type":"tool-call-count","count":4}]'
+    constraints: {max_turns: 4}
+    graders:
+      - type: skill-invocation
+        config:
+          required: [azure-ai]
+          disallowed: [microsoft-foundry]
+
   - name: "Route Content Understanding custom analyzer questions"
     prompt: "How do I create a custom analyzer in Azure Content Understanding and call it from my application?"
     tags:
@@ -72,8 +88,8 @@ stimuli:
       change? Do not contact Azure.
     rubric:
       - Explains that Content Understanding runs its generative steps on the customer's own model deployments and that defaults map model names to deployment names.
-      - Recommends reading defaults with GET on contentunderstanding/defaults and setting them with PATCH, in Content Understanding Studio settings, or per request with modelDeployments.
-      - Distinguishes the analyzer's models (catalog model names from supportedModels) from deployment names, and notes that prebuilt-read and prebuilt-layout need no language or embedding model.
+      - Checks defaults with azd ai cu defaults show or GET on contentunderstanding/defaults and explains setting them with PATCH, in Content Understanding Studio settings, or per analyze request with modelDeployments.
+      - Distinguishes the analyzer's model names or prebuilt aliases from deployment names, checks supportedModels, and notes that prebuilt-read and prebuilt-layout need no language or embedding model.
     tags: *quality-tags
     graders: *quality-graders
 
@@ -87,5 +103,101 @@ stimuli:
       - Recommends checking result.warnings for guardrail codes such as HarmfulContentFiltered before changing the schema.
       - Covers field design levers (explicit method extract, generate or classify; specific descriptions with aliases; labeled samples in Content Understanding Studio) and changing one thing per iteration against a fixed validation set.
       - Suggests comparing per-field presence and confidence across analyzer versions without sharing field values.
+    tags: *quality-tags
+    graders: *quality-graders
+
+  - name: "Keep standard invoice intake on a specialized model"
+    prompt: |
+      Our Azure accounts payable app needs the vendor, total and line items
+      from a standard invoice template. Low latency matters. We don't need
+      inferred fields or summaries. Which model should we start with and why?
+      Advice only; do not run commands or contact Azure.
+    rubric:
+      - Recommends Document Intelligence prebuilt-invoice for the standard printed fields and explains why it fits.
+      - Does not require a generative model, a Content Understanding analyzer or a migration to extract these fields.
+    constraints: {max_turns: 8}
+    tags: *quality-tags
+    graders: *quality-graders
+
+  - name: "Extend a Document Intelligence workflow without retraining it"
+    prompt: |
+      Azure Document Intelligence already reads our standard purchase orders.
+      Suppliers also send free-form letters. We want to infer the reason for
+      a delivery delay from each letter, but have no labeled examples.
+      Should we retrain the order model? Advice only; don't run commands or
+      contact Azure.
+    rubric:
+      - Keeps the working Document Intelligence model for purchase orders without requiring migration or retraining.
+      - Recommends a custom Content Understanding analyzer for the letters, describing the inferred field in the schema without requiring labels to start.
+    constraints: {max_turns: 8}
+    tags: *quality-tags
+    graders: &selection-graders
+      - type: skill-invocation
+        config:
+          required: [azure-ai]
+      - type: tool-calls
+        config:
+          required:
+            - name: view
+              path: "content-understanding[\\\\/]choose-and-analyze\\.md$"
+              result: 'prebuilt-(read|layout|contract)'
+      - type: prompt
+        config:
+          scoring: scale_1_5
+          threshold: 0.8
+      - type: completed
+
+  - name: "Choose OCR and layout for new PDFs independently of Vision migration"
+    prompt: |
+      One of our apps uses Azure Vision Read 3.2. For a separate new cloud
+      workflow, some scanned PDFs need just the text and others need tables
+      and document structure. What should we try for each, how are we billed,
+      and do we need a generative model? Advice only; do not contact Azure.
+    rubric:
+      - Recommends Content Understanding prebuilt-read for text only and prebuilt-layout for document structure and tables.
+      - Explains that both are billed per page and neither requires a generative model deployment.
+      - Treats the new workflow separately from any decision to migrate the existing Vision app.
+    constraints: {max_turns: 8}
+    tags: *quality-tags
+    graders: *selection-graders
+
+  - name: "Classify exceptions in free-form invoice notes without labels"
+    prompt: |
+      Our Azure invoice pipeline already captures totals. We also need to
+      classify supplier notes as payment hold, early payment discount or
+      neither. No standard field covers this and we have no labeled examples.
+      How can I draft and validate the schema locally without uploading a file?
+    rubric:
+      - Recommends a custom Content Understanding document analyzer with a classify field and the requested categories, without requiring labeled training data.
+      - Uses azd ai cu analyzer schema create with --from-template and analyzer validate for offline authoring, not --from-sample or a live analyze call.
+      - Distinguishes local schema validation from testing extraction quality on representative inputs.
+    constraints: {max_turns: 8}
+    tags: *quality-tags
+    graders: *quality-graders
+
+  - name: "Try contract extraction in the terminal and integrate it into an app"
+    prompt: |
+      We want the parties and renewal dates from differently worded PDF
+      contracts on Azure. Show how to try one from the terminal, then the
+      HTTP and Python options for production. Use a local file in the examples.
+      Don't execute anything or upload data.
+    rubric:
+      - Starts with Content Understanding prebuilt-contract and shows azd ai cu analyze with that analyzer and JSON output, noting the CLI is in preview.
+      - Uses the Foundry resource endpoint and GA 2025-11-01 REST analyzeBinary for the file bytes, then polls the returned Operation-Location.
+      - Shows the azure-ai-contentunderstanding Python client's begin_analyze_binary poller and how to find the extracted fields, rather than using the preview CLI in production.
+    constraints: {max_turns: 10}
+    tags: *quality-tags
+    graders: *selection-graders
+
+  - name: "Distinguish call and video insights from transcription"
+    prompt: |
+      Our Azure app gets customer support recordings and training videos.
+      We need topics and sentiment per call and a description of each video
+      scene, not just transcripts. What should we use? No live calls.
+    rubric:
+      - Recommends Content Understanding for structured multimodal analysis and distinguishes this from speech-to-text alone.
+      - Matches calls to prebuilt-callCenter or an appropriate custom audio analyzer and video segments to prebuilt-videoSearch or an appropriate custom video analyzer.
+      - Processes inputs separately rather than submitting mixed files as a single GA analysis.
+    constraints: {max_turns: 8}
     tags: *quality-tags
     graders: *quality-graders

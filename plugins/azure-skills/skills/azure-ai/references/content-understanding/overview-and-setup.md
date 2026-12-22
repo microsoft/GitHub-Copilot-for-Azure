@@ -1,9 +1,7 @@
 # Content Understanding setup: surfaces, API versions, endpoints and model defaults
 
-For Azure Content Understanding (CU) in Foundry Tools: which tool to use, which
-API version, how to call an analyzer, and how CU uses your model deployments.
-Custom analyzer design is in [custom analyzers](custom-analyzers.md); errors in
-[diagnostics](diagnostics.md); roles, network and data handling in
+For Azure Content Understanding (CU) in Foundry Tools. See
+[custom analyzers](custom-analyzers.md), [diagnostics](diagnostics.md),
 [access and roles](../foundry-tools/access-and-roles.md),
 [private networking](../foundry-tools/private-network.md) and
 [data handling](../foundry-tools/data-handling.md). Foundry IQ ingestion that
@@ -13,6 +11,7 @@ uses CU belongs to `foundry-iq`.
 
 | Surface | Use for |
 |---|---|
+| [CU CLI (`azd ai cu`), REST API or SDK](choose-and-analyze.md) | Try an analyzer from the terminal (CLI preview) or integrate it into an app (GA API) |
 | Content Understanding Studio (`https://contentunderstanding.ai.azure.com`) | GA and preview; custom analyzer authoring, labeling, testing |
 | Microsoft Foundry (new) portal CU playground | Preview API only, partial analyzer catalog; no custom analyzer authoring or labeling |
 | Foundry (classic) | No longer a CU experience (deprecated July 15, 2026) |
@@ -30,25 +29,31 @@ uses CU belongs to `foundry-iq`.
   Learn samples use both `https://<name>.services.ai.azure.com/` and
   `https://<name>.cognitiveservices.azure.com/`; use the resource's custom
   subdomain endpoint, not a project endpoint.
-- Auth: key, or Microsoft Entra ID with scope `https://cognitiveservices.azure.com/.default`
-  and a CU role at the resource scope.
+- Prefer Microsoft Entra ID with scope `https://cognitiveservices.azure.com/.default`
+  and a CU role on the resource. REST and SDKs also accept resource keys.
+  Since `0.1.1-preview`, [CLI data-plane commands](https://github.com/Azure/azure-dev/blob/main/cli/azd/extensions/azure.ai.content-understanding/docs/usage.md#connect-to-microsoft-foundry-and-check-setup)
+  accept `CU_API_KEY` only from the process environment. Never save it in `azd` configuration.
 - A custom analyzer has no separate endpoint. Create it, then call
   `POST {endpoint}/contentunderstanding/analyzers/{analyzerId}:analyze?api-version=2025-11-01`
   (URL input; GA accepts one input) or `:analyzeBinary` (file bytes). Both
-  return `202` with `Operation-Location`; poll
-  `GET {endpoint}/contentunderstanding/analyzerResults/{resultId}` until the body
-  status is `Succeeded`. Results are kept up to 24 hours.
+  return `202`. Poll the returned `Operation-Location`
+  (`GET {endpoint}/contentunderstanding/analyzerResults/{resultId}` with the
+  same auth and API version) until `Succeeded` or a terminal error. Results
+  are kept up to 24 hours.
 
 ## Model deployments and defaults
 
 - Generative steps run on **your** model deployments; their tokens are billed
   there and their deployment type affects where processing happens.
-- Read defaults with `GET {endpoint}/contentunderstanding/defaults`; set them
-  with `PATCH` (REST media type `application/merge-patch+json`), in Studio
-  settings, or per request with `modelDeployments`.
-- An analyzer's `models` lists catalog model names (from its `supportedModels`,
-  visible with `GET` on the analyzer), not deployment names. `prebuilt-read`,
-  `prebuilt-layout` and `prebuilt-digitalParse` need no language or embedding model.
+- Inspect `models` and `supportedModels` with `azd ai cu analyzer show <analyzer-id>`
+  or `GET` on the analyzer. Map the model names or prebuilt aliases (such as
+  `prebuilt-analyzer-completion`) to compatible **deployment names** in
+  `modelDeployments`.
+- Check defaults below before changing them. `:analyze` accepts per-request
+  `modelDeployments`; `:analyzeBinary` uses resource defaults. Change shared
+  defaults only after approval, in Studio or with `PATCH` on the defaults URL
+  (`application/merge-patch+json`).
+- `prebuilt-read`, `prebuilt-layout` and `prebuilt-digitalParse` need no language or embedding model.
   Learn conflict: the model deployment page says CU "requires a chat completion
   model and an embeddings model", while the read/layout pages need neither.
 - A deployment on another resource is referenced as
@@ -62,9 +67,7 @@ uses CU belongs to `foundry-iq`.
 |---|---|---|
 | Resource kind, region, endpoint | `foundryextensions_resource_get` | `az cognitiveservices account show -n <name> -g <rg> --query "{kind:kind, location:location, endpoint:properties.endpoint}"` |
 | Model deployments | `foundryextensions_openai_models-list` | `az cognitiveservices account deployment list -n <name> -g <rg> --query "[].{name:name, model:properties.model.name, sku:sku.name}" -o table` |
-| CU defaults | none | `GET {endpoint}/contentunderstanding/defaults?api-version=2025-11-01` with an Entra token |
-
-Choosing between Document Intelligence and CU: see [choose the right tool](https://learn.microsoft.com/azure/ai-services/content-understanding/choosing-right-ai-tool).
+| CU defaults | none | `azd ai cu defaults show` or `GET {endpoint}/contentunderstanding/defaults?api-version=2025-11-01` with an Entra token |
 
 Sources (retrieved 2026-11-18): [CU overview](https://learn.microsoft.com/azure/ai-services/content-understanding/overview) ·
 [Foundry vs CU Studio](https://learn.microsoft.com/azure/ai-services/content-understanding/foundry-vs-content-understanding-studio) ·

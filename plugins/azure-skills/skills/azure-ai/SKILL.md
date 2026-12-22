@@ -1,6 +1,6 @@
 ---
 name: azure-ai
-description: "Build and troubleshoot Azure AI Search, Speech, Document Intelligence, Content Understanding, Translator, Language, Vision, Face, Content Safety, and OpenAI apps. WHEN: vector/hybrid/semantic search, indexer, Speech SDK logs, session/result ID, transcription, TTS, OCR, CU/DI 401/RBAC, translation, glossary, CLU, LUIS, Image Analysis, API retirement."
+description: "Build and troubleshoot Azure AI Search, Speech, Azure Document Intelligence and Content Understanding, Translator, Language, Vision, Face, Content Safety, and OpenAI apps. WHEN: vector/hybrid/semantic search, indexer, Speech SDK logs, session/result ID, transcription, TTS, OCR, \"extract document fields\" (invoices, contracts), audio/video analysis, azd ai cu, CU/DI 401/RBAC, translation, glossary, CLU, LUIS, Image Analysis, API retirement."
 license: MIT
 metadata:
   author: Microsoft
@@ -31,8 +31,8 @@ Read the matching reference before diagnosing errors, validating local inputs, o
 |---------|-----------|-------------------------|
 | **AI Search** (classic indexes, vector/hybrid/semantic queries, indexers/skillsets) | `azure__search` (`search_service_list`, `search_index_get`, `search_index_query`), `az search` | [Index, query, and indexer diagnostics](references/search/index-and-query-diagnostics.md) |
 | **Speech** (STT, TTS, Fast/Batch Transcription, Batch Synthesis, SDK logs) | `azure__speech` (`speech_stt_recognize`, `speech_tts_synthesize`), `az cognitiveservices` | [Speech SDK client diagnostics](references/speech/diagnostics.md) \| [Audio & REST/batch preflight](references/speech/transcription-and-audio-preflight.md) \| [Request shape, auth & model expiry](references/speech/request-and-access.md) \| [Batch storage, failures & 404s](references/speech/batch-jobs.md) |
-| **Document Intelligence** (`v4.0` Analyze, layout/OCR, custom extraction, classifiers, composed models) | `az cognitiveservices` | [Input, v4 migration, and Analyze diagnostics](references/document-intelligence/preflight-and-diagnostics.md) \| [Custom models, labels, and confidence](references/document-intelligence/custom-models.md) |
-| **Content Understanding** (analyzers, CU Studio, model defaults, custom analyzers) | `az cognitiveservices` | [Setup, API versions, and defaults](references/content-understanding/overview-and-setup.md) \| [Custom analyzers](references/content-understanding/custom-analyzers.md) \| [Diagnostics](references/content-understanding/diagnostics.md) |
+| **Content Understanding** (layout/OCR, multimodal search ingestion, field extraction, classification and routing, audio/video analysis) | `azd ai cu` (preview), `az cognitiveservices` (resource) | [Choose an analyzer and try it with CLI, REST or SDK](references/content-understanding/choose-and-analyze.md) \| [Setup, CU Studio, API versions, and model defaults](references/content-understanding/overview-and-setup.md) \| [Custom analyzers](references/content-understanding/custom-analyzers.md) \| [Diagnostics](references/content-understanding/diagnostics.md) |
+| **Document Intelligence** (`v4.0` Analyze, layout/OCR, custom extraction, classifiers, composed models) | `az cognitiveservices` | [Input, v4 migration, and Analyze diagnostics](references/document-intelligence/preflight-and-diagnostics.md) \| [Custom models, labels, and confidence](references/document-intelligence/custom-models.md) \| [DI or CU for a new workload?](references/content-understanding/choose-and-analyze.md) |
 | **Access, network, and data** for Document Intelligence and Content Understanding | `azure__role` (`role_assignment_list`), `az role`, `az network` | [Roles and auth](references/foundry-tools/access-and-roles.md) \| [Studio storage](references/foundry-tools/storage-and-studio.md) \| [Private networking](references/foundry-tools/private-network.md) \| [Data handling](references/foundry-tools/data-handling.md) \| [Evidence without content](references/foundry-tools/evidence-without-content.md) |
 | **Translator** (Text & Document Translation, glossaries, Blob auth, Custom Translator category) | `az cognitiveservices` | [Text translation endpoint, headers & limits](references/translator/text-translation-request-and-auth.md) \| [Document Translation & glossary preflight](references/translator/document-translation-preflight.md) |
 | **Language** (text analysis: sentiment, NER, PII, key phrases, language detection; CLU, question answering, LUIS migration) | `az cognitiveservices` | [Limits, per-document errors & versions](references/language/runtime-and-limits.md) \| [CLU, CQA & LUIS migration](references/language/clu-cqa-and-luis-migration.md) |
@@ -41,7 +41,7 @@ Read the matching reference before diagnosing errors, validating local inputs, o
 | **OpenAI** (direct SDK/API usage) | `az cognitiveservices` | [.NET SDK](references/sdk/azure-ai-openai-dotnet.md) |
 | **Retired API versions** across the services above (`410 Gone`, `ApiVersionRetired`, LUIS, QnA Maker) | - | [Lifecycle table & offline scanner](references/api-version-retirement.md) |
 
-**If Azure MCP is not enabled:** In Copilot CLI or Claude Code, ask the user to run `/mcp` and enable Azure MCP; in other hosts, ask the user to enable Azure MCP through the host's MCP configuration. Offline local preflight scripts do not require Azure MCP or Azure sign-in.
+**If a step needs Azure MCP and it is not enabled:** In Copilot CLI or Claude Code, ask the user to run `/mcp` and enable Azure MCP; in other hosts, ask the user to enable Azure MCP through the host's MCP configuration. Offline local preflight scripts do not require Azure MCP or Azure sign-in.
 
 For keyless authentication patterns across Azure AI SDKs, read [Azure Authentication Best Practices](references/auth-best-practices.md).
 
@@ -53,6 +53,7 @@ For keyless authentication patterns across Azure AI SDKs, read [Azure Authentica
 - **Transcription**: [Python](references/sdk/azure-ai-transcription-py.md)
 - **Translation**: [Python](references/sdk/azure-ai-translation-text-py.md) | [TypeScript](references/sdk/azure-ai-translation-ts.md)
 - **Document Intelligence**: [.NET](references/sdk/azure-ai-document-intelligence-dotnet.md) | [TypeScript](references/sdk/azure-ai-document-intelligence-ts.md)
+- **Content Understanding**: [Python](references/content-understanding/choose-and-analyze.md#python-sdk) | [REST and SDKs](https://learn.microsoft.com/azure/ai-services/content-understanding/quickstart/use-rest-api)
 - **Content Safety**: [Python](references/sdk/azure-ai-contentsafety-py.md) | [TypeScript](references/sdk/azure-ai-contentsafety-ts.md) | [Java](references/sdk/azure-ai-contentsafety-java.md)
 
 ## Service Documentation
