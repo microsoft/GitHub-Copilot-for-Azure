@@ -30,7 +30,7 @@ Generate health endpoints, follow stack conventions, and avoid common mistakes:
 - Container Apps: `httpGet.port` must match `targetPort` in ingress config.
 
 **Stack conventions:**
-- **Node.js/Express:** Listen on `process.env.PORT || 3000`. `"start"` script required. `"engines": { "node": ">=24" }`. Production deps in `dependencies`.
+- **Node.js/Express:** Listen on `process.env.PORT || 3000`. `"start"` script required. `"engines": { "node": ">=24" }`. Production deps in `dependencies`. If you add tests with the built-in runner, use `"test": "node --test"` (it finds `test/**/*.test.js` by itself). Do NOT use `"node --test test/"`; on Node 22+ a directory argument is treated as a module path and fails with `MODULE_NOT_FOUND`.
 - **Python (Flask/FastAPI):** Production: `gunicorn -w 4 -k uvicorn.workers.UvicornWorker main:app`. Include `gunicorn` in `requirements.txt`. Bind `0.0.0.0`, not `127.0.0.1`.
 - **Next.js/React:** Static export: `output: 'export'`. Hybrid SSR works on SWA.
 

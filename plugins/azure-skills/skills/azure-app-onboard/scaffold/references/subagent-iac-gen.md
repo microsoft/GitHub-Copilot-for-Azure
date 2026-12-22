@@ -37,7 +37,7 @@ Read [bicep-patterns.md](bicep-patterns.md) (Bicep) OR [terraform-patterns.md](t
 
 **Do:** Extract the `main.bicep` skeleton structure (targetScope, parameters, variables, resource group, module calls). Extract the 5-tag block definition. Use `prepare-plan.json.naming` for all resource names — never derive names with `take()`, `substring()`, `uniqueString()`, or string manipulation. The 4-char session suffix in the plan names already provides uniqueness. ⛔ For each `resource 'Type@Version'` declaration, use the version from `apiVersions` input. If type missing from map, use version from reference file examples.
 
-> ⛔ **If `apiVersions` is `"MCP unavailable"` or missing a resource type:** run `az provider show --namespace {ns} --query "resourceTypes[?resourceType=='{type}'].apiVersions[?!contains(@, 'preview')] | [0][0]" -o tsv` for each missing provider — this filters to GA-only and picks the latest. NEVER fall back to training data — hallucinated API versions cause multiple deploy healing cycles.
+> ⛔ **If `apiVersions` is `"MCP unavailable"` or missing a resource type:** run `az provider show --namespace {ns} --query "resourceTypes[].{type:resourceType, apiVersion:apiVersions[?!contains(@, 'preview')] | [0]}" -o tsv` once for each missing provider and match the resource type case-insensitively (e.g. `serverFarms`). This picks the latest GA version. Do NOT use the `... | [0][0]` form; it can return a `-preview` version. NEVER fall back to training data — hallucinated API versions cause multiple deploy healing cycles.
 
 ### Step 2 — Read compute-target patterns
 

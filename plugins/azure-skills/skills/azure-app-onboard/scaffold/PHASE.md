@@ -44,6 +44,8 @@ Invoked by the `azure-app-onboard` orchestrator at Phase 3 when `prepare-plan.js
 | `mcp_azure_mcp_get_azure_bestpractices` | `get_azure_bestpractices_get` | SDK/Functions best practices | `resource`, `action` |
 | `mcp_azure_mcp_azureterraformbestpractices` | *(flat)* | Terraform patterns (TF path only) | `resource_type` (Required) |
 
+> **`mcp_bicep_*` tools are optional.** This plugin registers only the Azure MCP server; the Bicep MCP tools exist only when the user installed the Bicep MCP server separately (for example through the Bicep VS Code extension). Check once whether they are available. If not, use the CLI equivalents directly and do not retry: `az bicep build --file {file}` (build/diagnostics), `az bicep format --file {file}` (format), `az provider show` (API versions, see Step 4b), and `mcp_azure_mcp_bicepschema` (resource schemas).
+
 ## Workflow
 
 **Session folder:** `.copilot-azure/sessions/{uuid}/` — reads `prepare-plan.json` + `context.json`, writes `scaffold-manifest.json`.
@@ -58,7 +60,7 @@ Invoked by the `azure-app-onboard` orchestrator at Phase 3 when `prepare-plan.js
    - **Unknown TF** (`detectedInfraProvider.terraform` == `"unknown"`): ask user which provider before routing.
    - **No IaC**: continue.
 4. **Determine compute targets** — Check which compute targets are in the plan (App Service/Functions, Container Apps, or both) and whether PostgreSQL/Redis is present. Do NOT read any reference files — pass this info to the sub-agent at Step 5.
-4b. **Pre-check API versions (main thread)** — MCP tool access is unreliable in `task` agents — call these in the main thread before dispatching. Call `mcp_bicep_list_az_resource_types_for_provider` (or `bicep-list_az_resource_types_for_provider`) once per provider namespace in `prepare-plan.json.services[]` (e.g., `Microsoft.Web`, `Microsoft.App`, `Microsoft.DBforPostgreSQL`, `Microsoft.Cache`, `Microsoft.KeyVault`, `Microsoft.ContainerRegistry`). Extract the latest GA API version (no `-preview`) for each resource type. Build an `apiVersions` map and pass it to the IaC gen sub-agent at Step 5. Fallback: if MCP unavailable, run `az provider show --namespace {ns} --query "resourceTypes[?resourceType=='{type}'].apiVersions[?!contains(@, 'preview')] | [0][0]" -o tsv` per resource type — this filters to GA-only and picks the latest. Pass `"MCP unavailable"` only if both MCP AND CLI fail. Sub-agent still validates generated Bicep via `az bicep build`.
+4b. **Pre-check API versions (main thread)** — MCP tool access is unreliable in `task` agents — call these in the main thread before dispatching. Call `mcp_bicep_list_az_resource_types_for_provider` (or `bicep-list_az_resource_types_for_provider`) once per provider namespace in `prepare-plan.json.services[]` (e.g., `Microsoft.Web`, `Microsoft.App`, `Microsoft.DBforPostgreSQL`, `Microsoft.Cache`, `Microsoft.KeyVault`, `Microsoft.ContainerRegistry`). Extract the latest GA API version (no `-preview`) for each resource type. Build an `apiVersions` map and pass it to the IaC gen sub-agent at Step 5. Fallback: if MCP unavailable, run `az provider show --namespace {ns} --query "resourceTypes[].{type:resourceType, apiVersion:apiVersions[?!contains(@, 'preview')] | [0]}" -o tsv` once per provider namespace and match `{type}` case-insensitively (ARM types are case-insensitive, but the provider returns e.g. `serverFarms`, not `serverfarms`). This picks the latest GA version. Do NOT use `resourceTypes[?resourceType=='{type}'].apiVersions[?!contains(@, 'preview')] | [0][0]` — the filter runs inside a projection, so it can return a `-preview` version, and the exact-case match silently returns nothing. Pass `"MCP unavailable"` only if both MCP AND CLI fail. Sub-agent still validates generated Bicep via `az bicep build`.
 
 ### ACTION (Steps 5–12)
 
@@ -66,7 +68,7 @@ Invoked by the `azure-app-onboard` orchestrator at Phase 3 when `prepare-plan.js
 
 > ⛔ **Sub-agent delegation is MANDATORY for Steps 5, 6–9, and 10–12.** Each step reads its `subagent-*.md` template, then dispatches a `task` call. Do NOT read any reference file not explicitly named in these steps.
 >
-> ⛔ **Dispatch type: `task` ONLY — NEVER `general-purpose`.** `general-purpose` leaks sub-agent context into the main thread, accelerating compaction and evicting the orchestrator workflow. `task` isolates sub-agent context.
+> ⛔ **Dispatch type: `task` when the host offers it.** `task` returns only a short result, which keeps the orchestrator's context small and protects the workflow from compaction. Some hosts (for example, the GitHub Copilot app) have no `task` agent type. There, use `general-purpose` and end the prompt with "Return only the list of files you wrote and a one-line status." Never do the sub-agent's work inline in the main thread.
 >
 > ⛔ **How to dispatch — VERBATIM COPY required:**
 > 1. `view` the `subagent-*.md` template file
@@ -76,7 +78,7 @@ Invoked by the `azure-app-onboard` orchestrator at Phase 3 when `prepare-plan.js
 >
 > **Anti-pattern (causes regressions):** Writing your OWN prompt that lists workflow steps or describes what to generate. The template already contains the complete workflow — your job is to COPY it, not rewrite it.
 
-5. **IaC generation** — ⛔ **You MUST dispatch [`subagent-iac-gen.md`](references/subagent-iac-gen.md) as a `task`.** ⛔ agent_type: `"task"` — NEVER `"general-purpose"`.
+5. **IaC generation** — ⛔ **You MUST dispatch [`subagent-iac-gen.md`](references/subagent-iac-gen.md) as a `task`.** ⛔ agent_type: `"task"` if the host offers it, otherwise `"general-purpose"` with a short-return instruction (see scaffold PHASE.md § Dispatch type).
    ```
    <<<TEMPLATE_START>>>
    {paste the ENTIRE content of subagent-iac-gen.md here — unmodified}
@@ -101,12 +103,12 @@ Invoked by the `azure-app-onboard` orchestrator at Phase 3 when `prepare-plan.js
    - **Expect:** IaC files written to `infra/`, file list returned for `scaffold-manifest.json.files[]`
    - The tag `app-onboard-skill: 'true'` MUST appear verbatim in generated Bicep.
 
-5b. **Deploy checklist (parallel with Step 5)** — Dispatch as a `task` **in parallel** with the IaC gen subagent above. ⛔ agent_type: `"task"` — NEVER `"general-purpose"`.
+5b. **Deploy checklist (parallel with Step 5)** — Dispatch as a `task` **in parallel** with the IaC gen subagent above. ⛔ agent_type: `"task"` if the host offers it, otherwise `"general-purpose"` with a short-return instruction (see scaffold PHASE.md § Dispatch type).
    ```
    <<<TEMPLATE_START>>>
    You are a deploy-checklist generator. Do NOT invoke any skills.
 
-   1. Read the deploy-checklist-template at: plugin/skills/azure-app-onboard/deploy/references/deploy-checklist-template.md
+   1. Read the deploy-checklist-template at the absolute path given in "Checklist template path" below. Do NOT guess a repository-relative path; installed plugins do not contain the source repo layout.
    2. Fill in {placeholders} with real values from prepare-plan.json (appName, rgName, subscriptionId, sessionId).
    3. Delete sections that don't apply to this deployment's compute target (e.g., remove App Service section for Container Apps deploys). The template section headers indicate which to delete.
    4. Write the result to the session folder using the `create` tool. This file survives conversation compaction — deploy re-reads it after every long-running command.
@@ -117,12 +119,14 @@ Invoked by the `azure-app-onboard` orchestrator at Phase 3 when `prepare-plan.js
    {full JSON}
    ### Session path
    {.copilot-azure/sessions/{uuid}/}
+   ### Checklist template path
+   {absolute path of [deploy-checklist-template.md](../deploy/references/deploy-checklist-template.md), resolved from this PHASE.md's folder}
    ### Compute targets
    {App Service, Container Apps, Static Web Apps, or combination}
    ```
    - **Expect:** `deploy-checklist.md` written to session folder. If this subagent fails, the validate subagent (Steps 10b–12.5) will catch the missing file.
 
-6–9. **Self-review** — ⛔ **You MUST dispatch [`subagent-review.md`](references/subagent-review.md) as a `task`.** ⛔ agent_type: `"task"` — NEVER `"general-purpose"`.
+6–9. **Self-review** — ⛔ **You MUST dispatch [`subagent-review.md`](references/subagent-review.md) as a `task`.** ⛔ agent_type: `"task"` if the host offers it, otherwise `"general-purpose"` with a short-return instruction (see scaffold PHASE.md § Dispatch type).
    ```
    <<<TEMPLATE_START>>>
    {paste the ENTIRE content of subagent-review.md here — unmodified}
@@ -151,7 +155,7 @@ Invoked by the `azure-app-onboard` orchestrator at Phase 3 when `prepare-plan.js
    ⛔ **Prefer the `.ps1` when `pwsh` is available** — it runs every check unconditionally. The `.sh` twin skips the plan-dependent checks (`DB-VERSION-MATCH`, `SERVICES-COMPLETE`, `DB-NAME-PRESENT`, `WARN-FIXED`) when `jq` is absent.
    ⛔ Any BLOCK failure → fix the IaC, re-run (max 3); never present the deploy gate with an open BLOCK. Run it here in the main thread — do NOT delegate to the validate subagent or hand-judge the result when a shell exists. Pass the JSON to the validate subagent for `scaffold-manifest.json.conformance`.
 
-10b–12.5. **Validation + manifest** — ⛔ **You MUST dispatch [`subagent-validate.md`](references/subagent-validate.md) as a `task`.** ⛔ agent_type: `"task"` — NEVER `"general-purpose"`.
+10b–12.5. **Validation + manifest** — ⛔ **You MUST dispatch [`subagent-validate.md`](references/subagent-validate.md) as a `task`.** ⛔ agent_type: `"task"` if the host offers it, otherwise `"general-purpose"` with a short-return instruction (see scaffold PHASE.md § Dispatch type).
    ```
    <<<TEMPLATE_START>>>
    {paste the ENTIRE content of subagent-validate.md here — unmodified}
