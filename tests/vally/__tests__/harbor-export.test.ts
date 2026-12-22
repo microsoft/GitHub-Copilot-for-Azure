@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import * as path from "node:path";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { harborExport, harborExportAll } from "../harbor-export.ts";
+import { buildEarlyTerminateHookFiles, harborExport, harborExportAll } from "../harbor-export.ts";
 
 const { readDirectory } = vi.hoisted(() => ({ readDirectory: vi.fn() }));
 
@@ -106,6 +106,13 @@ describe("harborExport", () => {
     const claudeHooks = JSON.parse(written.get(path.join(hooksDir, "claude-hooks.json"))!).hooks;
     expect(Object.keys(claudeHooks)).toEqual(["PreToolUse", "PostToolUse"]);
     expect(claudeHooks.PostToolUse[0].hooks[0].command).toBe(`${script} --harness claude --event post`);
+  });
+
+  test("registers PreToolUse for post-only conditions so later tool calls are denied after a match", () => {
+    const files = buildEarlyTerminateHookFiles("Query Logs", [{ type: "skill-call", skill: "azure-kusto" }])!;
+
+    expect(Object.keys(JSON.parse(files["copilot-hooks.json"]).hooks)).toEqual(["PreToolUse", "PostToolUse"]);
+    expect(Object.keys(JSON.parse(files["claude-hooks.json"]).hooks)).toEqual(["PreToolUse", "PostToolUse"]);
   });
 
   test("does not add hooks when only non-hook conditions are configured", () => {

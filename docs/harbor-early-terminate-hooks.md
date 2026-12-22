@@ -40,7 +40,8 @@ writes them to the task's Docker build context:
 
 The `COPY` places the same tree at `/opt/vally/hooks/` in the image. The
 hook manifests use the same formats as the production `hooks/copilot-hooks.json`
-and `hooks/claude-hooks.json`. Each event appears only if a condition needs it.
+and `hooks/claude-hooks.json`. `PreToolUse` is always registered so tool calls
+are denied after any match; `PostToolUse` appears only if a condition needs it.
 Commands use absolute paths (`node /opt/vally/hooks/scripts/early-terminate.mjs`),
 so they do not depend on `PLUGIN_ROOT` or `CLAUDE_PLUGIN_ROOT`.
 

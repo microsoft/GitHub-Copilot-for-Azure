@@ -42,10 +42,8 @@ export function buildEarlyTerminateHookFiles(stimulus: string, conditions: Early
   if (supported.length === 0) {
     return undefined;
   }
-  const events: HookEventName[] = [];
-  if (supported.some(c => c.type === "tool-call-count" || c.type === "tool-call-match")) {
-    events.push("PreToolUse");
-  }
+  // PreToolUse is always registered: after any match it denies later tool calls.
+  const events: HookEventName[] = ["PreToolUse"];
   if (supported.some(c => c.type === "skill-call" || c.type === "tool-call-result")) {
     events.push("PostToolUse");
   }

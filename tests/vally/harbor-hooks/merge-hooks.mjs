@@ -70,6 +70,32 @@ function restore(pluginOutput) {
   rmSync(path.join(pluginOutput, "vally-hooks"), { recursive: true, force: true });
 }
 
+/** POSIX single-quoting; hook commands run in a shell. */
+function shellQuote(value) {
+  return `'${value.replaceAll("'", "'\\''")}'`;
+}
+
+const IMAGE_PATH_PATTERN = new RegExp(`${IMAGE_HOOKS_DIR.replaceAll("/", "\\/")}(?:/[^\\s'"]*)?`, "g");
+
+/** Rewrites /opt/vally/hooks paths in parsed command fields to quoted paths under localHooks. */
+function relocateCommands(manifest, localHooks) {
+  const visit = (node) => {
+    if (Array.isArray(node)) {
+      node.forEach(visit);
+    } else if (node && typeof node === "object") {
+      for (const [key, value] of Object.entries(node)) {
+        if (typeof value === "string" && ["command", "bash", "linux", "osx"].includes(key)) {
+          node[key] = value.replace(IMAGE_PATH_PATTERN, match =>
+            shellQuote(path.join(localHooks, match.slice(IMAGE_HOOKS_DIR.length)).replaceAll(path.sep, "/")));
+        } else {
+          visit(value);
+        }
+      }
+    }
+  };
+  visit(manifest);
+}
+
 function merge(pluginOutput, { taskDir, hooksDir }) {
   const sourceHooks = hooksDir ?? path.join(taskDir, "environment", "vally-hooks");
   if (!existsSync(sourceHooks)) {
@@ -89,8 +115,10 @@ function merge(pluginOutput, { taskDir, hooksDir }) {
       continue;
     }
     const production = JSON.parse(readFileSync(targetPath, "utf8"));
-    const extra = JSON.parse(readFileSync(path.join(localHooks, source), "utf8")
-      .replaceAll(IMAGE_HOOKS_DIR, localHooks));
+    const extra = JSON.parse(readFileSync(path.join(localHooks, source), "utf8"));
+    if (localHooks !== IMAGE_HOOKS_DIR) {
+      relocateCommands(extra, localHooks);
+    }
     production.hooks ??= {};
     for (const [event, registrations] of Object.entries(extra.hooks ?? {})) {
       production.hooks[event] = [...(production.hooks[event] ?? []), ...registrations];

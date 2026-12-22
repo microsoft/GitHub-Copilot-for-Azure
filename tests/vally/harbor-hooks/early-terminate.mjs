@@ -20,7 +20,7 @@
  *
  * Exit codes: always 0. Hook failures fail open so a broken hook never fails a task.
  */
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -212,7 +212,8 @@ export function run(argv, stdin) {
   return buildStopOutput(harness, event, reason);
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// realpath: import.meta.url is symlink-resolved, argv[1] is not.
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   try {
     const output = run(process.argv.slice(2), readFileSync(0, "utf8"));
     if (output) {
