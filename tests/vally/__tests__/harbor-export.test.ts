@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import * as path from "node:path";
@@ -10,6 +10,8 @@ const { readDirectory } = vi.hoisted(() => ({ readDirectory: vi.fn() }));
 
 vi.mock("node:child_process", () => ({ execFileSync: vi.fn() }));
 vi.mock("node:fs", () => ({
+  copyFileSync: vi.fn(),
+  mkdirSync: vi.fn(),
   existsSync: vi.fn(() => false),
   lstatSync: vi.fn(),
   rmSync: vi.fn(),
@@ -67,6 +69,66 @@ describe("harborExport", () => {
       'COPY ["fixture/", "/app/fixture/"]',
       "",
     ].join("\n"));
+    expect(copyFileSync).not.toHaveBeenCalled();
+  });
+
+  test("adds early-terminate hooks for hook-enforceable conditions and copies them into the image", () => {
+    const conditions = [
+      { type: "skill-call", skill: "azure-kusto" },
+      { type: "tool-call-count", count: 3 },
+      { type: "assistant-message-match", contentPattern: "done" },
+    ];
+    vi.mocked(readFileSync).mockImplementation(file => file === evalPath ? [
+      "stimuli:",
+      "  - name: Query Logs",
+      "    tags:",
+      `      earlyTerminate: '${JSON.stringify(conditions)}'`,
+      "",
+    ].join("\n") : "FROM ubuntu:24.04\nUSER root\nWORKDIR /app\nENTRYPOINT []\n");
+
+    harborExport(evalPath);
+
+    const hooksDir = path.join(taskDir, "environment", "vally-hooks");
+    const written = new Map(vi.mocked(writeFileSync).mock.calls.map(([file, content]) => [file, String(content)]));
+    expect(written.get(dockerfilePath)?.endsWith('ENTRYPOINT []\nCOPY ["vally-hooks/", "/opt/vally/hooks/"]\n')).toBe(true);
+    expect(copyFileSync).toHaveBeenCalledExactlyOnceWith(
+      path.join(root, "tests", "vally", "harbor-hooks", "early-terminate.mjs"),
+      path.join(hooksDir, "scripts", "early-terminate.mjs"),
+    );
+    expect(JSON.parse(written.get(path.join(hooksDir, "early-terminate", "conditions.json"))!)).toEqual({
+      stimulus: "Query Logs",
+      conditions: conditions.slice(0, 2),
+      unsupported: conditions.slice(2),
+    });
+    const script = "node /opt/vally/hooks/scripts/early-terminate.mjs";
+    expect(JSON.parse(written.get(path.join(hooksDir, "copilot-hooks.json"))!).hooks.PreToolUse[0].bash)
+      .toBe(`${script} --harness copilot --event pre`);
+    const claudeHooks = JSON.parse(written.get(path.join(hooksDir, "claude-hooks.json"))!).hooks;
+    expect(Object.keys(claudeHooks)).toEqual(["PreToolUse", "PostToolUse"]);
+    expect(claudeHooks.PostToolUse[0].hooks[0].command).toBe(`${script} --harness claude --event post`);
+  });
+
+  test("does not add hooks when only non-hook conditions are configured", () => {
+    vi.mocked(readFileSync).mockImplementation(file => file === evalPath ? [
+      "stimuli:",
+      "  - name: Query Logs",
+      "    tags:",
+      `      earlyTerminate: '${JSON.stringify([{ type: "assistant-message-match", contentPattern: "done" }])}'`,
+      "",
+    ].join("\n") : dockerfile);
+
+    harborExport(evalPath);
+
+    expect(writeFileSync).toHaveBeenCalledExactlyOnceWith(dockerfilePath, expect.not.stringContaining("vally-hooks"));
+    expect(copyFileSync).not.toHaveBeenCalled();
+  });
+
+  test("rejects an earlyTerminate tag that is not a JSON array before export", () => {
+    vi.mocked(readFileSync).mockImplementation(file => file === evalPath
+      ? "stimuli:\n  - name: Query Logs\n    tags:\n      earlyTerminate: '{}'\n" : dockerfile);
+
+    expect(() => harborExport(evalPath)).toThrow(`${evalPath}: stimulus "Query Logs": tags.earlyTerminate must be a JSON-encoded array`);
+    expect(execFileSync).not.toHaveBeenCalled();
   });
 
   test("installs suite dependencies only for stimuli that inherit or request them", () => {
