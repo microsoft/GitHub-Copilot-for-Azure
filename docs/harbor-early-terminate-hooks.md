@@ -54,6 +54,25 @@ To enable early termination, the runtime should:
    appending them after the production registrations for each event.
 3. Run the agent. Node must be on `PATH`; the exported images install it.
 
+[`tests/vally/harbor-hooks/merge-hooks.mjs`](../tests/vally/harbor-hooks/merge-hooks.mjs)
+does step 2 for a built plugin directory, such as `output/azure-skills`. It
+appends the registrations to `hooks.json`, `com.github.copilot/hooks/hooks.json`,
+`hooks/copilot-hooks.json` and `hooks/claude-hooks.json`, skipping any that
+don't exist. Each original is backed up as `<file>.pre-vally-hooks`. Running
+the script again starts from the backups, so hooks are never added twice.
+Exit codes: `0` success, `1` merge failed, `2` usage error.
+
+```bash
+# In the task container: merge the installed hooks in place.
+node merge-hooks.mjs --hooks-dir /opt/vally/hooks --plugin-output <plugin-dir>
+# Locally: copy an exported task's hooks into output/ and point the commands there.
+node tests/vally/harbor-hooks/merge-hooks.mjs --task harbor/<skill>/<task>
+# Undo either merge.
+node tests/vally/harbor-hooks/merge-hooks.mjs --restore --plugin-output <plugin-dir>
+```
+
+The same commands work in PowerShell.
+
 ## How the hook stops the agent
 
 When a condition matches, the script:
