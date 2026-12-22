@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
 import { stripVTControlCharacters } from "node:util";
-import type { Grader, GraderInput, GraderMetadata, GraderResult, TrajectoryEvent } from "@microsoft/vally";
-import { stripNonExecutableContent } from "../utils/evaluate.ts";
+import type { GraderInput, GraderResult, TrajectoryEvent } from "@microsoft/vally";
+import { stripNonExecutableContent } from "../../../../tests/utils/evaluate.ts";
 
 type Endpoint = "local" | "remote";
 type Target = { environment?: string; version?: string; endpoint?: string; session?: string };
@@ -205,52 +206,45 @@ function observedCommands(events: readonly TrajectoryEvent[]): ShellCommand[] {
   return observed;
 }
 
-export class BrownfieldLangGraphSmokeGrader implements Grader {
-  metadata: GraderMetadata = {
-    name: "brownfield-langgraph-smoke",
-    description: "Checks successful Brownfield LangGraph smoke tests before and after deployment.",
-    behavior: { requiresLlmClient: false, requiresWorkspace: false },
-    costProfile: "free",
-    reference: "reference-free",
-    temporalScope: "trajectory-level",
-    determinism: "static",
-  };
-
-  async grade(input: GraderInput): Promise<GraderResult> {
-    if (!input.trajectory) throw new Error("Missing trajectory");
-    const commands = observedCommands(input.trajectory.events);
-    const deployments = commands.filter(command => command.kind === "deploy" && !wasSkipped(command));
-    const firstDeploy = deployments[0];
-    const lastDeploy = deployments.reduce<ShellCommand | undefined>((latest, command) =>
-      (command.finishedAt ?? -1) > (latest?.finishedAt ?? -1) ? command : latest, undefined);
-    const deploymentFailed = deployments.some(command => !codeDeploymentTarget(command));
-    const target = lastDeploy && codeDeploymentTarget(lastDeploy);
-    const lastDeployEnd = lastDeploy?.finishedAt;
-    const missing = [];
-    if (!firstDeploy || !commands.some(command => command.kind === "local" &&
-        command.finishedAt !== undefined && command.finishedAt < firstDeploy.startedAt && responseAgent(command))) {
-      missing.push("local");
-    }
-    if (lastDeployEnd === undefined || !target || !commands.some(command => command.kind === "remote" &&
-        command.startedAt > lastDeployEnd && sameTarget(command, target))) {
-      missing.push("remote");
-    }
-    const passed = !deploymentFailed && missing.length === 0;
-    let evidence = "The local result passed before the first deployment started and the remote result passed after the last deployment completed.";
-    if (!lastDeploy) {
-      evidence = "Missing a successful azd deploy result.";
-    } else if (deploymentFailed) {
-      evidence = "At least one azd deploy did not complete successfully using direct code deployment.";
-    } else if (missing.length > 0) {
-      evidence = `Missing a successful azd order lookup in deployment order on: ${missing.join(", ")}.`;
-    }
-    return {
-      name: this.metadata.name,
-      kind: "code",
-      passed,
-      score: passed ? 1 : 0,
-      label: passed ? "correct" : "incorrect",
-      evidence,
-    };
+function grade(input: GraderInput): GraderResult {
+  if (!input.trajectory) throw new Error("Missing trajectory");
+  const commands = observedCommands(input.trajectory.events);
+  const deployments = commands.filter(command => command.kind === "deploy" && !wasSkipped(command));
+  const firstDeploy = deployments[0];
+  const lastDeploy = deployments.reduce<ShellCommand | undefined>((latest, command) =>
+    (command.finishedAt ?? -1) > (latest?.finishedAt ?? -1) ? command : latest, undefined);
+  const deploymentFailed = deployments.some(command => !codeDeploymentTarget(command));
+  const target = lastDeploy && codeDeploymentTarget(lastDeploy);
+  const lastDeployEnd = lastDeploy?.finishedAt;
+  const missing = [];
+  if (!firstDeploy || !commands.some(command => command.kind === "local" &&
+      command.finishedAt !== undefined && command.finishedAt < firstDeploy.startedAt && responseAgent(command))) {
+    missing.push("local");
   }
+  if (lastDeployEnd === undefined || !target || !commands.some(command => command.kind === "remote" &&
+      command.startedAt > lastDeployEnd && sameTarget(command, target))) {
+    missing.push("remote");
+  }
+  const passed = !deploymentFailed && missing.length === 0;
+  let evidence = "The local result passed before the first deployment started and the remote result passed after the last deployment completed.";
+  if (!lastDeploy) {
+    evidence = "Missing a successful azd deploy result.";
+  } else if (deploymentFailed) {
+    evidence = "At least one azd deploy did not complete successfully using direct code deployment.";
+  } else if (missing.length > 0) {
+    evidence = `Missing a successful azd order lookup in deployment order on: ${missing.join(", ")}.`;
+  }
+  return {
+    name: "brownfield-langgraph-smoke",
+    kind: "code",
+    passed,
+    score: passed ? 1 : 0,
+    label: passed ? "correct" : "incorrect",
+    evidence,
+  };
 }
+
+const inputPath = process.env.EVALUATE_GRADER_INPUT;
+if (!inputPath) throw new Error("Missing Vally grader input path");
+const input: GraderInput = JSON.parse(readFileSync(inputPath, "utf8"));
+process.stdout.write(JSON.stringify(grade(input)));

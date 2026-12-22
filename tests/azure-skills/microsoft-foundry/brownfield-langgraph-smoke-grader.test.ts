@@ -1,6 +1,33 @@
+import { randomUUID } from "node:crypto";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { Trajectory, TrajectoryEvent } from "@microsoft/vally";
+import { createDefaultGraderRegistry, gradeInDisposableWorkspace, loadEvalSpec } from "@microsoft/vally";
 import { describe, expect, test } from "vitest";
-import { BrownfieldLangGraphSmokeGrader } from "../brownfield-langgraph-smoke-grader.ts";
+
+const evalPath = fileURLToPath(new URL("../../../evals/azure-skills/microsoft-foundry/e2e.eval.yaml", import.meta.url));
+const spec = await loadEvalSpec(evalPath);
+const brownfield = spec.stimuli.find(stimulus => stimulus.tags?.id === "brownfield-rehost-langgraph-hosted-agent");
+const program = brownfield?.graders?.find(grader => grader.type === "program" && grader.name === "brownfield-langgraph-smoke");
+const programGrader = createDefaultGraderRegistry().get("program");
+if (!brownfield?.grading_environment?.files || !program?.config || !programGrader) {
+  throw new Error("Missing Brownfield program grader configuration");
+}
+const { files: graderFiles } = brownfield.grading_environment;
+const { config } = program;
+
+const grade = async (events: TrajectoryEvent[]) => {
+  const trajectory = { events, workDir: join(tmpdir(), randomUUID()) } as Trajectory;
+  const result = await gradeInDisposableWorkspace({
+    trajectory,
+    graderFiles,
+    baseDir: dirname(evalPath),
+    grade: staged => programGrader.grade({ trajectory: staged, config }),
+  });
+  expect(result.name).toBe("brownfield-langgraph-smoke");
+  return result;
+};
 
 const localCommand = "azd ai agent invoke order-support --local --protocol responses 'Where is order ORD-1001?'";
 const remoteCommand = "azd ai agent show order-support --output json && azd ai agent invoke order-support --protocol responses 'Where is order ORD-1001?'";
@@ -50,10 +77,7 @@ function deploySuccessfully(toolName: string): TrajectoryEvent[] {
   return shellCall(toolName, "deploy", { command: deployCommand }, completed("9", deploymentOutput));
 }
 
-describe("BrownfieldLangGraphSmokeGrader", () => {
-  const grader = new BrownfieldLangGraphSmokeGrader();
-  const grade = (events: TrajectoryEvent[]) => grader.grade({ trajectory: { events } as Trajectory });
-
+describe("Brownfield LangGraph smoke program grader", () => {
   test("rejects two correct local results when the remote tracking number is wrong", async () => {
     const result = await grade([
       ...shellCall("powershell", "local-1", { command: localCommand }, completed("1", localAnswer)),
