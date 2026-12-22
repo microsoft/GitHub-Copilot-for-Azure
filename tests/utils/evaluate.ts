@@ -1,4 +1,4 @@
-import type { AgentMetadata } from "./agent-runner.ts";
+import { type AgentMetadata } from "./agent-runner.ts";
 
 /**
  * Strip content that is not actually executed as shell commands.

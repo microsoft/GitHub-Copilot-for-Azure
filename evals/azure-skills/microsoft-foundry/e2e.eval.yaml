@@ -130,9 +130,7 @@ stimuli:
     grading_environment:
       files:
         - src: graders/brownfield-langgraph-smoke.mts
-          dest: .vally-grading/evals/azure-skills/microsoft-foundry/graders/brownfield-langgraph-smoke.mts
-        - src: ../../../tests/utils/evaluate.ts
-          dest: .vally-grading/tests/utils/evaluate.ts
+          dest: .vally-grading/brownfield-langgraph-smoke.mts
     constraints:
       max_turns: 70
     tags:
@@ -211,7 +209,7 @@ stimuli:
           program: node
           args:
             - --experimental-strip-types
-            - .vally-grading/evals/azure-skills/microsoft-foundry/graders/brownfield-langgraph-smoke.mts
+            - .vally-grading/brownfield-langgraph-smoke.mts
       - type: prompt
         config:
           scoring: binary
