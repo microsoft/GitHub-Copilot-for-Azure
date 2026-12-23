@@ -37,6 +37,7 @@ This is important because a plugin's name may be different from its directory na
 
 Report the matched skills and offer instructions to install them. Skills can be installed by installing their plugin. Read the installation instructions matching the agent client to offer the installation instructions.
 
+- [VS Code](./references/install/vs-code.md)
 - [Copilot CLI](./references/install/copilot-cli.md)
 - [Claude Code](./references/install/claude-code.md)
 - [Other](./references/install/other.md)
