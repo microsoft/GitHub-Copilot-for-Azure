@@ -5,10 +5,11 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-const script = fileURLToPath(new URL(
-  "../../../plugins/azure-skills/skills/microsoft-foundry/models/deploy-model/capacity/scripts/discover_and_rank.sh",
+const scriptDirectory = new URL(
+  "../../../plugins/azure-skills/skills/microsoft-foundry/models/deploy-model/capacity/scripts/",
   import.meta.url,
-)).replaceAll("\\", "/");
+);
+const script = fileURLToPath(new URL("discover_and_rank.sh", scriptDirectory)).replaceAll("\\", "/");
 
 const mockCli = String.raw`
 az() {
@@ -109,5 +110,32 @@ describe("discover_and_rank.sh", () => {
     expect(result.status).toBe(2);
     expect(result.stderr).toContain("min-capacity must be a nonnegative integer");
     expect(result.calls).toEqual([]);
+  });
+});
+
+const powershell = process.platform === "win32" ? "powershell" : "pwsh";
+const powershellAvailable = spawnSync(powershell, [
+  "-NoProfile", "-NonInteractive", "-Command", "$PSVersionTable.PSVersion.ToString()",
+], { timeout: 10_000 }).status === 0;
+
+describe.skipIf(!powershellAvailable)("discover_and_rank.ps1", () => {
+  it("rejects negative minimum capacity before invoking Azure CLI", () => {
+    const result = spawnSync(powershell, ["-NoProfile", "-NonInteractive", "-Command", `
+function az { throw 'Unexpected Azure CLI call' }
+& $env:TEST_RANKER_SCRIPT -ModelName o3-mini -ModelVersion 2025-01-31 -MinCapacity -1
+exit $LASTEXITCODE
+`], {
+      encoding: "utf8",
+      timeout: 30_000,
+      env: {
+        ...process.env,
+        TEST_RANKER_SCRIPT: fileURLToPath(new URL("discover_and_rank.ps1", scriptDirectory)),
+      },
+    });
+    if (result.error) throw result.error;
+    const errorOutput = result.stderr.replace(/\s+/g, " ");
+    expect(result.status).toBe(2);
+    expect(errorOutput).toContain("MinCapacity must be a nonnegative integer");
+    expect(errorOutput).not.toContain("Unexpected Azure CLI call");
   });
 });
