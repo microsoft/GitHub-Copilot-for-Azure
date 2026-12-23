@@ -197,4 +197,44 @@ describe("plugin version history", () => {
       { subject: "change shared tool allowlist only", relativeHeight: 3 },
     ]);
   }, 30_000);
+
+  it("treats unusual plugin directory names literally", () => {
+    tempDir = mkdtempSync(path.join(tmpdir(), "plugin-versioning-"));
+    runGit("init", "--quiet", "--initial-branch=main");
+    runGit("config", "user.name", "Version Test");
+    runGit("config", "user.email", "version-test@example.com");
+
+    writeFileSync(path.join(tempDir, "README.md"), "test repository\n");
+    commit("initial commit");
+
+    // Contains shell metacharacters and a pathspec glob; the decoy matches the glob.
+    const plugin = "odd [x] $HOME; name";
+    const decoy = "odd x $HOME; name";
+    for (const name of [plugin, decoy]) {
+      const pluginDir = path.join(tempDir, "plugins", name);
+      mkdirSync(pluginDir, { recursive: true });
+      writeFileSync(
+        path.join(pluginDir, "version.json"),
+        JSON.stringify({ version: "1.0", pathFilters: ["."] }),
+      );
+    }
+    commit("add plugin baselines");
+
+    writeFileSync(path.join(tempDir, "plugins", decoy, "marker.txt"), "marker\n");
+    commit("change decoy only");
+
+    writeFileSync(path.join(tempDir, "plugins", plugin, "marker.txt"), "marker\n");
+    commit("change odd plugin");
+
+    expect(
+      getVersionedCommits(plugin).map(({ subject, majorMinor, relativeHeight }) => ({
+        subject,
+        majorMinor,
+        relativeHeight,
+      }))
+    ).toEqual([
+      { subject: "add plugin baselines", majorMinor: "1.0", relativeHeight: 0 },
+      { subject: "change odd plugin", majorMinor: "1.0", relativeHeight: 1 },
+    ]);
+  }, 30_000);
 });

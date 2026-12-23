@@ -3,7 +3,7 @@ import { Transform } from "stream";
 import * as nbgv from "nerdbank-gitversioning";
 import * as path from "path";
 import log from "fancy-log";
-import { execSync } from "child_process";
+import { execFileSync } from "child_process";
 import {
   chmodSync,
   copyFileSync,
@@ -163,6 +163,14 @@ function getPluginDirnames(): string[] {
 
 function getPluginVersionedPaths(plugin: string): string[] {
   return [`plugins/${plugin}`, "hooks", "plugins/allowed-azure-tools.json"];
+}
+
+/**
+ * Runs git with an argument array (no shell) so filesystem-derived values are
+ * passed verbatim. Pathspecs are matched literally rather than as globs.
+ */
+function runGit(args: string[]): string {
+  return execFileSync("git", ["--literal-pathspecs", ...args], { encoding: "utf-8" });
 }
 
 function collectHookFiles(root: string): Map<string, string> {
@@ -608,14 +616,11 @@ type Commit = {
  */
 export function getVersionedCommits(plugin: string): Commit[] {
   const pluginDir = `plugins/${plugin}`;
-  const versionedPaths = getPluginVersionedPaths(plugin)
-    .map((versionedPath) => `"${versionedPath}"`)
-    .join(" ");
+  const versionedPaths = getPluginVersionedPaths(plugin);
 
   // Find the commit that introduced plugin/version.json (the NBGV baseline).
-  const baselineCommit = execSync(
-    `git log --diff-filter=A --format=%H --first-parent -- ${pluginDir}/version.json`,
-    { encoding: "utf-8" }
+  const baselineCommit = runGit(
+    ["log", "--diff-filter=A", "--format=%H", "--first-parent", "--", `${pluginDir}/version.json`]
   ).trim();
 
   if (!baselineCommit) {
@@ -625,9 +630,8 @@ export function getVersionedCommits(plugin: string): Commit[] {
 
   // Enumerate all first-parent commits affecting the built plugin from baseline
   // (inclusive) to HEAD. Shared hooks and the tool allowlist are copied into every plugin.
-  const pluginLogOutput = execSync(
-    `git log --first-parent --format=%H%x00%s --reverse ${baselineCommit}~1..HEAD -- ${versionedPaths}`,
-    { encoding: "utf-8" }
+  const pluginLogOutput = runGit(
+    ["log", "--first-parent", "--format=%H%x00%s", "--reverse", `${baselineCommit}~1..HEAD`, "--", ...versionedPaths]
   ).trim();
 
   if (!pluginLogOutput) {
@@ -642,9 +646,8 @@ export function getVersionedCommits(plugin: string): Commit[] {
   });
 
   // Enumerate all first-parent commits touching plugin/version.json.
-  const versionLogOutput = execSync(
-    `git log --first-parent --format=%H%x00%s --reverse ${baselineCommit}~1..HEAD -- ${pluginDir}/version.json`,
-    { encoding: "utf-8" }
+  const versionLogOutput = runGit(
+    ["log", "--first-parent", "--format=%H%x00%s", "--reverse", `${baselineCommit}~1..HEAD`, "--", `${pluginDir}/version.json`]
   ).trim();
 
   if (!versionLogOutput) {
@@ -668,7 +671,7 @@ export function getVersionedCommits(plugin: string): Commit[] {
       }
 
       const versionJsonAtCommit = JSON.parse(
-        execSync(`git show ${hash}:${pluginDir}/version.json`, { encoding: "utf-8" })
+        runGit(["show", `${hash}:${pluginDir}/version.json`])
       ) as { version?: string };
 
       if (!versionJsonAtCommit.version) {
@@ -723,9 +726,9 @@ function generateChangelog(plugin: string, legacyChangelog?: LegacyChangelog): v
   // (the canonical repo where PRs live) and fall back to "origin".
   let remoteUrl: string;
   try {
-    remoteUrl = execSync("git remote get-url upstream", { encoding: "utf-8" }).trim();
+    remoteUrl = runGit(["remote", "get-url", "upstream"]).trim();
   } catch {
-    remoteUrl = execSync("git remote get-url origin", { encoding: "utf-8" }).trim();
+    remoteUrl = runGit(["remote", "get-url", "origin"]).trim();
   }
   const repoUrl = remoteUrl.replace(/\.git$/, "").replace(/^git@github\.com:/, "https://github.com/");
 
