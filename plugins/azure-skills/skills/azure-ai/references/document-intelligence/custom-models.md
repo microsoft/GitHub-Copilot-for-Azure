@@ -7,6 +7,10 @@ or composed-model routing, and copying models. Input files and label-file
 syntax are in [preflight and diagnostics](preflight-and-diagnostics.md);
 storage and Studio permissions in [Studio and storage](../foundry-tools/storage-and-studio.md).
 
+For a new task that needs inferred fields or custom extraction without labels,
+[consider Content Understanding](../content-understanding/choose-and-analyze.md)
+before training a model.
+
 ## Read confidence correctly
 
 - Field confidence is an estimated probability (0–1) and reflects confidence in

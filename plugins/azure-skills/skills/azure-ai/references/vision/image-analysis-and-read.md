@@ -2,8 +2,13 @@
 
 For Image Analysis 4.0 (`/computervision/imageanalysis:analyze`), Image
 Analysis 3.2 (`/vision/v3.2/analyze`) and Read 3.2 (`/vision/v3.2/read`) calls
-that return `400`, `404` or `410`. Face: [Face](face.md). Structured document
-extraction: Document Intelligence in this skill.
+that return `400`, `404` or `410`. Face: [Face](face.md).
+
+For new document workflows, use
+[Azure Document Intelligence and Content Understanding in Microsoft Foundry](../content-understanding/choose-and-analyze.md).
+Choose **Content Understanding Read** (`prebuilt-read`) for OCR alone or
+**Content Understanding Layout** (`prebuilt-layout`) for text, tables and
+document structure.
 
 > ⚠️ Image Analysis 3.2 and 4.0, including containers, retire **2028-09-25**
 > (Learn: calls fail after that date). Computer Vision
@@ -50,10 +55,11 @@ extraction: Document Intelligence in this skill.
 | `400 InvalidRequest/InvalidImageFormat` | Not an accepted image | Convert to a listed format |
 | `400 InvalidRequest` "The provided image url is not accessible" / "can not be accessed. status code: 404" | The service can't fetch the URL (private address, expired SAS, missing file) | Send the same image as binary to compare; fix the URL |
 | `400 InvalidRequest/NotSupportedVisualFeature` | Unknown `features` value | Use documented features |
-| `410 ApiVersionRetired` / `410 Gone` | Retired version | Image Analysis 4.0 `2024-02-01` or v3.2 |
+| `410 ApiVersionRetired` / `410 Gone` | Retired version | Image Analysis 4.0 `2024-02-01` or v3.2 for image features; Content Understanding Read for document OCR |
 
 ## Read 3.2 polling
 
+Read 3.2 receives no further updates. For existing integrations,
 `POST /vision/v3.2/read/analyze` returns `202` and an `Operation-Location`
 header. Poll that exact URL every 1–2 seconds until `succeeded` or `failed`
 (Learn). `404 BadArgument` "Operation ID is invalid, expired or the results
@@ -68,10 +74,8 @@ matching this operationId have been deleted" has two common causes:
 **Verify**: poll the same resource within 48 hours and expect `200` with
 `status: succeeded`.
 
-Learn: no further updates to v3.2; for new OCR work use Document Intelligence
-Read.
-
 ## Sources
 
-- [Image Analysis input requirements](https://learn.microsoft.com/azure/ai-services/computer-vision/overview-image-analysis#input-requirements) | [Migration options (retirement)](https://learn.microsoft.com/azure/ai-services/computer-vision/migration-options) | [What's new](https://learn.microsoft.com/azure/ai-services/computer-vision/whats-new)
+- [Image Analysis input requirements](https://learn.microsoft.com/azure/ai-services/computer-vision/overview-image-analysis#input-requirements) | [Image Analysis migration options](https://learn.microsoft.com/azure/ai-services/computer-vision/migration-options) | [What's new](https://learn.microsoft.com/azure/ai-services/computer-vision/whats-new)
 - [Call the Read API](https://learn.microsoft.com/azure/ai-services/computer-vision/how-to/call-read-api) | [Read quickstart](https://learn.microsoft.com/azure/ai-services/computer-vision/quickstarts-sdk/client-library)
+- [Document OCR and layout recommendations](https://learn.microsoft.com/azure/ai-services/content-understanding/choosing-right-ai-tool#quick-reference-decision-guide)
