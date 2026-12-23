@@ -7,7 +7,7 @@
 #     postprovision:
 #       posix:
 #         shell: sh
-#         run: bash ./scripts/grant-and-migrate.sh
+#         run: ./scripts/grant-and-migrate.sh
 #       windows:
 #         shell: pwsh
 #         run: ./scripts/grant-and-migrate.ps1

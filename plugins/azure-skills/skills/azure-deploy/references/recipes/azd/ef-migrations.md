@@ -85,13 +85,15 @@ hooks:
   postprovision:
     posix:
       shell: sh
-      run: bash ./scripts/grant-and-migrate.sh
+      run: ./scripts/grant-and-migrate.sh
     windows:
       shell: pwsh
       run: ./scripts/grant-and-migrate.ps1
 ```
 
 **Copy the pre-built scripts** — Read [scripts/grant-and-migrate.sh](scripts/grant-and-migrate.sh) and [scripts/grant-and-migrate.ps1](scripts/grant-and-migrate.ps1) and write them verbatim to the project's `scripts/` folder. Adjust `APP_PROJECT_PATH` / `$AppProjectPath` to the location of the `.csproj` directory. The combined hook also requires [modern Go sqlcmd](https://github.com/microsoft/go-sqlcmd) on `PATH`. It validates the managed identity name and stops before migrations if the SQL grant fails.
+
+On Linux or macOS, make the copied script executable from the project root: `chmod +x ./scripts/grant-and-migrate.sh`.
 
 To grant access without applying migrations, use the [grant-only instructions](sql-managed-identity.md#quick-grant).
 

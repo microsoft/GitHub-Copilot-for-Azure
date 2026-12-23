@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 # Grant Azure SQL data-plane access to the managed identity AND apply EF Core migrations.
 #
 # USAGE: Copy this file to scripts/grant-and-migrate.sh in your project root and add
@@ -8,7 +8,7 @@
 #     postprovision:
 #       posix:
 #         shell: sh
-#         run: bash ./scripts/grant-and-migrate.sh
+#         run: ./scripts/grant-and-migrate.sh
 #       windows:
 #         shell: pwsh
 #         run: ./scripts/grant-and-migrate.ps1

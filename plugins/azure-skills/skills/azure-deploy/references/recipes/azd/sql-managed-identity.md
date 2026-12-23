@@ -12,10 +12,10 @@ Grant Azure managed identities database permissions on Azure SQL with Entra auth
 
 ## Quick Grant
 
-Copy the pre-built [Bash script](scripts/grant-and-migrate.sh) and [PowerShell script](scripts/grant-and-migrate.ps1) verbatim to your project's `scripts/` folder. Run from the project root:
+Copy the pre-built [Bash script](scripts/grant-and-migrate.sh) and [PowerShell script](scripts/grant-and-migrate.ps1) verbatim to your project's `scripts/` folder. On Linux or macOS, make the copied Bash script executable with `chmod +x ./scripts/grant-and-migrate.sh`. Run from the project root:
 
 ```bash
-bash ./scripts/grant-and-migrate.sh --grant-only
+./scripts/grant-and-migrate.sh --grant-only
 ```
 
 ```powershell
@@ -44,7 +44,7 @@ hooks:
   postprovision:
     posix:
       shell: sh
-      run: bash ./scripts/grant-and-migrate.sh --grant-only
+      run: ./scripts/grant-and-migrate.sh --grant-only
     windows:
       shell: pwsh
       run: ./scripts/grant-and-migrate.ps1 -GrantOnly
