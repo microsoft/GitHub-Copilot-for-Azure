@@ -1,0 +1,168 @@
+# Description-routing verifier suite for azure-messaging.
+# Guards skill routing for the scenarios the frontmatter description claims.
+#
+# positive: prompt must route to azure-messaging (paraphrased, not copied trigger phrases).
+# boundary: prompt belongs to a neighbor skill; azure-messaging must NOT be invoked.
+
+name: azure-messaging-description-routing-eval
+description: |
+  Description-routing verifier for azure-messaging. Positive prompts cover each
+  capability claimed in the description; boundary prompts cover its
+  DO NOT USE FOR neighbors.
+
+tags:
+  type: trigger
+  skill: azure-messaging
+  scenario: description-routing
+
+defaults:
+  runs: 5
+  timeout: "5m"
+  executor: copilot-sdk-agent-runner
+  model: claude-sonnet-5
+
+scoring:
+  threshold: 0.8
+
+stimuli:
+  - name: "positive: Python Event Hubs AMQP connection error"
+    prompt: "My Python app using the azure-eventhub library fails on startup with an AMQP connection error saying the connection was forcibly closed. How do I fix it?"
+    tags:
+      type: trigger
+      tier: full
+      cost: llm
+      area: routing
+      scenario: description-routing
+      requiredSkills:
+        - azure-messaging
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-messaging"},{"type":"tool-call-count","count":7}]'
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-messaging
+
+  - name: "positive: Java Service Bus lock lost"
+    prompt: "Our Java Service Bus receiver throws MessageLockLostException when a message takes about 3 minutes to process. How should lock renewal be configured in the SDK?"
+    tags:
+      type: trigger
+      tier: full
+      cost: llm
+      area: routing
+      scenario: description-routing
+      requiredSkills:
+        - azure-messaging
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-messaging"},{"type":"tool-call-count","count":7}]'
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-messaging
+
+  - name: "positive: enable SDK logging in .NET"
+    prompt: "I need verbose diagnostic logs from the .NET Service Bus client to see what it's doing during reconnects. How do I turn on logging for the Azure messaging SDK?"
+    tags:
+      type: trigger
+      tier: full
+      cost: llm
+      area: routing
+      scenario: description-routing
+      requiredSkills:
+        - azure-messaging
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-messaging"},{"type":"tool-call-count","count":7}]'
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-messaging
+
+  - name: "positive: JavaScript checkpoint duplicates after restart"
+    prompt: "After restarting our Node.js Event Hubs consumer, it reprocesses a bunch of events it already handled. Is the checkpoint store configured wrong?"
+    tags:
+      type: trigger
+      tier: full
+      cost: llm
+      area: routing
+      scenario: description-routing
+      requiredSkills:
+        - azure-messaging
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-messaging"},{"type":"tool-call-count","count":7}]'
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-messaging
+
+  - name: "positive: intent-only idle link detach"
+    prompt: "Our Java worker built on Azure's AMQP-based client for queues and topics logs 'link detached' and 'connection inactive' after sitting idle for ten minutes, then takes forever to reconnect. What causes that?"
+    tags:
+      type: trigger
+      tier: full
+      cost: llm
+      area: routing
+      scenario: description-routing
+      requiredSkills:
+        - azure-messaging
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-messaging"},{"type":"tool-call-count","count":7}]'
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-messaging
+
+  - name: "positive: intent-only session lock expired"
+    prompt: "My .NET worker reads ordered messages per customer from an Azure broker topic subscription with sessions enabled, and we keep getting 'session lock expired' errors mid-batch. How do I keep the session alive?"
+    tags:
+      type: trigger
+      tier: full
+      cost: llm
+      area: routing
+      scenario: description-routing
+      requiredSkills:
+        - azure-messaging
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-messaging"},{"type":"tool-call-count","count":7}]'
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-messaging
+
+  - name: "boundary: Storage Queue setup goes to azure-storage"
+    prompt: "I want a simple, cheap queue inside my existing Azure storage account for background jobs. How do I create a Queue Storage queue and enqueue messages from Python?"
+    tags:
+      type: trigger
+      tier: full
+      cost: llm
+      area: routing
+      scenario: description-routing
+      requiredSkills:
+        - azure-messaging
+        - azure-storage
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-storage"},{"type":"skill-call","skill":"azure-messaging"},{"type":"tool-call-count","count":7}]'
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-storage
+          disallowed:
+            - azure-messaging
+
+  - name: "boundary: App Service high CPU goes to azure-diagnostics"
+    prompt: "My App Service web app's CPU jumped to 95% after the latest deployment and pages are slow. Help me troubleshoot it in production."
+    tags:
+      type: trigger
+      tier: full
+      cost: llm
+      area: routing
+      scenario: description-routing
+      requiredSkills:
+        - azure-messaging
+        - azure-diagnostics
+      earlyTerminate: '[{"type":"skill-call","skill":"azure-diagnostics"},{"type":"skill-call","skill":"azure-messaging"},{"type":"tool-call-count","count":7}]'
+    graders:
+      - type: skill-invocation
+        config:
+          required:
+            - azure-diagnostics
+          disallowed:
+            - azure-messaging
