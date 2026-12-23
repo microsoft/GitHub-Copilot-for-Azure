@@ -1,0 +1,26 @@
+# Azure skill gate rules: Azure MCP namespace -> skills that must be loaded first.
+#
+# Format: <namespace> <skill>[,<skill>...]
+#   - <namespace> is the Azure MCP tool namespace: the "storage" in
+#     "azure-storage" (namespace tool) or "storage_blob_get" (direct command).
+#   - A call is allowed once ANY listed skill has been loaded in the session.
+#   - Namespaces not listed here are never gated.
+#   - Allowed characters: lowercase letters, digits, "-" and "_". Lines that
+#     don't match the format are ignored.
+#
+# Keep the map narrow: only list namespaces whose tools overlap a skill's core
+# workflow. Generic tools (subscription_list, group_list, documentation,
+# get_azure_bestpractices, extension_*) must stay ungated.
+
+azurebackup azure-enterprise-infra-planner,azure-reliability,azure-compliance
+resourcehealth azure-diagnostics,azure-resource-lookup,azure-messaging,azure-app-onboard,azure-ai
+quota azure-quotas,microsoft-foundry,azure-prepare,azure-validate,azure-deploy,azure-enterprise-infra-planner
+storage azure-storage,azure-resource-lookup,azure-ai
+policy azure-compliance,azure-prepare,azure-validate,azure-app-onboard
+aks azure-kubernetes,azure-diagnostics,airunway-aks-setup
+foundry microsoft-foundry,azure-ai
+foundryextensions microsoft-foundry,azure-ai
+resiliencyagent azure-reliability
+kusto azure-kusto
+servicebus azure-messaging,azure-diagnostics
+eventhubs azure-messaging,azure-diagnostics
