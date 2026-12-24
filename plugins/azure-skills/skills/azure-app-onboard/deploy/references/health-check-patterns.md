@@ -68,6 +68,20 @@ az resource show --ids {resourceId} --query "properties.provisioningState" -o ts
 > ```
 > This live HTTP call against `*.azurecontainerapps.io` IS the health verification — do NOT infer health from the revision's internal status alone.
 
+## Telemetry Verification
+
+> ⛔ **App Insights resources existing ≠ telemetry flowing.** When the plan provisions App Insights / Log Analytics, verify data arrives.
+
+1. Send a few HTTP requests to the app (the health probes above count).
+2. Wait up to ~5 min (ingestion delay), then query the workspace — prefer Azure MCP `monitor_workspace_log_query` (`query: "AppRequests | take 1"`), or:
+   ```bash
+   az monitor log-analytics query -w {workspaceCustomerId} --analytics-query "AppRequests | take 1" -o table
+   ```
+   Also check `AppServiceHTTPLogs | take 1` for App Service.
+3. Zero rows → ⚠️ warning in `deploy-result.json` + handoff (not a failure). Investigate: `ApplicationInsightsAgent_EXTENSION_VERSION=~3` app setting, `APPLICATIONINSIGHTS_CONNECTION_STRING`, site `diagnosticSettings` (`enableDiagnostics`).
+
+> ⛔ **Avoid `az monitor app-insights ...` unattended** — it prompts to install a CLI extension and crashes with `EOFError`. Use the MCP tool or `az monitor log-analytics query`, or first run `az config set extension.use_dynamic_install=yes_without_prompt`.
+
 ## Output
 
 Write to `deploy-result.json.endpoints[]`:

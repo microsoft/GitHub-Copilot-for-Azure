@@ -25,7 +25,6 @@ If the app seeds data using a generated secret (admin password, API key), either
 >
 > | Condition | Include MI? |
 > |-----------|-------------|
-> | F1 or D1 SKU on Linux | **NO** (MI sidecar causes OOM — use `@secure()` param + KV deployer RBAC instead) |
 > | Any Key Vault, database, storage, queue, or ACR access | **YES** |
 > | None of the above | **YES** (default secure) |
 
@@ -134,15 +133,15 @@ minimumTlsVersion: 'TLS1_2'
 
 ### App Service / Functions — Publishing Credential Lockdown
 
-> ⛔ **Every App Service and Functions app MUST include both `basicPublishingCredentialsPolicies` child resources.** Missing these means deploy cannot toggle SCM auth post-deployment — the REST API call targets a resource that doesn't exist in ARM.
+> ⛔ **Every App Service and Functions app MUST include both `basicPublishingCredentialsPolicies` child resources.** Both MUST be `allow: false` — `allow: true` re-enables basic auth on every IaC redeploy (what-if shows "Modify scm"). Deploy uses OneDeploy (Entra auth) and never needs basic auth.
 
 ```bicep
-// SCM — allow: true for deploy phase (deploy re-disables via REST API after code upload)
+// SCM — always disabled
 resource scmAuth 'Microsoft.Web/sites/basicPublishingCredentialsPolicies@2023-12-01' = {
   parent: appService
   name: 'scm'
   properties: {
-    allow: true
+    allow: false
   }
 }
 
@@ -156,7 +155,7 @@ resource ftpAuth 'Microsoft.Web/sites/basicPublishingCredentialsPolicies@2023-12
 }
 ```
 
-> **Deploy lifecycle:** Scaffold sets `scm.allow: true` so `az webapp deploy` works. After code upload + health check, deploy phase runs `az rest --method put .../basicPublishingCredentialsPolicies/scm` with `allow: false` to re-harden. If scaffold omits these resources, deploy's Step 7 SCM re-disable REST API call fails silently.
+> **Deploy lifecycle:** Deploy uses `az webapp deploy` (OneDeploy, Entra auth) with SCM basic auth off. Step 7 only verifies (GET) that `scm` `allow` is still `false` — it never PUTs.
 
 ### Cosmos DB — Data Plane RBAC
 

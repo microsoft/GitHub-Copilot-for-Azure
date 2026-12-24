@@ -45,6 +45,7 @@ Scaffold a minimal starter project. Include:
 - Package manifest (`package.json`, `requirements.txt`, `*.csproj`, `go.mod`) with minimal production dependencies
 - `.env.sample` listing required environment variables (at minimum: `PORT`)
 - `.gitignore` appropriate for the stack
+- `.gitattributes` with `*.bicep text eol=lf`, `*.bicepparam text eol=lf`, `*.sh text eol=lf` (keeps LF on Windows checkouts)
 - README.md with project name, one-line description, and local run instructions
 - If data needs is `true`: add a placeholder data model/schema file and an in-memory or file-based data layer (NOT a cloud database client — that's scaffold phase's job)
 - If multi-page is `true`: scaffold route stubs or page components

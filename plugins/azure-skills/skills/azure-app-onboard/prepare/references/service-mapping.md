@@ -68,7 +68,7 @@ Component→Azure service selection. Apply `context.json.intent` as modifiers, `
 | Log Analytics | Centralized logging |
 | Application Insights | Monitoring + APM |
 | Key Vault | Secrets management |
-| Managed Identity | Service-to-service auth (zero secrets). **Exception:** App Service F1/D1 (free/shared) gets no managed identity, because the identity sidecar runs out of memory on those plans. Use a `@secure()` parameter plus Key Vault deployer RBAC instead (see [bicep-patterns-security.md](../../scaffold/references/bicep-patterns-security.md)). |
+| Managed Identity | Service-to-service auth (zero secrets) |
 
 ## Specialized Routing
 

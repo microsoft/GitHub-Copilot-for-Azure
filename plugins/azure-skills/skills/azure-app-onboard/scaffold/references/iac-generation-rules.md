@@ -44,7 +44,7 @@ If extending existing IaC, MERGE with existing tags using `union()` / `merge()`.
 
 ### Platform Compatibility
 
-- **Line endings:** Generated `.bicep` files need LF, not CRLF — Bicep triple-quoted strings pass content literally to ARM, and `\r` bytes crash `/bin/sh` in containers. The validate subagent runs `mcp_bicep_format_bicep_file` (or `bicep-format_bicep_file`) post-generation to enforce this. If the formatter is unavailable, ensure files use LF manually.
+- **Line endings:** Generated `.bicep` files need LF, not CRLF — Bicep triple-quoted strings pass content literally to ARM, and `\r` bytes crash `/bin/sh` in containers. The validate subagent runs `mcp_bicep_format_bicep_file` (or `bicep-format_bicep_file`) post-generation to enforce this. If the formatter is unavailable, ensure files use LF manually. ⛔ Also write/append repo-root `.gitattributes` (`*.bicep text eol=lf`, `*.bicepparam text eol=lf`, `*.sh text eol=lf`) so `core.autocrlf=true` does not check them out as CRLF on Windows.
 - **Shell compatibility:** Startup scripts in Bicep multiline strings MUST use `set -eu` (POSIX). Do NOT use `set -euo pipefail` — Container Apps base images use `/bin/sh` (dash), not bash.
 - **Package manager pinning:** When generating or modifying Dockerfiles, pin package manager versions from the project's `packageManager` field (e.g., `pnpm@9.4.0`). Never use `@latest` — major version drift breaks builds on older Node.js base images.
 
@@ -64,4 +64,4 @@ Tell the user which patterns were applied: managed identity, KV secrets, least-p
 
 ## Step 8 — Wire Telemetry
 
-If `prepare-plan.json.instrumentation.appInsightsEnabled` is `true`, add `APPLICATIONINSIGHTS_CONNECTION_STRING` as a plain app setting wired from the App Insights module output. The connection string is not a secret — no KV storage needed. For Container Apps: use a plain env var (not `secretRef`).
+If `prepare-plan.json.instrumentation.appInsightsEnabled` is `true`, add `APPLICATIONINSIGHTS_CONNECTION_STRING` as a plain app setting wired from the App Insights module output. The connection string is not a secret — no KV storage needed. For Container Apps: use a plain env var (not `secretRef`). ⛔ App Service: also add `ApplicationInsightsAgent_EXTENSION_VERSION=~3` + site `diagnosticSettings` gated by `enableDiagnostics` (default `true`) per [bicep-app-service.md](bicep-app-service.md) § Telemetry — the connection string alone emits nothing.

@@ -52,7 +52,7 @@ Read ONLY the code-deployment ref(s) matching the compute types in `prepare-plan
 - If `Container Apps` in plan → read [code-deployment-container-apps.md](code-deployment-container-apps.md)
 - If `Static Web Apps` in plan → read [code-deployment-swa.md](code-deployment-swa.md)
 
-Bake per-service-type `## Code deploy` sections (one per compute service — do NOT merge).
+Keep the `## Code deploy` sections already in the session `deploy-checklist.md` (from [deploy-checklist-template.md](deploy-checklist-template.md)); add one per compute service only if absent, copied from that template (do NOT merge, do NOT re-derive a different deploy method).
 
 Read [health-check-patterns.md](health-check-patterns.md). Bake health check section: HTTP checks (timeout 30s, 3 retries), status interpretation, Azure default page detection strings, non-HTTP resource checks, functional verification (conditional).
 
@@ -62,7 +62,7 @@ Read [health-check-patterns.md](health-check-patterns.md). Bake health check sec
 
 Read [../../references/handoff-protocol.md](../../references/handoff-protocol.md). Bake cleanup commands (with real rg, sessionId), orphan listing, healing summary, post-deploy recommendations, skill-based next steps, auth-aware handoff.
 
-**Write `deploy-checklist.md`** to session folder. If it already exists, replace all content via `edit`; if not, use `create`:
+**Write `deploy-checklist.md`** — ⛔ single source: [deploy-checklist-template.md](deploy-checklist-template.md). If the session `deploy-checklist.md` exists (scaffold Step 5b), **reuse it** — keep its sections unchanged and only append missing run-specific sections (Preflight, Deploy approval gate, Health check, cleanup) via `edit`. If missing, `create` it from the template first, then append. Header:
 ```
 # Deploy Checklist for {appName}
 # RG: {rgName} | Sub: {subscriptionId} | Session: {sessionId}

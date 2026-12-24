@@ -35,10 +35,10 @@ if printf '%s' "$main_bicep" | grep -qE 'appOnboard(Skill|SessionId)|createdAt:|
   add_fail "TAGS-NO-CAMEL" "camelCase tag keys found — use hyphenated ('app-onboard-skill' ...)" "infra/main.bicep"
 fi
 
-# 12. DIAG-GATED — we don't scaffold diagnostic-settings; if present it must be gated behind enableDiagnostics (default false) or removed. Unconditional wiring blocks the first deploy.
+# 12. DIAG-GATED — App Service site diagnostic-settings are scaffolded gated behind enableDiagnostics (default true); any wiring must keep that gate. Unconditional wiring can block the first deploy.
 #     Match an actual diagnostic module/resource declaration, not a prose comment mentioning 'diagnostic'.
 if printf '%s' "$main_bicep" | grep -qE 'module[[:space:]]+[A-Za-z]*[Dd]iagnostic|Microsoft\.Insights/diagnosticSettings' && ! printf '%s' "$main_bicep" | grep -q 'enableDiagnostics'; then
-  add_fail "DIAG-GATED" "diagnostic-settings module wired without an enableDiagnostics gate — gate it (module ... = if (enableDiagnostics), default false) or remove it; unconditional wiring blocks the first deploy" "infra/main.bicep"
+  add_fail "DIAG-GATED" "diagnostic-settings module wired without an enableDiagnostics gate — gate it (= if (enableDiagnostics), param default true) or remove it; unconditional wiring can block the first deploy" "infra/main.bicep"
 fi
 
 # 2. NO-PLAINTEXT-SECRET (jq-free: awk over the params file so it runs on hosts without jq)

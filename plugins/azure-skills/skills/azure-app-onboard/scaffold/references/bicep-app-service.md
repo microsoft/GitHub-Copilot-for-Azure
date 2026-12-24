@@ -29,12 +29,12 @@ resource appService 'Microsoft.Web/sites@2023-12-01' = {
   }
 }
 
-// SCM basic auth — enabled in IaC for deploy convenience. Deploy phase re-disables via REST API after code upload.
+// ⛔ MANDATORY — disable SCM basic auth (OneDeploy uses Entra auth; allow: true would re-enable it on every redeploy)
 resource scmAuth 'Microsoft.Web/sites/basicPublishingCredentialsPolicies@2023-12-01' = {
   parent: appService
   name: 'scm'
   properties: {
-    allow: true
+    allow: false
   }
 }
 
@@ -51,12 +51,39 @@ output appServiceId string = appService.id
 output principalId string = appService.identity.principalId
 ```
 
-> ⛔ **Every App Service module MUST include:** (1) `identity: { type: 'SystemAssigned' }`, (2) `scm` basicPublishingCredentialsPolicies with `allow: true` (IaC sets enabled for deploy convenience — deploy phase re-disables via REST API after code upload), (3) `ftp` basicPublishingCredentialsPolicies with `allow: false`. Missing any of these → self-review L1 `FLAGGED`.
+> ⛔ **Every App Service module MUST include:** (1) `identity: { type: 'SystemAssigned' }`, (2) `scm` and (3) `ftp` basicPublishingCredentialsPolicies with `allow: false` (deploy uses OneDeploy/Entra and never toggles them). Missing any of these → self-review L1 `FLAGGED`.
 
 > ⛔ **PHP runtime:** set `linuxFxVersion` by the PHP security row in [dockerfile-generation.md](dockerfile-generation.md) (e.g. `PHP|8.3` when the app's constraints allow 8.3). Branches 8.1 and older no longer receive the PHP2Shell security fixes.
 
-## Native Module Deploy Strategy
+## Telemetry — Codeless Agent + Diagnostic Settings
 
+> ⛔ **App Insights + `APPLICATIONINSIGHTS_CONNECTION_STRING` alone emit NOTHING.** When `instrumentation.appInsightsEnabled` is `true`, the App Service module MUST also include:
+
+```bicep
+param logAnalyticsWorkspaceId string
+param enableDiagnostics bool = true   // main.bicep declares it (default true) and passes it in
+
+// in siteConfig.appSettings, next to APPLICATIONINSIGHTS_CONNECTION_STRING:
+{ name: 'ApplicationInsightsAgent_EXTENSION_VERSION', value: '~3' } // Linux codeless agent (Node/.NET/Java/Python where supported)
+
+resource siteDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = if (enableDiagnostics) {
+  name: 'send-to-log-analytics'
+  scope: appService
+  properties: {
+    workspaceId: logAnalyticsWorkspaceId
+    logs: [
+      { category: 'AppServiceHTTPLogs', enabled: true }
+      { category: 'AppServiceConsoleLogs', enabled: true }
+      { category: 'AppServiceAppLogs', enabled: true }
+      { category: 'AppServicePlatformLogs', enabled: true }
+    ]
+  }
+}
+```
+
+Deploy Step 7 verifies rows arrive ([health-check-patterns.md](../../deploy/references/health-check-patterns.md) § Telemetry Verification).
+
+## Native Module Deploy Strategy
 When `prepare-plan.json.deployStrategy` exists with `codeDeployPattern: "startup-install"`, apply these patterns to the App Service Bicep:
 
 ```bicep
@@ -98,14 +125,10 @@ resource appService 'Microsoft.Web/sites@2023-12-01' = {
 
 **Self-review check (L2 Pattern):** If `prepare-plan.json.deployStrategy.codeDeployPattern == "startup-install"`, verify Bicep has BOTH `appCommandLine` and `WEBSITES_CONTAINER_START_TIME_LIMIT`. If `prereq-output.json.initCommands[]` has `required: true` entries, verify `appCommandLine` includes them before the app start command. **FLAGGED** if either check fails.
 
-## F1/D1 Free Tier — No Managed Identity
+## F1/D1 Free Tier
 
-> ⛔ **F1/D1 does NOT support managed identity** (causes OOM / deployment failure). When the plan SKU is F1 or D1:
-> - **Omit** `identity: { type: 'SystemAssigned' }` from the App Service resource
-> - **Do NOT use** `@Microsoft.KeyVault()` in app settings — KV references require managed identity
-> - **Instead:** Pass secrets as `@secure()` params from the KV module's `@secure()` output. The KV module generates the secret value and outputs it securely; main.bicep passes it to the App Service module as a `@secure() param`
-> - **Do NOT output** `principalId` — it doesn't exist without identity
+> F1/D1 get system-assigned managed identity + `@Microsoft.KeyVault(SecretUri=...)` app settings like other SKUs (verified on F1 Linux). F1/D1 have no Always On.
 
 ## Identity Output — SystemAssigned vs UserAssigned
 
-> ⛔ **`appService.identity.principalId` only exists for `SystemAssigned` identity.** When using `UserAssigned`, output the managed identity MODULE's `principalId` instead — `identity.principalId` is undefined and causes `DeploymentOutputEvaluationFailed`. F1/D1 App Service: no identity (OOM), so no principalId output.
+> ⛔ **`appService.identity.principalId` only exists for `SystemAssigned` identity.** When using `UserAssigned`, output the managed identity MODULE's `principalId` instead — `identity.principalId` is undefined and causes `DeploymentOutputEvaluationFailed`.

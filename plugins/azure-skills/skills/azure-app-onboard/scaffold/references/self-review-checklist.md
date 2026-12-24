@@ -25,9 +25,9 @@ Extract every security claim from the generated IaC and check for internal contr
 | Resource accessed via managed identity but matching role not granted | KV secret read without KV Secrets User, ACR image pull without AcrPull, or any MI→resource dependency missing its `roleAssignment` — access fails at runtime → `FLAGGED` |
 | ⛔ Role assignment scope targets wrong resource | `scope: resourceGroup()` on resource-specific roles → `FLAGGED`. Must scope to specific resource. |
 | `principalType` missing on role assignments | Causes intermittent 30s+ delays |
-| ⛔ Identity block missing on compute resource | ⛔ **MANDATORY FAIL** — ALL compute MUST have `identity: { type: 'SystemAssigned' }`. ⛔ **HARD EXCEPTION — F1/D1 Linux:** MI sidecar causes OOM on free tier → rate `PLAUSIBLE`, **NEVER** `FLAGGED`. The gen template intentionally omits MI for F1/D1. If F1/D1 detected in plan, this check MUST be `PLAUSIBLE`. |
+| ⛔ Identity block missing on compute resource | ⛔ **MANDATORY FAIL** — ALL compute MUST have `identity: { type: 'SystemAssigned' }`. Applies to F1/D1 too (MI + KV references work on free tier). |
 | SQL firewall `0.0.0.0/0` without private endpoint | Prefer MI + private endpoint. AllowAzureServices genuinely needed → `PLAUSIBLE`. |
-| ⛔ SCM/FTP auth policy missing on App Service | ALL App Service MUST have `basicPublishingCredentialsPolicies`: `scm.allow: true`, `ftp.allow: false`. Missing → `FLAGGED`. |
+| ⛔ SCM/FTP auth policy missing on App Service | ALL App Service MUST have `basicPublishingCredentialsPolicies`: `scm.allow: false`, `ftp.allow: false`. Missing or `allow: true` → `FLAGGED`. |
 | ⛔ KV URL uses `environment().suffixes.keyvaultDns` | Leading dot → double-dot URL → `ContainerAppSecretKeyVaultUrlInvalid`. Use `keyVault.name` + `.vault.azure.net` or `vaultUri` output. → ⛔ **FLAGGED** |
 
 **Rating:** Claims that contradict each other → `FLAGGED`. Consistent claims → `VERIFIED`.
@@ -47,7 +47,7 @@ Validate against pattern files loaded at Steps 3–5 and [rbac-roles.md](rbac-ro
 | No `administratorLogin` in generated Bicep | `bicep-patterns-security.md` |
 | KV uses RBAC authorization (not access policies) | `bicep-patterns-security.md` |
 | ⛔ `enablePurgeProtection` exists in KV module | Remove — `false` rejected by ARM, `true` blocks KV deletion → ⛔ **FLAGGED** |
-| ⛔ KV deployer role assignment — `Key Vault Secrets Officer` for `deployerObjectId` scoped to KV resource | `bicep-patterns-security.md` § Key Vault Deployer RBAC. Without this, `az keyvault secret set` fails with 403. |
+| ⛔ KV deployer role assignment — `Key Vault Secrets Officer` for `deployerObjectId` scoped to KV resource | `bicep-patterns-security.md` § Key Vault Deployer RBAC. Without this, `az keyvault secret set` fails with 403. `deployerObjectId` = `""` in `main.parameters.json` is EXPECTED (deploy passes `--parameters deployerObjectId=...` at deploy time) → not a finding. `FLAGGED` only if the `deployerObjectId` param is missing from `main.bicep`. |
 | Prereq `warnings[]` each have a corresponding IaC fix | Read [`env-var-secrets.md`](env-var-secrets.md) for SSL/TLS fixes |
 | Container Apps: two-phase ACR wiring, `registries` populated when ACR in plan, port alignment | `bicep-container-apps.md` |
 | ⛔ BuildKit Dockerfile without `Dockerfile.azure` | `hasBuildKitSyntax == true` but no `Dockerfile.azure` in `files[]` → ⛔ **MANDATORY FAIL**. ACR does not support BuildKit. |
@@ -88,7 +88,7 @@ Catch fabricated resource types, API versions, SKU names, or properties.
 | ⛔ Deploy-time value validity (`bicep build` blind spot) | The compiler accepts any schema-valid string, but ARM rejects wrong enum-like values (engine versions, region-restricted SKUs), wrong resource `scope`, and empty resource-ID properties. Any such value the generator chose from memory — not traceable to `prepare-plan.json` or a pattern file — MUST be confirmed against the provider capabilities API; unconfirmed → `FLAGGED`. |
 | SKU names match `prepare-plan.json` | Cross-reference `services[].sku` |
 | OpenAI deployment uses `scaleSettings` instead of `sku` | `scaleSettings` deprecated → `FLAGGED` |
-| Any resource uses `-preview` API version | Use latest GA from MCP tool → `FLAGGED` |
+| Any resource uses `-preview` API version | Use latest GA from MCP tool → `FLAGGED` (exception: `Microsoft.Insights/diagnosticSettings@2021-05-01-preview`, the standard version) |
 | VNet subnets as separate child resources | Must be inline in `properties.subnets[]` → `FLAGGED` |
 
 Run `bicep build main.bicep --stdout > /dev/null` as syntax + schema validation. Parse errors = `FLAGGED`.
@@ -116,7 +116,7 @@ Per-pillar spot check against [Azure Well-Architected Framework](https://learn.m
 | Reliability | Health probes configured. ⛔ Verify probe path matches `prereq-output.json.healthEndpoint` — non-existent or mismatched path = `FLAGGED`. ⛔ ACA probes do NOT follow HTTP redirects — if app has trailing-slash normalization (Express `redirect`), use path WITHOUT trailing `/` (e.g., `/app` not `/app/`). |
 | Security | No public blob access, TLS 1.2+, managed identity |
 | Cost | SKU matches budget tier from `prepare-plan.json` |
-| Ops | App Insights present + connected for APM, 5 AppOnboard tags on resources, all values parameterized. Present = `VERIFIED`. App Insights absent = `PLAUSIBLE`. ⛔ `diagnostic-settings` is not part of the plan — if the generator added one it MUST be gated (`if (enableDiagnostics)`, default `false`) or absent; wired UNCONDITIONALLY in `main.bicep` = `FLAGGED` (blocks first deploy). |
+| Ops | App Insights present + connected for APM, 5 AppOnboard tags on resources, all values parameterized. Present = `VERIFIED`. App Insights absent = `PLAUSIBLE`. App Service site `diagnosticSettings` (HTTP/Console/App/Platform logs → Log Analytics) + `ApplicationInsightsAgent_EXTENSION_VERSION=~3` expected when App Insights is on ([bicep-app-service.md](bicep-app-service.md) § Telemetry). ⛔ Diagnostic settings MUST be gated (`if (enableDiagnostics)`, `main.bicep` param default `true`); wired UNCONDITIONALLY in `main.bicep` = `FLAGGED`. |
 | Performance | Autoscale rules present for production SKUs |
 | Reliability | ⛔ Env var values compatible with app config validation (Pydantic `Settings`, Django `settings.py`). Typed fields reject wrong formats → `FLAGGED` |
 
