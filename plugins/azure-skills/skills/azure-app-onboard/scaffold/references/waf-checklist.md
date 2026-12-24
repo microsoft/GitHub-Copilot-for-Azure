@@ -30,7 +30,7 @@ Per-pillar Well-Architected Framework alignment for AppOnboard-generated infrast
 
 ## Operational Excellence
 
-- `diagnostic-settings` is not scaffolded; if the generator added one it MUST be gated behind `enableDiagnostics` (default `false`) or absent — never wired unconditionally (that blocks the first deploy).
+- App Service site `diagnosticSettings` (HTTP/Console/App/Platform logs → Log Analytics) gated behind `enableDiagnostics` (default `true`) — never wired unconditionally; plus `ApplicationInsightsAgent_EXTENSION_VERSION=~3`
 - Application Insights connected for APM
 - Resource tagging: `app-onboard-skill`, `app-onboard-session-id`, `created-at` (see `bicep-patterns.md` § Service Tagging or `terraform-patterns.md` § Resource Tags)
 - All configurable values parameterized (no hardcoded regions, names, SKUs)

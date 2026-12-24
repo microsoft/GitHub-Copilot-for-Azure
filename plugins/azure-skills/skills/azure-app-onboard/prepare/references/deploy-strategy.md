@@ -49,6 +49,8 @@ Oryx detects the stack from project manifests, installs dependencies, and builds
 >
 > ⛔ **TypeScript projects:** Verify `typescript` + `@types/*` are in `dependencies` (not `devDependencies`) — Oryx production mode skips devDeps, causing `tsc` build failures.
 >
+> ⚠️ **pnpm/yarn projects:** Oryx ignores `pnpm-lock.yaml`/`yarn.lock` and runs `npm install` unpinned — cloud versions can differ from tested ones. Either generate `package-lock.json` (`npm install --package-lock-only`) and include it in the zip, or prebuild `node_modules` locally / use a container. Surface this at the approval gate.
+>
 > ⛔ **When `initCommands[]` has `required: true` entries:** Set `startupCommand` to prepend migrations: `"cd /home/site/wwwroot && {initCommand} && {framework-default-start}"`. Migrations are idempotent — safe on every cold start. Otherwise, omit `startupCommand` entirely (let Oryx handle it).
 
 Scaffold encodes `startupCommand` → Bicep `appCommandLine`, and `requiredAppSettings` → Bicep `siteConfig.appSettings`. Deploy only does: wait → zip → health check.
@@ -61,13 +63,13 @@ When native modules are detected, Oryx may fail to compile them. The startup-ins
 
 ### Two-Layer Strategy
 
-1. **Primary — Oryx zip build:** `SCM_DO_BUILD_DURING_DEPLOYMENT=true` + `ENABLE_ORYX_BUILD=true` tells Oryx to run dependency installation during the Kudu-side zip deploy. The Kudu build environment on App Service Linux has `gcc`, `make`, and build tools available, so native compilation CAN succeed here.
+1. **Primary — Oryx zip build:** `SCM_DO_BUILD_DURING_DEPLOYMENT=true` + `ENABLE_ORYX_BUILD=true` tells Oryx to run dependency installation during the zip deploy (OneDeploy). The Kudu build environment on App Service Linux has `gcc`, `make`, and build tools available, so native compilation CAN succeed here.
 
 2. **Fallback — startup-install command:** `appCommandLine` runs dependency installation on first container boot IF the dependency directory doesn't exist. The existence guard ensures it only runs when needed — subsequent restarts skip it because `/home` is persistent storage.
 
 Both layers are set in Bicep at scaffold time. The startup command is insurance — not the primary mechanism.
 
-> **Why two layers?** `az webapp deploy --type zip` uses the OneDeploy API, which may not trigger Oryx even with `SCM_DO_BUILD_DURING_DEPLOYMENT=true`. The startup command catches this case. If Oryx DID build successfully, the guard skips the redundant install.
+> **Why two layers?** `az webapp deploy --type zip` (OneDeploy) runs Oryx when `SCM_DO_BUILD_DURING_DEPLOYMENT=true`, but native compilation can still fail or be skipped. The startup command catches this case. If Oryx DID build successfully, the guard skips the redundant install.
 
 ### Deploy Strategy Schema
 

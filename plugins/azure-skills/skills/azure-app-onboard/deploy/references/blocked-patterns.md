@@ -16,7 +16,7 @@ Commands the agent must NEVER execute. Block decisions are non-negotiable — us
 | `az webapp update` | ⛔ Block | Imperative resource modification — all changes via IaC |
 | `az functionapp update` | ⛔ Block | Imperative resource modification — all changes via IaC |
 | `az webapp deployment source config-zip` | ⛔ Block | Requires SCM basic auth — use `az webapp deploy` (Entra auth) |
-| `az webapp deploy --track-status` | ⛔ Block | `--track-status` flag does not exist. Remove it. |
+| `az rest --method put` on `basicPublishingCredentialsPolicies` (enabling SCM/FTP basic auth) | ⛔ Block | OneDeploy (`az webapp deploy`) uses Entra auth — basic auth is never needed to deploy. IaC keeps it `false`; deploy only verifies via GET. |
 | `az webapp up` / `az webapp create` / `az appservice plan create` | ⛔ Block | Creates App Service Plan + App imperatively — bypasses IaC entirely |
 | `az containerapp update` (config changes) | ⛔ Block | Imperative resource modification — all changes via IaC |
 | `az containerapp update --revision-suffix` (no config changes) | ⚠️ ALLOWED | KV secret rotation only — when KV secrets were updated post-deploy and a new revision is needed to pick up cached values |

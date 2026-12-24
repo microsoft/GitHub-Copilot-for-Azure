@@ -175,4 +175,4 @@ Apply same security rules as Bicep — see [bicep-patterns-security.md](bicep-pa
 | Storage | `https_traffic_only_enabled = true`, `allow_nested_items_to_be_public = false`, `min_tls_version = "TLS1_2"` |
 | ⛔ Cosmos DB RBAC | `azurerm_cosmosdb_sql_role_assignment`, NOT `azurerm_role_assignment` — see [rbac-roles.md](rbac-roles.md) |
 | RBAC assignments | `principal_type = "ServicePrincipal"` REQUIRED — see [rbac-roles.md](rbac-roles.md) |
-| SCM/FTP auth | `scm.allow: true` (scaffold), `ftp.allow: false` (always) — use `azapi_resource` |
+| SCM/FTP auth | `scm.allow: false`, `ftp.allow: false` (always) — use `azapi_resource` |

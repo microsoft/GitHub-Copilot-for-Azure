@@ -51,7 +51,7 @@ Phase 1 of 4 in AppOnboard pipeline. Session: `.copilot-azure/sessions/{session-
 - **Exists** → ⛔ read [session-protocol.md](references/session-protocol.md) for resume/fresh gate. Do NOT proceed until user answers.
 - **Missing** → create session: generate UUID, `New-Item -ItemType Directory -Path ".copilot-azure/sessions/{uuid}" -Force`, write `context.json` + `active-session.json` via `create` tool.
 
-Then: `az account show` → merge `{id, name, tenantId}` into `context.json.azure`. ⛔ Session MUST exist on disk before any scanning.
+Then resolve the target subscription in the order given in [session-protocol.md § Azure Login Gate](references/session-protocol.md#azure-login-gate) (user-named subscription → `AZURE_SUBSCRIPTION_ID` → `az account show`) and merge `{id, name, tenantId}` into `context.json.azure`. ⛔ Session MUST exist on disk before any scanning.
 
 ### Step 2: Scan Workspace
 

@@ -21,29 +21,31 @@ Read `prepare-plan.json` to determine the service types, then build the checklis
 - You MUST `view` deploy/PHASE.md BEFORE running any `az deployment` command
 - Path: `plugin/skills/azure-app-onboard/deploy/PHASE.md`
 - If you have not read it in this conversation (or since the last compaction), read it NOW
-- It covers preflight checks, portal links, what-if, SCM lifecycle, deploy-result.json schema, audit logging, and health checks — skip it and none of these happen
+- It covers preflight checks, portal links, what-if, SCM verification, deploy-result.json schema, audit logging, and health checks — skip it and none of these happen
 
 ## After every `az` command
 - Append 2 lines to `deploy-audit.log`: `{timestamp} | {command} | started` then `{timestamp} | {command} | succeeded/failed`
 
 ## After IaC deployment (Step 6)
+- ⛔ Every `az deployment sub what-if/create` (incl. redeploys): append `--parameters deployerObjectId=$(az ad signed-in-user show --query id -o tsv)` (params file leaves it `""`)
 - Verify 5 tags: `az group show -n {rgName} --query tags`
 - ⛔ Do NOT set startup command or app settings via CLI — they are already in Bicep from scaffold. If `az webapp show` doesn't reflect them yet, wait 30s and re-check (ARM propagation delay). Do NOT run `az webapp config` imperatively.
   Required: app-onboard-skill, app-onboard-session-id, created-at, environment, deployed-by
 - Verify portal link is still correct if healing changed the deployment name
 
 ## Code deploy — App Service (delete if not using App Service)
-- ⛔ **Deploy command: `az webapp deploy --type zip`** (Entra-capable, supports `--async`). NEVER `az webapp deployment source config-zip` — it needs SCM basic auth and is disallowed.
+- ⛔ **Deploy command: `az webapp deploy --type zip` for ALL runtimes** (OneDeploy, Entra auth, supports `--async`; runs Oryx when `SCM_DO_BUILD_DURING_DEPLOYMENT=true`). NEVER `az webapp deployment source config-zip` — it needs SCM basic auth and is disallowed. NEVER enable SCM basic auth to deploy.
 - Wait for stabilization: `az webapp show -g {rgName} -n {appName} --query state` → "Running"
 - Verify `SCM_DO_BUILD_DURING_DEPLOYMENT=true` is active before deploy (ARM timing can delay)
 - If build reports "0 seconds" but app needs deps: re-set the setting, wait 10s, retry
-- If 0s persists after 2 retries: fall back to Kudu `/api/zipdeploy`
-- Python: if no `antenv/` after deploy, use Kudu `/api/zipdeploy` immediately (OneDeploy may skip Oryx)
+- If 0s / no Oryx lines persist after 2 retries: Kudu `/api/zipdeploy` is last resort ONLY if SCM basic auth is already allowed and org policy permits it — otherwise escalate
+- ⚠️ pnpm/yarn: Oryx runs `npm install` without `pnpm-lock.yaml`/`yarn.lock` — include a `package-lock.json` (`npm install --package-lock-only`) in the zip
 - Windows zip paths: normalize with `.Replace('\', '/')` before creating zip entries
 - ⛔ Verify ORYX_DISABLE_COMPRESSION=true is set (prevents output.tar.zst extraction failures at startup — applies to ALL tiers, not just F1)
 - Set WEBSITES_CONTAINER_START_TIME_LIMIT=1800 for safety
 - TypeScript apps: verify `typescript` and `@types/*` are in `dependencies` (not devDependencies) — Oryx with NODE_ENV=production skips devDeps. Alternative: set app setting NPM_CONFIG_PRODUCTION=false
-- Enable SCM before zip deploy, re-disable after: `az rest --method put` → allow:false → verify
+- ⛔ Never toggle SCM basic auth. Step 7: GET `basicPublishingCredentialsPolicies/scm` → `allow` must be `false`
+- Step 7 telemetry: after a few requests, wait ≤5 min, query `AppRequests | take 1` in the Log Analytics workspace (health-check-patterns.md § Telemetry Verification) — zero rows = warning
 - After deploy: check response body for Azure default page ("Your app service is up and running" = app didn't start)
 
 ## Code deploy — Container Apps (delete if not using Container Apps)
@@ -81,7 +83,7 @@ Read `prepare-plan.json` to determine the service types, then build the checklis
 - Finalize `deploy-result.json` — overwrite skeleton IN PLACE (keep exact field names, do NOT rename): status (lowercase `succeeded`/`failed`), resourceGroupName, subscriptionId, deploymentNames (all used), resourceIds, endpoints, healthStatus (worst across endpoints), duration.completedUtc, resourceResults from `az deployment operation list`. Read back to verify.
 - ⛔ `deployment-summary.md` — generate from `deploy-result.json` fields (Status, Health, Portal Links, Cleanup). NOT a separate data source.
 - ⛔ `context.json` — add "deploy" to completedPhases, set currentPhase to null, update lastModifiedUtc. VERIFY by reading back.
-- SCM re-disabled (App Service) or image param set (Container Apps)
+- SCM basic auth verified `false` (App Service) or image param set (Container Apps)
 - If prereq found migration frameworks: run migrations before declaring healthy
 
 ## Artifact verification (Step 8 — MANDATORY)

@@ -43,11 +43,11 @@ if ($mainBicep -match 'appOnboard(Skill|SessionId)|createdAt:|deployedBy:') {
   Add-Fail 'TAGS-NO-CAMEL' "camelCase tag keys found — use hyphenated ('app-onboard-skill' ...)" 'infra/main.bicep'
 }
 
-# 12. DIAG-GATED — we don't scaffold diagnostic-settings; if the generator added one it must be gated behind
-#     enableDiagnostics (default false) or removed. Unconditional wiring blocks the first deploy (target/workspace not ready).
+# 12. DIAG-GATED — App Service site diagnostic-settings are scaffolded gated behind enableDiagnostics (default true);
+#     any diagnostic-settings wiring must keep that gate so healing can turn it off. Unconditional wiring can block the first deploy.
 #     Match an actual diagnostic MODULE/RESOURCE declaration, not a prose comment mentioning 'diagnostic'.
 if ($mainBicep -match 'module\s+\w*[Dd]iagnostic|Microsoft\.Insights/diagnosticSettings' -and $mainBicep -notmatch 'enableDiagnostics') {
-  Add-Fail 'DIAG-GATED' 'diagnostic-settings module wired without an enableDiagnostics gate — gate it (module ... = if (enableDiagnostics), default false) or remove it; unconditional wiring blocks the first deploy' 'infra/main.bicep'
+  Add-Fail 'DIAG-GATED' 'diagnostic-settings module wired without an enableDiagnostics gate — gate it (= if (enableDiagnostics), param default true) or remove it; unconditional wiring can block the first deploy' 'infra/main.bicep'
 }
 
 # 2. NO-PLAINTEXT-SECRET — secrets are @secure() params passed at deploy, never literals.

@@ -63,7 +63,7 @@ FIXABLE errors: fix the Bicep → re-run `az bicep build` → proceed to Step 3c
 
 For each App Service / Functions resource in the generated Bicep:
 
-1. **basicPublishingCredentialsPolicies** — verify both child resources exist: `basicPublishingCredentialsPolicies/scm` (with `allow: true`) and `basicPublishingCredentialsPolicies/ftp` (with `allow: false`). Missing → FIXABLE: add the child resources per [bicep-patterns-security.md](bicep-patterns-security.md) § Publishing Credential Lockdown.
+1. **basicPublishingCredentialsPolicies** — verify both child resources exist: `basicPublishingCredentialsPolicies/scm` (with `allow: false`) and `basicPublishingCredentialsPolicies/ftp` (with `allow: false`). Missing or `allow: true` → FIXABLE: add/fix the child resources per [bicep-patterns-security.md](bicep-patterns-security.md) § Publishing Credential Lockdown.
 2. **uniqueString in naming** — verify the App Service name uses `uniqueString()` or a unique suffix (not a hardcoded literal). Hardcoded names cause global collisions. Missing → FIXABLE: wrap name with `uniqueString(resourceGroup().id)`.
 
 FIXABLE errors: fix the Bicep → re-run `az bicep build` → proceed to Step 3c.

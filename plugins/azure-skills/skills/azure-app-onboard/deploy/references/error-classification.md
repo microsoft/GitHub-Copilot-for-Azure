@@ -42,7 +42,7 @@ After 3 failures → escalate to user.
 | Quota exhausted | ⛔ PLAN_LEVEL_CHANGE — HALT, present region fallback with re-approval |
 | Region doesn't support resource | ⛔ PLAN_LEVEL_CHANGE — same as quota |
 | `LocationIsOfferRestricted` | ⛔ PLAN_LEVEL_CHANGE — read `quotaValidation.offerRestrictions[]` for unblocked regions |
-| MI sidecar OOM on F1/B1 | Upgrade SKU, remove MI, or switch to Container Apps |
+| 503 + `/msi/token` timeouts on F1/B1 | Check memory vs plan size; upgrade SKU or switch to Container Apps. Keep MI (works on F1/D1) |
 | AADSTS530084 / TF auth failure | Re-scaffold as Bicep + `az deployment group create`. Never fall back to imperative CLI |
 
 > ⛔ **During ALL healing: NEVER run `az group delete`, `az postgres flexible-server delete`, `az redis delete`, `az webapp delete`, or any destructive resource deletion.** Track failed RGs in `deploy-result.json.orphanedResourceGroups[]` instead. The user deletes at handoff. If you need a clean region retry, use a NEW RG name (append `-2`) — do NOT delete-and-recreate.

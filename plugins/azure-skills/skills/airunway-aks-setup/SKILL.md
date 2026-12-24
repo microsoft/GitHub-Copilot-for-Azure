@@ -5,7 +5,7 @@ license: MIT
 metadata:
   author: Microsoft
   version: "0.0.0-placeholder"
-argument-hint: "[skip-to-step N]"
+  argument-hint: "[skip-to-step N]"
 ---
 
 # AI Runway AKS Setup

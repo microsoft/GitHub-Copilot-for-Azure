@@ -37,7 +37,14 @@ Call `mcp_azure_mcp_extension_cli_install` with `cli-type: "az"` to verify Azure
 
 ## Azure Login Gate
 
-**Azure login gate (mandatory):** Run `az account show --query "{id:id, name:name, tenantId:tenantId}" -o json` with a **15-second timeout** (PowerShell: `Start-Process` with `-Wait` or inline timeout; if command hangs beyond 15s, treat as failure). Also run `az ad signed-in-user show --query displayName -o tsv` (15-second timeout). After BOTH commands complete, merge ALL azure fields into `context.json.azure` in a **SINGLE update** — `subscriptionId`, `subscriptionName`, `tenantId`, and `userDisplayName`. Do NOT write separate updates for subscription and identity.
+**Azure login gate (mandatory):** Resolve the target subscription in this order and use the first match:
+1. **Subscription named in the user's request** (name or ID, e.g. "deploy to my-dev-sub") → `az account show --subscription "{nameOrId}" --query "{id:id, name:name, tenantId:tenantId}" -o json`.
+2. **`AZURE_SUBSCRIPTION_ID` environment variable** → `az account show --subscription "$AZURE_SUBSCRIPTION_ID" --query "{id:id, name:name, tenantId:tenantId}" -o json`.
+3. **CLI default** → `az account show --query "{id:id, name:name, tenantId:tenantId}" -o json`.
+
+Never change the CLI default (`az account set`); every later `az` command passes `--subscription {subscriptionId}` from `context.json.azure`. Show the resolved subscription name and ID in the first approval gate so the user can catch a wrong target.
+
+Run the chosen command with a **15-second timeout** (PowerShell: `Start-Process` with `-Wait` or inline timeout; if command hangs beyond 15s, treat as failure). Also run `az ad signed-in-user show --query displayName -o tsv` (15-second timeout). After BOTH commands complete, merge ALL azure fields into `context.json.azure` in a **SINGLE update** — `subscriptionId`, `subscriptionName`, `tenantId`, and `userDisplayName`. Do NOT write separate updates for subscription and identity.
 
 > ⛔ **If `az account show` fails or hangs:** ⛔ **You MUST read [`subscription-resolution.md`](subscription-resolution.md)** and follow its fallback procedure. Do NOT proceed to Step 2 without a resolved subscription. Do NOT leave `context.json.azure` empty and continue. Every downstream phase (prepare, scaffold validation, deploy) requires Azure auth — proceeding without it produces incomplete results.
 
@@ -47,7 +54,7 @@ Call `mcp_azure_mcp_extension_cli_install` with `cli-type: "az"` to verify Azure
 
 ## Subscription Detection Method
 
-> ⛔ **`az account show` is the ONLY subscription detection method in Step 1.** Do NOT call `mcp_azure_mcp_subscription_list` here — that tool returns ALL subscriptions across ALL tenants and causes a lengthy picker detour. `az account show` returns the CLI's active subscription in <1 second. MCP subscription list is reserved for prepare Step 1 when the user explicitly wants a different subscription.
+> ⛔ **`az account show` (with `--subscription` when step 1 or 2 above applies) is the ONLY subscription detection method in Step 1.** Do NOT call `mcp_azure_mcp_subscription_list` here — that tool returns ALL subscriptions across ALL tenants and causes a lengthy picker detour. `az account show` returns the CLI's active subscription in <1 second. MCP subscription list is reserved for prepare Step 1 when the user explicitly wants a different subscription.
 
 ## Artifact Locations
 

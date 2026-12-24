@@ -17,7 +17,7 @@ Start-Process $link 2>$null
 
 Read `LINK=` from terminal output and print the URL in chat on its own bare line — no backticks, no markdown. Then deploy:
 ```powershell
-az deployment sub create --name $deploymentName --subscription {subscriptionId} --location {location} --template-file infra/main.bicep --parameters @infra/main.parameters.json
+az deployment sub create --name $deploymentName --subscription {subscriptionId} --location {location} --template-file infra/main.bicep --parameters @infra/main.parameters.json --parameters deployerObjectId=$(az ad signed-in-user show --query id -o tsv)
 ```
 
 ### RG-scope (403 fallback)

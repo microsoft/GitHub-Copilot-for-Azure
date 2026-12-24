@@ -27,6 +27,9 @@ Check globally-unique names before deploy: `az acr check-name`, `az storage acco
 If plan includes F1/D1/free SKUs, surface at deploy gate (do NOT block):
 > ⚠️ Free tier: no custom domains, no SSL, no always-on, 60 min/day compute (F1). Dev/test only.
 
+If an App Service Node.js app uses `pnpm-lock.yaml`/`yarn.lock` without `package-lock.json`, also surface:
+> ⚠️ Oryx runs `npm install` without your pnpm/yarn lockfile — cloud dependency versions are not pinned. Include a `package-lock.json` (`npm install --package-lock-only`), prebuild `node_modules`, or use a container.
+
 ### 0d. RBAC Scope Pre-Check
 
 ```bash
@@ -47,6 +50,7 @@ az deployment sub what-if \
   --location {location} \
   --template-file infra/main.bicep \
   --parameters @infra/main.parameters.json \
+  --parameters deployerObjectId=$(az ad signed-in-user show --query id -o tsv) \
   --subscription {subscriptionId} \
   --what-if-result-format FullResourcePayloads
 ```
@@ -58,6 +62,7 @@ az deployment group create \
   --resource-group {rg} \
   --template-file infra/main.bicep \
   --parameters @infra/main.parameters.json \
+  --parameters deployerObjectId=$(az ad signed-in-user show --query id -o tsv) \
   --subscription {subscriptionId} \
   --what-if \
   --what-if-result-format FullResourcePayloads
