@@ -2,7 +2,7 @@
 
 After IaC deployment creates the Azure resources, deploy application code.
 
-> ⛔ **`--subscription {subscriptionId}` on EVERY `az` command.**
+> ⛔ **`--subscription {subscriptionId}` on EVERY subscription-scoped `az` command.** Tenant/local commands reject it (`unrecognized arguments`): `az ad ...`, `az bicep ...`, `az config ...`.
 
 > ⛔ **Verify `SCM_DO_BUILD_DURING_DEPLOYMENT=true` is active BEFORE deploying.** ARM timing can delay propagation. Check: `az webapp config appsettings list -g {rg} -n {app} --query "[?name=='SCM_DO_BUILD_DURING_DEPLOYMENT'].value" -o tsv`. If not `true`: `az webapp config appsettings set -g {rg} -n {app} --settings SCM_DO_BUILD_DURING_DEPLOYMENT=true ENABLE_ORYX_BUILD=true`. Wait 10s. If `az webapp deploy` reports "Build successful. Time: 0(s)", Oryx was skipped — fix settings and redeploy; Kudu zipdeploy is last resort (§ Kudu Zipdeploy).
 
@@ -28,7 +28,8 @@ OneDeploy runs Oryx (Python, Node.js, Ruby, PHP) when `SCM_DO_BUILD_DURING_DEPLO
 
 ⛔ **NEVER enable SCM basic auth to deploy.** Org policy (DeployIfNotExists) may disable it mid-deploy → Kudu basic-auth calls fail with 401.
 ⛔ **NEVER use `az webapp deployment source config-zip`** — deprecated.
-⛔ **`az webapp deploy` does NOT support `--track-status`.**
+⛔ **`--track-status` defaults to `true` on Linux** and can time out on slow cold starts — if so, rerun with `--track-status false` and verify with your own health probes. Do not treat a status-tracking timeout alone as a failed deploy.
+⛔ **New app stalls on Kudu warm-up** (no output for >3 min before upload): rerun with `--enable-kudu-warmup false`.
 
 Prerequisites:
 - Runtime manifest must be at the zip root — Oryx detects the runtime from it:
@@ -54,7 +55,7 @@ for ($i = 1; $i -le 40; $i++) {
 ```
 
 > **SCM basic auth:** IaC sets `scm`/`ftp` `allow: false`. Deploy never toggles it; Step 7 only verifies it is still `false`.
-**Zip creation:** Use `System.IO.Compression.ZipFile` with relative paths from workspace root. **On Windows, normalize entry paths: `$entryName = $relativePath.Replace('\', '/')` — ZipFile preserves backslashes which Linux App Service cannot resolve.** Never use `Compress-Archive -Path $files.FullName` — absolute paths flatten the directory structure, causing app crashes (`./src/app` not found).
+**Zip creation:** Use `System.IO.Compression.ZipFile` with relative paths from workspace root. **On Windows, normalize entry paths: `$entryName = $relativePath.Replace('\', '/')` — ZipFile preserves backslashes which Linux App Service cannot resolve.** Never use `Compress-Archive -Path $files.FullName` — absolute paths flatten the directory structure, causing app crashes (`./src/app` not found). **On Linux/macOS** (no PowerShell, and a fresh Ubuntu may lack `zip`): `zip -r ../app.zip . -x '.git/*' 'node_modules/*' '.copilot-azure/*'`; without `zip`, copy the files to ship into a staging folder and run `python3 -m zipfile -c app.zip <staging>/.` (no exclude support).
 
 ## Database Post-Deploy Verification
 
