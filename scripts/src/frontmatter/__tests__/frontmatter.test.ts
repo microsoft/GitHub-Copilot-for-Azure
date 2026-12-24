@@ -16,6 +16,7 @@ import {
   validateMetadataVersion,
   validateCompatibility,
   validateAllowedTools,
+  validateNoUnknownFields,
   extractTriggerPhrases,
   hasDoNotUseForClause,
   hasPreferOverClause,
@@ -489,6 +490,19 @@ describe("Frontmatter Spec Validator", () => {
       const issues = validateAllowedTools("");
       expect(issues).toHaveLength(1);
       expect(issues[0].message).toContain("must not be empty");
+    });
+  });
+
+  describe("validateNoUnknownFields", () => {
+    it("passes for spec fields only", () => {
+      expect(validateNoUnknownFields({ name: "a", description: "b", license: "MIT", compatibility: "c", metadata: {}, "allowed-tools": "Read" })).toEqual([]);
+    });
+
+    it("fails for a non-spec top-level field", () => {
+      const issues = validateNoUnknownFields({ name: "a", "argument-hint": "[step]" });
+      expect(issues).toHaveLength(1);
+      expect(issues[0].check).toBe("unknown-field");
+      expect(issues[0].message).toContain("argument-hint");
     });
   });
 

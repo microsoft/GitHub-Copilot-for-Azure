@@ -337,6 +337,29 @@ export function validateAllowedTools(allowedTools: unknown): ValidationIssue[] {
   return issues;
 }
 
+/** Top-level frontmatter fields defined by the agentskills.io spec. */
+export const ALLOWED_FRONTMATTER_FIELDS = new Set([
+  "name",
+  "description",
+  "license",
+  "compatibility",
+  "metadata",
+  "allowed-tools",
+]);
+
+/**
+ * Check 11: Reject top-level fields outside the spec. Some hosts (e.g. GitHub Copilot CLI)
+ * refuse to load a skill with an unsupported field; put extra data under `metadata`.
+ */
+export function validateNoUnknownFields(data: Record<string, unknown>): ValidationIssue[] {
+  return Object.keys(data)
+    .filter((key) => !ALLOWED_FRONTMATTER_FIELDS.has(key))
+    .map((key) => ({
+      check: "unknown-field",
+      message: `Unsupported top-level frontmatter field '${key}'; move it under 'metadata' or remove it`,
+    }));
+}
+
 const TRIGGER_SECTION_KEYWORDS = ["WHEN", "USE FOR", "TRIGGERS"] as const;
 const TRIGGER_SECTION_STOP_HEADERS = ["DO NOT USE FOR", ...TRIGGER_SECTION_KEYWORDS] as const;
 
@@ -444,6 +467,9 @@ export function validateSkillFile(filePath: string): ValidationResult {
 
   // Check 10: Allowed tools field
   issues.push(...validateAllowedTools(parsed.data["allowed-tools"]));
+
+  // Check 11: No fields outside the spec
+  issues.push(...validateNoUnknownFields(parsed.data));
 
   return { skill: parentDir, file: filePath, issues, description };
 }
