@@ -16,7 +16,7 @@ Inspect the selected entry under `services` in `azure.yaml`. Require `host: apps
 
 Verify the latest stable Azure CLI before deployment. Follow the selected language guide's `azd` requirements and build preflight.
 
-For Oryx source deployment only, require `SCM_DO_BUILD_DURING_DEPLOYMENT=true`.
+For Oryx source deployment only, run the [read-only run-from-package check](deploy-azcli.md#check-run-from-package) for existing apps and apply the same rules to template settings. Require `SCM_DO_BUILD_DURING_DEPLOYMENT=true` and run-from-package disabled. Don't change the live app's run-from-package settings.
 
 Before every `azd deploy`, run the shared [LF normalization and validation procedure](normalize-scripts.md) on the service's actual package inputs, including generated startup scripts. Use its shell-specific exit guard. Package only after normalization/validation succeeds; any normalization, validation or packaging failure stops deployment. Require a fresh package, never a cached artifact from a failed attempt.
 
@@ -34,7 +34,7 @@ if ($LASTEXITCODE -ne 0) { azd auth login }
 
 Reuse the selected environment; run these commands only if it does not exist. Set overrides only when requested and consumed by the template; check each command's exit status.
 
-Before creating a plan, run the [quota and region checks](create-app.md#1d-region).
+Before creating a plan, run the [quota and region checks](create-app.md#1d-region) for the template's effective subscription, region and SKU. Preserve defaults unless the user requests changes; reuse results and recheck after these values change.
 
 ```bash
 azd env new <env-name>
@@ -44,7 +44,7 @@ azd env set AZURE_LOCATION <region>
 azd env set APP_SERVICE_SKU "<selected-sku>"
 ```
 
-Before provisioning or deploying, resolve the selected app/RG and the effective subscription, region, SKU, and Linux runtime without dumping environment values. Stop if they conflict with the active subscription or selected target. If target resources are missing, provision only after the quota check and only if the full template is in scope. Never run project-wide `azd up`.
+Before provisioning or deploying, resolve the selected app/RG and the effective subscription, region, SKU, and Linux runtime without dumping environment values. Stop if they conflict with the active subscription or selected target. If target resources are missing, provision only after the checks above and only if the full template is in scope. Never run project-wide `azd up`.
 
 ```bash
 azd provision || exit 1

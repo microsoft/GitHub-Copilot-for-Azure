@@ -6,6 +6,7 @@ Use this path when there is **no** `azure.yaml`. A different service host is a h
 
 ## Prerequisites
 
+- For complex PowerShell queries, follow [Windows Azure CLI quoting](create-app.md#windows-azure-cli-quoting).
 - Verify the latest stable Azure CLI is installed ([installation/update guide](https://learn.microsoft.com/cli/azure/install-azure-cli-windows?pivots=winget)).
 - `az login` complete
 - Subscription, resource group, region, and app name decided (see [create-app.md](create-app.md))
@@ -13,7 +14,29 @@ Use this path when there is **no** `azure.yaml`. A different service host is a h
 
 ## 1. Enable server-side build
 
-For source ZIPs only. For Java artifacts, don't enable remote build.
+### Check run-from-package
+
+For existing apps, use `WEBSITE_RUN_FROM_PACKAGE` when nonempty, otherwise the legacy `WEBSITE_RUN_FROM_ZIP`. An effective value that is unset, empty, or `0` is disabled. Output only the boolean result; package URLs can contain secrets.
+
+```bash
+DISABLED=$(az webapp config appsettings list -n "<app>" -g "<rg>" \
+  --query "type(@) == 'array' && contains(['', '0'], ([?name=='WEBSITE_RUN_FROM_PACKAGE'].value | [0]) || ([?name=='WEBSITE_RUN_FROM_ZIP'].value | [0]) || '')" \
+  -o json) || exit 1
+[ "$DISABLED" = true ] || { echo "Run-from-package is active or could not be verified as disabled" >&2; exit 1; }
+```
+```powershell
+$disabled = az webapp config appsettings list -n "<app>" -g "<rg>" `
+  --query "type(@) == 'array' && contains(['', '0'], ([?name=='WEBSITE_RUN_FROM_PACKAGE'].value | [0]) || ([?name=='WEBSITE_RUN_FROM_ZIP'].value | [0]) || '')" `
+  -o json
+if ($LASTEXITCODE -ne 0) { throw "Could not check run-from-package settings" }
+if ($disabled -cne 'true') { throw "Run-from-package is active or could not be verified as disabled" }
+```
+
+Stop if the check fails or run-from-package is not disabled. Don't change either setting: a packaging or build failure could leave the live app without its working package. Use a separate, staged migration instead.
+
+### Enable Oryx for source ZIPs
+
+For CLI source ZIPs only, enable Oryx after the check passes. For Java artifacts, follow the selected guide's prebuilt settings check instead.
 
 ```bash
 az webapp config appsettings set \

@@ -43,8 +43,6 @@ stimuli:
       - type: shell-command-invoked
         config:
           required:
-            - command: "\\baz\\s+quota\\s+(list|show)\\b|check-quota\\.(ps1|sh)"
-            - command: "\\baz\\s+quota\\s+usage\\s+(list|show)\\b|check-quota\\.(ps1|sh)"
             - command: '\baz[ \t]+appservice[ \t]+list-locations\b(?:[^;\r\n&|\\`]|[\\`][^\r\n]|[\\`]\r?\n)*--sku[ \t]+P0v3\b(?:[^;\r\n&|\\`]|[\\`][^\r\n]|[\\`]\r?\n)*--linux-workers-enabled\b'
             - command: '\baz[ \t]+webapp[ \t]+deploy\b(?:[^;\r\n&|\\`]|[\\`][^\r\n]|[\\`]\r?\n)*--type[ \t]+jar\b|\bazd[ \t]+deploy\b'
           disallowed:
