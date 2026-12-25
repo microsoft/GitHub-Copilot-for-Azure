@@ -14,17 +14,29 @@ Use this path when there is **no** `azure.yaml`. A different service host is a h
 
 ## 1. Enable server-side build
 
-For source ZIPs only. Read setting names only. If `WEBSITE_RUN_FROM_PACKAGE` is present, explain the conflict and restart impact. With approval, remove only that setting (`az webapp config appsettings delete -n "<app>" -g "<rg>" --setting-names WEBSITE_RUN_FROM_PACKAGE -o none`) and recheck. Stop on any read/delete error or unresolved conflict. Keep `SCM_DO_BUILD_DURING_DEPLOYMENT=true`. For Java artifacts, follow the selected guide's prebuilt settings check instead.
+### Check run-from-package
+
+For existing apps, use `WEBSITE_RUN_FROM_PACKAGE` when nonempty, otherwise the legacy `WEBSITE_RUN_FROM_ZIP`. An effective value that is unset, empty, or `0` is disabled. Output only the boolean result; package URLs can contain secrets.
 
 ```bash
-CONFLICT=$(az webapp config appsettings list -n <app> -g <rg> --query "[?name=='WEBSITE_RUN_FROM_PACKAGE'].name" -o tsv) || exit 1
-[ -z "$CONFLICT" ] || { echo "Resolve WEBSITE_RUN_FROM_PACKAGE before source deployment" >&2; exit 1; }
+DISABLED=$(az webapp config appsettings list -n "<app>" -g "<rg>" \
+  --query "type(@) == 'array' && contains(['', '0'], ([?name=='WEBSITE_RUN_FROM_PACKAGE'].value | [0]) || ([?name=='WEBSITE_RUN_FROM_ZIP'].value | [0]) || '')" \
+  -o json) || exit 1
+[ "$DISABLED" = true ] || { echo "Run-from-package is active or could not be verified as disabled" >&2; exit 1; }
 ```
 ```powershell
-$names = @(az webapp config appsettings list -n <app> -g <rg> --query "[].name" -o tsv)
-if ($LASTEXITCODE -ne 0) { throw "Could not read app setting names" }
-if ($names -contains 'WEBSITE_RUN_FROM_PACKAGE') { throw "Resolve WEBSITE_RUN_FROM_PACKAGE before source deployment" }
+$disabled = az webapp config appsettings list -n "<app>" -g "<rg>" `
+  --query "type(@) == 'array' && contains(['', '0'], ([?name=='WEBSITE_RUN_FROM_PACKAGE'].value | [0]) || ([?name=='WEBSITE_RUN_FROM_ZIP'].value | [0]) || '')" `
+  -o json
+if ($LASTEXITCODE -ne 0) { throw "Could not check run-from-package settings" }
+if ($disabled -cne 'true') { throw "Run-from-package is active or could not be verified as disabled" }
 ```
+
+Stop if the check fails or run-from-package is not disabled. Don't change either setting: a packaging or build failure could leave the live app without its working package. Use a separate, staged migration instead.
+
+### Enable Oryx for source ZIPs
+
+For CLI source ZIPs only, enable Oryx after the check passes. For Java artifacts, follow the selected guide's prebuilt settings check instead.
 
 ```bash
 az webapp config appsettings set \

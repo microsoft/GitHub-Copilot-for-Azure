@@ -45,10 +45,10 @@ Example: folder `my-flask-app/` → `my-flask-app-a3f9c1d2`.
    $region = az config get defaults.location -o tsv 2>$null; if ($LASTEXITCODE -ne 0) { $region = "" }
    ```
 3. Else default to `eastus2`.
-4. Before creating a plan, invoke `azure-quotas` to check quota and regional availability. Ask before changing a user-specified region; stop if quota is unavailable or unverifiable rather than switching SKU.
+4. Before creating a plan, verify regional availability and check App Service quota where available. Ask before changing a user-specified region; don't switch SKUs.
    - Use the effective user/template subscription, region and SKU (`P0v3` only if unspecified). Confirm the active subscription with `az account show --query id -o tsv`; stop on mismatch without switching. Reuse results unless these values change; recheck after changes and provision only checked values.
-   - Use `az quota` first, never quota MCP. Require an unambiguous quota mapping, non-negative limits/usage and sufficient capacity in matching units. `Microsoft.Web` is not a documented [Quota API provider](https://learn.microsoft.com/rest/api/quota/): for unsupported/unmapped quotas, confirm through Portal/Support or stop. [Regional usage counters](https://learn.microsoft.com/rest/api/appservice/get-usages-in-location/list) alone do not prove capacity.
    - Verify Linux SKU availability with `az appservice list-locations --sku "<selected-sku>" --linux-workers-enabled --subscription "<subscription-id>"`. Match region names using `az account list-locations` (active subscription only; no `--subscription`). Stop on errors or missing data.
+   - Use [App Service regional usage](https://learn.microsoft.com/rest/api/appservice/get-usages-in-location/list), not `az quota` ([unsupported for `Microsoft.Web`](https://learn.microsoft.com/rest/api/quota/)). Stop for a confirmed quota shortfall for the selected plan in matching units. If quota is inconclusive or unavailable, report it as unknown and proceed if the target and Linux SKU checks pass. No Portal or Support confirmation is required.
 
 ### 1e. Show the defaults summary BEFORE creating
 Print one concise block so the user can interrupt to override.
