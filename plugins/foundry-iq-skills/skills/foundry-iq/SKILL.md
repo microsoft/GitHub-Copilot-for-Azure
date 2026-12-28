@@ -11,10 +11,12 @@ metadata:
 
 Failures first; one route. Ask if unclear.
 Diagnose before setup or quality; relevance needs proven freshness.
+Use the capacity workflow for sizing and load, not relevance-only benchmarks. Never name a capacity topology before its offline advisor runs.
 
 | Intent | Load |
 |---|---|
 | Graphs or ontologies | `workflows/graph/graph.md` |
+| Size Azure AI Search or a Foundry IQ knowledge base; compare Serverless and Dedicated; benchmark throughput, peak load or tail latency | [Capacity planning](workflows/capacity/capacity.md) |
 | Other Search requests | [Azure AI Search documentation](https://learn.microsoft.com/en-us/azure/search/), using [context](references/context-resolution.md) and the shared rules below |
 
 Use official documentation and shared guidance for Search requests.
