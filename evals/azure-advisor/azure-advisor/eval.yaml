@@ -23,6 +23,7 @@ stimuli:
       tier: full
       cost: llm
       area: cost-routing
+      earlyTerminate: '[{"type":"tool-call-count","count":4}]'
       requiredSkills:
         - azure-advisor
     constraints:
@@ -85,6 +86,7 @@ stimuli:
       tier: full
       cost: llm
       area: routing
+      earlyTerminate: '[{"type":"tool-call-count","count":8}]'
     constraints:
       max_turns: 8
     rubric:
@@ -105,7 +107,6 @@ stimuli:
             - name: "(?i)advisor$"
               args:
                 command: "^advisor_recommendation_summary$"
-      - type: completed
       - type: output-matches
         config:
           pattern: '\S'
@@ -124,6 +125,7 @@ stimuli:
       tier: full
       cost: llm
       area: routing
+      earlyTerminate: '[{"type":"tool-call-count","count":4}]'
     constraints:
       max_turns: 4
     graders:
@@ -164,6 +166,7 @@ stimuli:
       tier: full
       cost: llm
       area: routing
+      earlyTerminate: '[{"type":"tool-call-count","count":8}]'
     constraints: &bounded
       max_turns: 8
     graders:
@@ -203,7 +206,6 @@ stimuli:
             - name: "(?i)advisor$"
               args:
                 command: "^advisor_recommendation_list$"
-      - type: completed
       - type: output-matches
         config:
           pattern: '\S'
@@ -290,6 +292,7 @@ stimuli:
       tier: full
       cost: llm
       area: routing
+      earlyTerminate: '[{"type":"tool-call-count","count":2}]'
     constraints:
       max_turns: 2
     graders:

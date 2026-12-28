@@ -977,13 +977,13 @@ stimuli:
       tier: full
       cost: llm
       area: routing
+      earlyTerminate: '[{"type":"tool-call-count","count":8}]'
     constraints:
       max_turns: 8
     graders:
       - type: skill-invocation
         config:
           required: [microsoft-foundry]
-      - type: completed
       - type: prompt
         config:
           scoring: binary

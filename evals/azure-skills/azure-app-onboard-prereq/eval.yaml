@@ -1102,6 +1102,7 @@ stimuli:
       cost: llm
       area: routing
       skill: azure-app-onboard-prereq
+      earlyTerminate: '[{"type":"tool-call-count","count":1}]'
     constraints:
       max_turns: 1
     graders:
@@ -1120,6 +1121,7 @@ stimuli:
       cost: llm
       area: routing
       skill: azure-app-onboard-prereq
+      earlyTerminate: '[{"type":"tool-call-count","count":1}]'
     constraints:
       max_turns: 1
     graders:
@@ -1138,6 +1140,7 @@ stimuli:
       cost: llm
       area: routing
       skill: azure-app-onboard-prereq
+      earlyTerminate: '[{"type":"tool-call-count","count":1}]'
     constraints:
       max_turns: 1
     graders:
