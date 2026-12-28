@@ -6,15 +6,21 @@ import {
 } from "../validate-stimulus.js";
 
 describe("validateCompletedGraderEarlyTerminate", () => {
-  it("accepts a tool-call budget alongside completed", () => {
-    expect(validateCompletedGraderEarlyTerminate('[{"type":"tool-call-count","count":8}]')).toBeUndefined();
+  it("accepts a tool-call budget alongside completed when max_turns is set", () => {
+    expect(validateCompletedGraderEarlyTerminate('[{"type":"tool-call-count","count":8}]', 8)).toBeUndefined();
+  });
+
+  it.each([undefined, 0, "8"])("rejects a tool-call budget with invalid or missing max_turns: %s", (maxTurns) => {
+    expect(validateCompletedGraderEarlyTerminate('[{"type":"tool-call-count","count":8}]', maxTurns)).toMatch(
+      /constraints\.max_turns must be a positive number/,
+    );
   });
 
   it.each([
     '[{"type":"tool-call-count","count":8},{"type":"skill-call","skill":"azure-advisor"}]',
     '[{"type":"tool-call-count","count":-1}]',
   ])("rejects incompatible conditions: %s", (value) => {
-    expect(validateCompletedGraderEarlyTerminate(value)).toMatch(/only valid tool-call-count limits/);
+    expect(validateCompletedGraderEarlyTerminate(value, 8)).toMatch(/only valid tool-call-count limits/);
   });
 });
 

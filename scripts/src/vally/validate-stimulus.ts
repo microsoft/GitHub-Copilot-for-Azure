@@ -18,6 +18,9 @@ type GrayMatterWithYamlEngine = typeof matter & {
 type Stimuli = {
   name?: string;
   rubric?: unknown;
+  constraints?: {
+    max_turns?: unknown;
+  };
   graders?: Array<{
     type?: string;
     config?: unknown;
@@ -454,7 +457,7 @@ function hasCompletedGrader(stimulus: Stimuli): boolean {
     && stimulus.graders.some((grader) => grader?.type === "completed");
 }
 
-export function validateCompletedGraderEarlyTerminate(value: string): string | undefined {
+export function validateCompletedGraderEarlyTerminate(value: string, maxTurns: unknown): string | undefined {
   let conditions: unknown;
   try {
     conditions = JSON.parse(value);
@@ -472,7 +475,10 @@ export function validateCompletedGraderEarlyTerminate(value: string): string | u
       && condition.count >= 0
     )
   ) {
-    return undefined;
+    if (typeof maxTurns === "number" && Number.isFinite(maxTurns) && maxTurns > 0) {
+      return undefined;
+    }
+    return "constraints.max_turns must be a positive number when using tags.earlyTerminate with a completed grader";
   }
   return "tags.earlyTerminate must contain only valid tool-call-count limits when using a completed grader";
 }
@@ -613,7 +619,10 @@ export function validateStimulus(rootDir: string, _args: string[]): void {
       }
 
       if (typedStimulus.tags?.earlyTerminate && hasCompletedGrader(typedStimulus)) {
-        const error = validateCompletedGraderEarlyTerminate(typedStimulus.tags.earlyTerminate);
+        const error = validateCompletedGraderEarlyTerminate(
+          typedStimulus.tags.earlyTerminate,
+          typedStimulus.constraints?.max_turns,
+        );
         if (error) {
           reportValidationError(displayPath, stimulusIndex, typedStimulus.name, error);
           fileHasErrors = true;
