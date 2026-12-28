@@ -977,6 +977,7 @@ stimuli:
       tier: full
       cost: llm
       area: routing
+      earlyTerminate: '[{"type":"tool-call-count","count":8}]'
     constraints:
       max_turns: 8
     graders:

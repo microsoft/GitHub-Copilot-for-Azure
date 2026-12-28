@@ -2469,6 +2469,7 @@ stimuli:
       tier: full
       cost: llm
       area: negative-routing
+      earlyTerminate: '[{"type":"tool-call-count","count":1}]'
     constraints:
       max_turns: 1
     graders:

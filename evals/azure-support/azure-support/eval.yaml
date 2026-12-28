@@ -63,6 +63,7 @@ stimuli:
       cost: llm
       area: negative-routing
       skill: azure-support
+      earlyTerminate: '[{"type":"tool-call-count","count":5}]'
     constraints:
       max_turns: 5
     graders:

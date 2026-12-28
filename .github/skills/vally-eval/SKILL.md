@@ -4,7 +4,7 @@ description: "Author, validate, and run Vally evaluation suites for agent skills
 license: MIT
 metadata:
   author: Microsoft
-  version: "1.1.0"
+  version: "1.1.2"
 ---
 
 # Vally eval suites
@@ -31,7 +31,7 @@ If you intend to have your vally suites use any of the extended features or have
 
 The custom executor uses special tag values to control the behavior of the custom executor. See [tag-helpers.ts](../../../tests/vally/tag-helpers.ts) to learn what special tags are supported.
 
-> Note: If an eval suite specifies an earlyTerminate condition, the suite MUST NOT use the `completed` grader because early terminated runs will always fail the `completed` grader by design.
+> The `completed` grader can coexist with `earlyTerminate` only when the stimulus has a positive `constraints.max_turns` and every condition is a `tool-call-count` budget. This lets a stimulus require normal completion within its budget. Do not combine `completed` with conditions that stop a run once it reaches an expected milestone, such as `skill-call`, because early termination can prevent normal completion.
 
 Here are the advanced features implemented by the custom executor using tags.
 
