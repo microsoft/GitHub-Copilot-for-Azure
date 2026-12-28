@@ -32,7 +32,7 @@ The target uses the peak rate, else the users estimate, × (1 + `headroom_fracti
 
 ## Ingestion (`ingestion`)
 
-`docs_per_second`, `requests_per_second`, `docs_per_request` (any two derive the third), `burst_seconds`, `retries_deduplicated` (true only when failed attempts and retries are removed). "Writes" in source telemetry are ambiguous: resolve them to unique documents/s and index requests/s before use. Set both rates to `0` for a read-only corpus. A batch over 1,000 documents is rejected ([API request limits](https://learn.microsoft.com/azure/search/search-limits-quotas-capacity#api-request-limits)). Unknown or non-deduplicated writes add an `ingestion_rate` gap; known writes put write requests into the mixed replay phase.
+`docs_per_second`, `requests_per_second`, `docs_per_request` (any two derive the third; the derived value takes the weaker provenance of the two), `burst_seconds`, `retries_deduplicated` (true only when failed attempts and retries are removed). "Writes" in source telemetry are ambiguous: resolve them to unique documents/s and index requests/s before use. Set both rates to `0` for a read-only corpus. A batch over 1,000 documents is rejected ([API request limits](https://learn.microsoft.com/azure/search/search-limits-quotas-capacity#api-request-limits)). Unknown or non-deduplicated writes add an `ingestion_rate` gap; known writes put write requests into the mixed replay phase.
 
 ## Corpus and indexes
 

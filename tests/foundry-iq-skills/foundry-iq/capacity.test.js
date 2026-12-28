@@ -363,6 +363,14 @@ it("models ingestion, the SLA replica floor and batch limits", () => {
   const explicit = run("plan", base({ requirements: { availability_sla: "read_write" }, candidates: [dedicated("s1", "s1")] }));
   expect(explicit.availability).toEqual({ sla: "read_write", minimum_replicas: 3 });
   expect(() => run("plan", base({ requirements: { availability_sla: "reads" } }))).toThrow(/availability_sla/);
+  // Scenario rerun: a rate derived from assumed rates is assumed, not supplied; from supplied rates it stays supplied.
+  const guessed = run("plan", base({ ingestion: { docs_per_second: 2, docs_per_request: 100,
+    provenance: { docs_per_second: "assumed", docs_per_request: "assumed", requests_per_second: "assumed" } } }));
+  expect(guessed.handoff.inputs.assumed).toContain("ingest_requests_per_second");
+  expect(guessed.handoff.inputs.supplied).not.toContain("ingest_requests_per_second");
+  const stated = run("plan", base({ ingestion: { docs_per_second: 2, docs_per_request: 100,
+    provenance: { docs_per_second: "supplied", docs_per_request: "measured" } } }));
+  expect(stated.handoff.inputs.supplied).toContain("ingest_requests_per_second");
 });
 
 it("applies Serverless limits per index across a multi-index split", () => {

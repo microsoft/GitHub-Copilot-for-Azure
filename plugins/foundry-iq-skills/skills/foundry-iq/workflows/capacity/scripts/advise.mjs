@@ -54,11 +54,15 @@ function ingestionModel(raw) {
     }
     const dedup = flag(ing.retries_deduplicated, 'ingestion.retries_deduplicated');
     const burst = number(ing.burst_seconds, 'ingestion.burst_seconds');
-    const labels = Object.fromEntries(['docs_per_second', 'requests_per_second', 'docs_per_request', 'burst_seconds']
-        .map((field) => [field, derived.includes(field) ? 'derived' : tag(field)]));
+    const fields = ['docs_per_second', 'requests_per_second', 'docs_per_request', 'burst_seconds'];
+    const labels = Object.fromEntries(fields.map((field) => [field, derived.includes(field) ? 'derived' : tag(field)]));
+    // A derived rate is only as strong as the two rates it came from.
+    const rates = ['docs_per_second', 'requests_per_second', 'docs_per_request'];
+    const basis = Object.fromEntries(fields.map((field) => [field, derived.includes(field)
+        ? weakest(rates.filter((other) => other !== field).map(tag)) : tag(field)]));
     return {
         known: true, docs_per_second: docs, requests_per_second: requests, docs_per_request: batch,
-        burst_seconds: burst, retries_deduplicated: dedup, provenance: labels,
+        burst_seconds: burst, retries_deduplicated: dedup, provenance: labels, basis,
         writes: docs === null && requests === null ? null : (docs ?? 0) > 0 || (requests ?? 0) > 0,
         docs_per_request_ok: batch === null ? null : batch <= MAX_DOCS_PER_INDEX_REQUEST,
     };
@@ -355,7 +359,7 @@ function plan(input) {
         const fields = ingest.writes === false ? ['docs_per_second', 'requests_per_second'] :
             ['docs_per_second', 'requests_per_second', 'docs_per_request', 'burst_seconds'];
         for (const field of fields) {
-            note(`ingest_${field}`, ingest[field], ingest.provenance[field]);
+            note(`ingest_${field}`, ingest[field], ingest.basis[field]);
         }
     }
     const confidence = inputs.assumed.length || inputs.unknown.length ? 'assumed' : 'modeled';
