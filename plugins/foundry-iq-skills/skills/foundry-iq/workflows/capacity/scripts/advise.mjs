@@ -158,12 +158,25 @@ function qualify(candidate, ctx) {
     const priceRegion = ctx.pricing?.region ?? null;
     const regionMismatch = priceRegion !== null && candidate.region != null && candidate.region !== priceRegion;
     if (regionMismatch) missing.push('pricing_region');
+    const cost = regionMismatch ? { monthly_cost: null, basis: null } : priceOf(model, candidate, sizing, ctx);
+    // List prices make a Dedicated budget miss certain; a Serverless estimate is only as strong as its usage basis.
+    if (ctx.budget !== null) {
+        const floor = cost.cost_model?.storage_monthly ?? null;
+        if (cost.monthly_cost === null) {
+            if (floor !== null && floor > ctx.budget) failed.push('monthly_budget');
+            else missing.push(model === 'serverless' ? 'serverless_cu_usage' : 'monthly_budget');
+        } else if (cost.monthly_cost > ctx.budget) {
+            (model === 'dedicated' || cost.basis === 'measured' ? failed : missing).push('monthly_budget');
+        }
+    }
     return {
         model, ...sizing, deployability,
         status: failed.length ? 'excluded' : missing.length ? 'inconclusive' : 'eligible',
         reasons: unique([...failed, ...missing]),
-        monthly_cost: regionMismatch ? null : priceOf(model, candidate, sizing, ctx),
-        monthly_cost_scope: 'search_units_only',
+        monthly_cost: cost.monthly_cost,
+        monthly_cost_basis: cost.basis,
+        monthly_cost_scope: model === 'serverless' ? 'compute_and_storage' : 'search_units_only',
+        ...(cost.cost_model ? { serverless_cost: cost.cost_model } : {}),
     };
 }
 
@@ -266,18 +279,55 @@ function pricingBasis(raw) {
         hours_per_month: hours ?? 730, hours_basis: hours === null ? 'assumed_730' : 'supplied' };
 }
 
-function priceOf(model, candidate, sizing, { pricing, storage }) {
-    if (!pricing) return null;
+// Serverless bills CU-hours plus GB-months. Learn publishes no CU-per-QPS conversion, so compute is either a
+// measured monthly total or monthly volume × CU-hours per request (read from x-ms-azs-compute-units-consumed).
+function priceOf(model, candidate, sizing, { pricing, storage, volume }) {
+    const none = { monthly_cost: null, basis: null };
     if (model === 'dedicated') {
+        if (!pricing) return none;
         const rate = number(pricing.rates[sizing.tier], 'rate');
-        if (rate == null || !sizing.search_units) return null;
-        return round(sizing.search_units * rate * pricing.hours_per_month);
+        if (rate == null || !sizing.search_units) return none;
+        return { monthly_cost: round(sizing.search_units * rate * pricing.hours_per_month), basis: 'list_price' };
     }
-    const cuHours = number(candidate.cu_hours_per_month, 'cu_hours_per_month');
-    const cu = pricing.rates.serverless_cu_hour;
-    const gb = pricing.rates.serverless_storage_gb_month;
-    if (cuHours === null || cu == null || gb == null || storage === null) return null;
-    return round(cuHours * cu + storage * gb);
+    const tag = (field) => provenanceOf(candidate.usage_provenance, field, 'usage_provenance');
+    const monthlyCu = number(candidate.cu_hours_per_month, 'cu_hours_per_month');
+    const perQuery = number(candidate.cu_hours_per_query, 'cu_hours_per_query', Number.MIN_VALUE, 1);
+    requireInput(monthlyCu === null || perQuery === null, 'serverless usage', 'supply cu_hours_per_month or cu_hours_per_query, not both');
+    let cuHours = null;
+    let basis = null;
+    if (monthlyCu !== null) {
+        cuHours = monthlyCu;
+        basis = tag('cu_hours_per_month');
+    } else if (perQuery !== null && volume.queries !== null) {
+        cuHours = volume.queries * perQuery;
+        basis = weakest([tag('cu_hours_per_query'), volume.basis === 'daily_requests' ? 'supplied' : 'assumed']);
+    }
+    const cu = pricing?.rates.serverless_cu_hour ?? null;
+    const gb = pricing?.rates.serverless_storage_gb_month ?? null;
+    const storageMonthly = gb === null || storage === null ? null : round(storage * gb);
+    const costModel = {
+        cu_hour_rate: cu, storage_gb_month_rate: gb, storage_monthly: storageMonthly,
+        monthly_queries: volume.queries, volume_basis: volume.basis,
+        cu_hours_per_query: perQuery, estimated_cu_hours: cuHours === null ? null : round(cuHours), usage_basis: basis,
+        indexing_cu: monthlyCu !== null ? 'included' : 'excluded',
+        break_even: [],
+    };
+    if (cuHours === null || cu === null || storageMonthly === null) return { ...none, cost_model: costModel };
+    return { monthly_cost: round(cuHours * cu + storageMonthly), basis, cost_model: costModel };
+}
+
+// The CU-hours (and CU-hours per query) at which Serverless costs the same as each priced Dedicated option.
+function breakEven(rows) {
+    const dedicated = rows.filter((row) => row.model === 'dedicated' && row.status !== 'excluded' && row.monthly_cost !== null);
+    for (const row of rows.filter((r) => r.serverless_cost)) {
+        const { cu_hour_rate: cu, storage_monthly: storage, monthly_queries: queries } = row.serverless_cost;
+        if (cu === null || storage === null) continue;
+        row.serverless_cost.break_even = dedicated.map((other) => {
+            const hours = Math.max(0, (other.monthly_cost - storage) / cu);
+            return { against: other.id, monthly_cost: other.monthly_cost, cu_hours_per_month: round(hours),
+                cu_hours_per_query: queries ? Number((hours / queries).toPrecision(3)) : null };
+        });
+    }
 }
 
 function replayDraft(operation, target, ingest) {
@@ -335,7 +385,13 @@ function plan(input) {
     const pricing = pricingBasis(input.pricing);
     // Serverless caps index search requests; a KB retrieve issues local_search_ops_per_retrieve of them.
     const searchLoad = (qps) => base.operation === 'kb_retrieve' ? product(qps, localFanout) : qps;
-    const ctx = { target: current, searchLoad: searchLoad(current), ingest, indexes, storage, vectors, floor, pricing };
+    const budget = number(requirements.monthly_budget, 'monthly_budget');
+    // Monthly search requests for Serverless compute: daily volume when known, else the target sustained all month.
+    const monthHours = pricing?.hours_per_month ?? 730;
+    const requestsPerMonth = daily !== null ? daily * monthHours / 24 : current === null ? null : current * 3600 * monthHours;
+    const volume = { queries: requestsPerMonth === null ? null : Math.round(searchLoad(requestsPerMonth)),
+        basis: daily !== null ? 'daily_requests' : requestsPerMonth === null ? null : 'sustained_peak_upper_bound' };
+    const ctx = { target: current, searchLoad: searchLoad(current), ingest, indexes, storage, vectors, floor, pricing, budget, volume };
     const rows = candidates(input.candidates ?? [], (candidate) => qualify(candidate, ctx));
     const highTarget = disagree && bracket.high !== null && headroom !== null ? bracket.high * (1 + headroom) : null;
     if (highTarget !== null) {
@@ -346,6 +402,7 @@ function plan(input) {
             row.high_case = { target_qps: highTarget, status, reasons, topology: topology ?? null };
         }
     }
+    breakEven(rows);
 
     const peakLabel = rate !== null ? label('peak_offered_qps') :
         sources.find((source) => source.low === peak)?.provenance ?? 'assumed';
@@ -390,6 +447,9 @@ function plan(input) {
         gaps.push({ id: 'region_capacity', measure: 'Confirm the tier can be created in the region now (quota and capacity) or choose an alternative region.' });
     }
     if (!pricing) gaps.push({ id: 'pricing', measure: 'Look up current list or negotiated rates with source and date.' });
+    if (rows.some((row) => row.model === 'serverless' && row.status !== 'excluded' && row.monthly_cost_basis !== 'measured')) {
+        gaps.push({ id: 'serverless_cu_usage', measure: 'Replay a sample of real queries against a Serverless test index and read x-ms-azs-compute-units-consumed (CU-hours per request); multiply by monthly volume.' });
+    }
     const eligible = rows.filter((row) => row.status === 'eligible');
     const benchmark = eligible.length && current > 0 ?
         `Benchmark ${eligible.map((row) => row.topology ? `${row.id} (${row.topology.partitions}P×${row.topology.replicas}R)` : row.id).join(', ')} at ${round(current)}/s; sizing proves no throughput.` :
@@ -431,12 +491,13 @@ function plan(input) {
             advisor_ran: true, decision: 'plan_only', confidence,
             tested_boundary: 'Nothing measured; options are starting points for a benchmark, not a recommendation.',
             inputs,
-            options_to_test: current === 0 ? [] : eligible.map(({ id, topology, monthly_cost: cost, deployability }) =>
-                ({ id, topology, monthly_cost: cost, deployability })),
+            options_to_test: current === 0 ? [] : eligible.map(({ id, topology, monthly_cost: cost, monthly_cost_basis: basis, deployability }) =>
+                ({ id, topology, monthly_cost: cost, monthly_cost_basis: basis, deployability }))
+                .sort((a, b) => (a.monthly_cost ?? Infinity) - (b.monthly_cost ?? Infinity)),
             not_yet_qualified: rows.filter((row) => row.status === 'inconclusive').map(({ id, reasons }) => ({ id, reasons })),
             rejected: rows.filter((row) => row.status === 'excluded').map(({ id, reasons }) => ({ id, reasons })),
             cost_range: costs.length ? { low: Math.min(...costs), high: Math.max(...costs), currency: pricing.currency,
-                basis: `${pricing.source} ${pricing.retrieved_on}; ${pricing.hours_basis} h/month; list price only` } : null,
+                basis: `${pricing.source} ${pricing.retrieved_on}; ${pricing.hours_basis} h/month; list prices; Serverless compute per monthly_cost_basis` } : null,
             evidence_gaps: gaps.map(({ id }) => id),
             next_experiment: next,
         },

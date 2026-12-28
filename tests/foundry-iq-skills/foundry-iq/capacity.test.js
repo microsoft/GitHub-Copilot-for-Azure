@@ -474,6 +474,33 @@ it("enumerates verified topologies, prices with provenance and labels confidence
   expect(plan).not.toHaveProperty("recommendation");
 });
 
+it("prices Serverless from published rates, gates the budget and ranks options by cost", () => {
+  const pricing = { currency: "USD", source: "azure_retail_prices_api", retrieved_on: "2026-12-28",
+    rates: { basic: 0.101, s1: 0.336, serverless_cu_hour: 0.2712, serverless_storage_gb_month: 0.246 } };
+  const small = (extra = {}) => base({ workload: { peak_offered_qps: 10, headroom_fraction: 0, daily_requests: 200000,
+    active_hours: 10, peak_factor: 1.5 }, corpus: { storage_gb: 0.5, vector_gb: 0.07 }, pricing,
+  requirements: { availability_sla: false, monthly_budget: 200 }, ...extra });
+  const candidates = [serverless(), serverless({ id: "sl-assumed", cu_hours_per_query: 0.00001,
+    usage_provenance: { cu_hours_per_query: "assumed" } }), dedicated("basic", "basic"), dedicated("s1", "s1")];
+  const plan = run("plan", small({ candidates }));
+  // Without usage, Serverless still gets its rates, storage cost and a break-even against each priced Dedicated option.
+  expect(row(plan, "serverless")).toMatchObject({ status: "inconclusive", reasons: ["serverless_cu_usage"], monthly_cost: null,
+    serverless_cost: { cu_hour_rate: 0.2712, storage_monthly: 0.12, monthly_queries: 6083333, volume_basis: "daily_requests",
+      break_even: [{ against: "basic", monthly_cost: 73.73, cu_hours_per_month: 271.42, cu_hours_per_query: 0.0000446 }] } });
+  expect(row(plan, "sl-assumed")).toMatchObject({ status: "eligible", monthly_cost: 16.62, monthly_cost_basis: "assumed",
+    monthly_cost_scope: "compute_and_storage" });
+  expect(row(plan, "s1")).toMatchObject({ status: "excluded", reasons: ["monthly_budget"], monthly_cost: 245.28 });
+  expect(plan.handoff.options_to_test.map(({ id }) => id)).toEqual(["sl-assumed", "basic"]);
+  expect(plan.handoff.evidence_gaps).toContain("serverless_cu_usage");
+  // An assumed estimate over budget stays inconclusive; a measured one is excluded.
+  const tight = (cu, tag) => row(run("plan", small({ requirements: { availability_sla: false, monthly_budget: 10 },
+    candidates: [serverless({ cu_hours_per_month: cu, usage_provenance: { cu_hours_per_month: tag } })] })), "serverless");
+  expect(tight(100, "assumed")).toMatchObject({ status: "inconclusive", reasons: ["monthly_budget"], monthly_cost: 27.24 });
+  expect(tight(100, "measured")).toMatchObject({ status: "excluded", reasons: ["monthly_budget"] });
+  expect(() => run("plan", small({ candidates: [serverless({ cu_hours_per_month: 1, cu_hours_per_query: 0.001 })] })))
+    .toThrow(/not both/);
+});
+
 it("names what to measure first when nothing qualifies", () => {
   const input = fixture();
   input.requirements.monthly_budget = 800;
