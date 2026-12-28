@@ -353,6 +353,16 @@ it("models ingestion, the SLA replica floor and batch limits", () => {
   const unknown = run("plan", base({ ingestion: { docs_per_second: 300 }, candidates: [serverless()] }));
   expect(row(unknown, "serverless").reasons).toContain("serverless_index_requests_per_second");
   expect(unknown.handoff.evidence_gaps).toContain("ingestion_rate");
+  // Scenario rerun: a customer with updates who only needs the read (query) SLA gets a 2-replica floor.
+  const readOnly = run("plan", base({ requirements: { availability_sla: "read" },
+    ingestion: { docs_per_second: 400, docs_per_request: 500, burst_seconds: 60, retries_deduplicated: true },
+    candidates: [dedicated("s1", "s1")] }));
+  expect(readOnly.availability).toEqual({ sla: "read", minimum_replicas: 2 });
+  expect(row(readOnly, "s1").topology).toEqual({ partitions: 1, replicas: 2 });
+  expect(readOnly.replay_draft.phases.some((p) => p.name === "mixed")).toBe(true);
+  const explicit = run("plan", base({ requirements: { availability_sla: "read_write" }, candidates: [dedicated("s1", "s1")] }));
+  expect(explicit.availability).toEqual({ sla: "read_write", minimum_replicas: 3 });
+  expect(() => run("plan", base({ requirements: { availability_sla: "reads" } }))).toThrow(/availability_sla/);
 });
 
 it("applies Serverless limits per index across a multi-index split", () => {

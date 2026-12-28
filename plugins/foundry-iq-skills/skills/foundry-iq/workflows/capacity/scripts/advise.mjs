@@ -320,8 +320,13 @@ function plan(input) {
     const ingest = ingestionModel(input.ingestion);
     const { indexes, storage, vectors } = indexModel(input, corpus);
     const requirements = input.requirements == null ? {} : object(input.requirements, 'requirements');
-    const sla = requirements.availability_sla == null ? null : flag(requirements.availability_sla, 'availability_sla');
-    const slaKind = sla === null ? null : !sla ? 'none' : ingest.writes === false ? 'read' : 'read_write';
+    // The SLA scope is the customer's choice: "read" (queries) or "read_write" (queries and indexing).
+    // true derives it from the write stream; writes don't force the read/write SLA when only "read" is required.
+    const rawSla = requirements.availability_sla;
+    const sla = rawSla == null ? null : typeof rawSla === 'string'
+        ? choice(rawSla, ['read', 'read_write'], 'availability_sla') : flag(rawSla, 'availability_sla');
+    const slaKind = sla === null ? null : typeof sla === 'string' ? sla : !sla ? 'none'
+        : ingest.writes === false ? 'read' : 'read_write';
     const floor = slaKind === null ? null : slaKind === 'none' ? 1 : SLA_MIN_REPLICAS[slaKind];
     const pricing = pricingBasis(input.pricing);
     // Serverless caps index search requests; a KB retrieve issues local_search_ops_per_retrieve of them.

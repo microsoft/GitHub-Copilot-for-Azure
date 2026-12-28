@@ -42,7 +42,7 @@ For several indexes, list `indexes[]` with `id`, `storage_gb`, `vector_gb`, `que
 
 ## Requirements and pricing
 
-`requirements.availability_sla`: `true` derives the Dedicated replica floor (2 for reads; 3 when writes are present or unknown), `false` means 1, null leaves it unknown. Serverless has a built-in read/write SLA.
+`requirements.availability_sla`: `"read"` (2 replicas, queries only) or `"read_write"` (3 replicas, queries and indexing) sets the Dedicated replica floor from the SLA the customer needs; `true` derives it (2 for reads; 3 when writes are present or unknown), `false` means 1, null leaves it unknown. Serverless has a built-in read/write SLA.
 
 `pricing` (output of `prices.mjs`, or supplied): `currency`, `source` (`azure_retail_prices_api`, `price_sheet`, `negotiated`, `user_supplied`), `retrieved_on` (YYYY-MM-DD), `region`, `rates` keyed by tier (per SU-hour) plus `serverless_cu_hour` and `serverless_storage_gb_month`, and optional `hours_per_month` (730 is assumed and labelled). Serverless cost needs a measured `cu_hours_per_month` on the candidate. Costs are list estimates for the starting topology, not proof of fit.
 
