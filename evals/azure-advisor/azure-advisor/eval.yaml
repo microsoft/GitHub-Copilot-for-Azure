@@ -107,6 +107,7 @@ stimuli:
             - name: "(?i)advisor$"
               args:
                 command: "^advisor_recommendation_summary$"
+      - type: completed
       - type: output-matches
         config:
           pattern: '\S'
@@ -206,6 +207,7 @@ stimuli:
             - name: "(?i)advisor$"
               args:
                 command: "^advisor_recommendation_list$"
+      - type: completed
       - type: output-matches
         config:
           pattern: '\S'

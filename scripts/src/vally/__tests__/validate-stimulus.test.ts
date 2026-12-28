@@ -1,8 +1,22 @@
 import { describe, expect, it } from "vitest";
 import {
+  validateCompletedGraderEarlyTerminate,
   validateEarlyTerminatePatterns,
   validateRubric,
 } from "../validate-stimulus.js";
+
+describe("validateCompletedGraderEarlyTerminate", () => {
+  it("accepts a tool-call budget alongside completed", () => {
+    expect(validateCompletedGraderEarlyTerminate('[{"type":"tool-call-count","count":8}]')).toBeUndefined();
+  });
+
+  it.each([
+    '[{"type":"tool-call-count","count":8},{"type":"skill-call","skill":"azure-advisor"}]',
+    '[{"type":"tool-call-count","count":-1}]',
+  ])("rejects incompatible conditions: %s", (value) => {
+    expect(validateCompletedGraderEarlyTerminate(value)).toMatch(/only valid tool-call-count limits/);
+  });
+});
 
 describe("validateEarlyTerminatePatterns", () => {
   it("accepts JavaScript-compatible regular expressions", () => {

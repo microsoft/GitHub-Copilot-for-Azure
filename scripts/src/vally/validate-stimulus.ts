@@ -454,6 +454,29 @@ function hasCompletedGrader(stimulus: Stimuli): boolean {
     && stimulus.graders.some((grader) => grader?.type === "completed");
 }
 
+export function validateCompletedGraderEarlyTerminate(value: string): string | undefined {
+  let conditions: unknown;
+  try {
+    conditions = JSON.parse(value);
+  } catch {
+    return undefined; // Invalid JSON is reported by validateJsonObjectTag.
+  }
+  if (
+    Array.isArray(conditions)
+    && conditions.length > 0
+    && conditions.every(condition =>
+      isPlainObject(condition)
+      && condition.type === "tool-call-count"
+      && typeof condition.count === "number"
+      && Number.isSafeInteger(condition.count)
+      && condition.count >= 0
+    )
+  ) {
+    return undefined;
+  }
+  return "tags.earlyTerminate must contain only valid tool-call-count limits when using a completed grader";
+}
+
 export function validateStimulus(rootDir: string, _args: string[]): void {
   const evalsDir = join(rootDir, "evals");
   const evalFiles = findEvalYamlFiles(evalsDir).sort();
@@ -590,13 +613,11 @@ export function validateStimulus(rootDir: string, _args: string[]): void {
       }
 
       if (typedStimulus.tags?.earlyTerminate && hasCompletedGrader(typedStimulus)) {
-        reportValidationError(
-          displayPath,
-          stimulusIndex,
-          typedStimulus.name,
-          "tags.earlyTerminate must not coexist with a completed grader",
-        );
-        fileHasErrors = true;
+        const error = validateCompletedGraderEarlyTerminate(typedStimulus.tags.earlyTerminate);
+        if (error) {
+          reportValidationError(displayPath, stimulusIndex, typedStimulus.name, error);
+          fileHasErrors = true;
+        }
       }
     }
 

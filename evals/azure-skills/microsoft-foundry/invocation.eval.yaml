@@ -984,6 +984,7 @@ stimuli:
       - type: skill-invocation
         config:
           required: [microsoft-foundry]
+      - type: completed
       - type: prompt
         config:
           scoring: binary
