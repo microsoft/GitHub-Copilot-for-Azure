@@ -279,8 +279,12 @@ function pricingBasis(raw) {
         hours_per_month: hours ?? 730, hours_basis: hours === null ? 'assumed_730' : 'supplied' };
 }
 
-// Serverless bills CU-hours plus GB-months. Learn publishes no CU-per-QPS conversion, so compute is either a
-// measured monthly total or monthly volume × CU-hours per request (read from x-ms-azs-compute-units-consumed).
+// Serverless bills CU-hours plus GB-months. Compute is a monthly total or monthly volume × CU-hours per request
+// (x-ms-azs-compute-units-consumed). Learn publishes no workload conversion, so without usage the plan applies the
+// documented header example as an assumed rate until a sample is measured.
+const ASSUMED_CU_HOURS_PER_REQUEST = { value: 0.000066667,
+    source: 'Example x-ms-azs-compute-units-consumed value in Learn (serverless-cost-optimization); not a benchmark of this workload' };
+
 function priceOf(model, candidate, sizing, { pricing, storage, volume }) {
     const none = { monthly_cost: null, basis: null };
     if (model === 'dedicated') {
@@ -295,12 +299,18 @@ function priceOf(model, candidate, sizing, { pricing, storage, volume }) {
     requireInput(monthlyCu === null || perQuery === null, 'serverless usage', 'supply cu_hours_per_month or cu_hours_per_query, not both');
     let cuHours = null;
     let basis = null;
+    let conversion = null;
     if (monthlyCu !== null) {
         cuHours = monthlyCu;
         basis = tag('cu_hours_per_month');
-    } else if (perQuery !== null && volume.queries !== null) {
-        cuHours = volume.queries * perQuery;
-        basis = weakest([tag('cu_hours_per_query'), volume.basis === 'daily_requests' ? 'supplied' : 'assumed']);
+        conversion = { cu_hours_per_month: monthlyCu, provenance: basis };
+    } else if (volume.queries !== null) {
+        const rate = perQuery ?? ASSUMED_CU_HOURS_PER_REQUEST.value;
+        const rateLabel = perQuery !== null ? tag('cu_hours_per_query') : 'assumed';
+        cuHours = volume.queries * rate;
+        basis = weakest([rateLabel, volume.basis === 'daily_requests' ? 'supplied' : 'assumed']);
+        conversion = { cu_hours_per_query: rate, provenance: rateLabel,
+            source: perQuery !== null ? 'candidate.cu_hours_per_query' : ASSUMED_CU_HOURS_PER_REQUEST.source };
     }
     const cu = pricing?.rates.serverless_cu_hour ?? null;
     const gb = pricing?.rates.serverless_storage_gb_month ?? null;
@@ -308,8 +318,10 @@ function priceOf(model, candidate, sizing, { pricing, storage, volume }) {
     const costModel = {
         cu_hour_rate: cu, storage_gb_month_rate: gb, storage_monthly: storageMonthly,
         monthly_queries: volume.queries, volume_basis: volume.basis,
-        cu_hours_per_query: perQuery, estimated_cu_hours: cuHours === null ? null : round(cuHours), usage_basis: basis,
+        cu_conversion: conversion, estimated_cu_hours: cuHours === null ? null : round(cuHours), usage_basis: basis,
         indexing_cu: monthlyCu !== null ? 'included' : 'excluded',
+        // Learn: an index stays active 10 minutes after its last request and consumes compute by size while active.
+        active_index_cu: monthlyCu !== null ? 'included' : 'not_modeled',
         break_even: [],
     };
     if (cuHours === null || cu === null || storageMonthly === null) return { ...none, cost_model: costModel };

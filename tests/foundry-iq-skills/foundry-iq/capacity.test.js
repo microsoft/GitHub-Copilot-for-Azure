@@ -483,15 +483,20 @@ it("prices Serverless from published rates, gates the budget and ranks options b
   const candidates = [serverless(), serverless({ id: "sl-assumed", cu_hours_per_query: 0.00001,
     usage_provenance: { cu_hours_per_query: "assumed" } }), dedicated("basic", "basic"), dedicated("s1", "s1")];
   const plan = run("plan", small({ candidates }));
-  // Without usage, Serverless still gets its rates, storage cost and a break-even against each priced Dedicated option.
-  expect(row(plan, "serverless")).toMatchObject({ status: "inconclusive", reasons: ["serverless_cu_usage"], monthly_cost: null,
+  // Without usage, Serverless gets an estimate from the documented per-request example, labeled assumed, plus break-even.
+  expect(row(plan, "serverless")).toMatchObject({ status: "eligible", monthly_cost: 110.11, monthly_cost_basis: "assumed",
     serverless_cost: { cu_hour_rate: 0.2712, storage_monthly: 0.12, monthly_queries: 6083333, volume_basis: "daily_requests",
+      cu_conversion: { cu_hours_per_query: 0.000066667, provenance: "assumed" }, estimated_cu_hours: 405.56,
+      active_index_cu: "not_modeled",
       break_even: [{ against: "basic", monthly_cost: 73.73, cu_hours_per_month: 271.42, cu_hours_per_query: 0.0000446 }] } });
   expect(row(plan, "sl-assumed")).toMatchObject({ status: "eligible", monthly_cost: 16.62, monthly_cost_basis: "assumed",
-    monthly_cost_scope: "compute_and_storage" });
+    monthly_cost_scope: "compute_and_storage", serverless_cost: { cu_conversion: { source: "candidate.cu_hours_per_query" } } });
   expect(row(plan, "s1")).toMatchObject({ status: "excluded", reasons: ["monthly_budget"], monthly_cost: 245.28 });
-  expect(plan.handoff.options_to_test.map(({ id }) => id)).toEqual(["sl-assumed", "basic"]);
+  expect(plan.handoff.options_to_test.map(({ id }) => id)).toEqual(["sl-assumed", "basic", "serverless"]);
   expect(plan.handoff.evidence_gaps).toContain("serverless_cu_usage");
+  // The assumed default over budget is inconclusive, never excluded.
+  expect(row(run("plan", small({ requirements: { availability_sla: false, monthly_budget: 100 }, candidates })), "serverless"))
+    .toMatchObject({ status: "inconclusive", reasons: ["monthly_budget"], monthly_cost: 110.11 });
   // An assumed estimate over budget stays inconclusive; a measured one is excluded.
   const tight = (cu, tag) => row(run("plan", small({ requirements: { availability_sla: false, monthly_budget: 10 },
     candidates: [serverless({ cu_hours_per_month: cu, usage_provenance: { cu_hours_per_month: tag } })] })), "serverless");

@@ -25,7 +25,7 @@ Fill these headings from the advisor's `handoff` object, in this order:
 2. **Tested boundary:** operation, target rate and bracket, phases and repeats, or "nothing measured".
 3. **Measured versus assumed:** the `inputs` lists.
 4. **Options and rejections:** options to test with topology, deployability and cost; rejected and unqualified options with their reasons (per index for Serverless).
-5. **Cost range:** low–high, currency, price source and date; list price unless negotiated. For Serverless give the CU-hour and GB-month rates, storage cost, any estimate with its usage label, and the break-even against Dedicated.
+5. **Cost range:** low–high, currency, price source and date; list price unless negotiated. For Serverless give the CU-hour and GB-month rates, storage cost, the estimate with its usage label and CU conversion (assumed until measured), and the break-even against Dedicated.
 6. **Next experiment:** the advisor's `next_experiment`, then the remaining evidence gaps as customer action items.
 
 Keep raw query text, endpoints, credentials, production traces and customer content out of prompts and eval fixtures. Use sanitized aliases and aggregates in the user's private folder; share no customer data with a runner unless separately approved.
